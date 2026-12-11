@@ -5,6 +5,7 @@
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante,
 } from './frete-calc.js';
+import { textoParaHtml, dataPorExtenso } from './texto.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -30,6 +31,18 @@ const precoPix = (v) => v * (1 - pctPix() / 100);
 const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
+
+// Contador de acessos do app de gestão: só caminho da página, origem e um número aleatório
+// deste navegador (nada de IP, nome ou e-mail).
+function registrar(tipo, pagina) {
+  if (MODO_DEMO || !navigator.sendBeacon) return;
+  let v = localStorage.getItem('paranoia-visitante');
+  if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('paranoia-visitante', v); }
+  const utm = new URLSearchParams(location.search).get('utm_source') || '';
+  const r = registrar.primeira ? '' : document.referrer;
+  registrar.primeira = true;
+  navigator.sendBeacon(`${API}/api/visita`, JSON.stringify({ t: tipo, p: pagina, r, u: utm, v }));
+}
 
 function lerCarrinho() {
   try { return JSON.parse(localStorage.getItem(CHAVE_CARRINHO)) || []; } catch { return []; }
@@ -322,6 +335,7 @@ function paginaProduto(id) {
     if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
     else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
     salvarCarrinho();
+    registrar('carrinho', `/p/${p.id}`);
     avisar(`${nome}${v.valores.length ? ` (${v.valores.join(', ')})` : ''} está no carrinho.`);
     const contador = document.getElementById('contador');
     contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
@@ -531,6 +545,7 @@ function paginaCheckout() {
     botao.textContent = 'Abrindo pagamento…';
     try {
       const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento };
+      registrar('checkout', '/checkout');
       const resposta = MODO_DEMO ? pedidoDemonstracao() : await chamarApi('/api/checkout', corpo);
       if (resposta.urlPagamento) { location.href = resposta.urlPagamento; return; }
       sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(resposta));
@@ -609,6 +624,10 @@ async function paginaObrigado() {
   const p = parametrosDaUrl();
   const numero = p.get('pedido') || '';
   const demo = p.get('demo');
+  if (!demo && numero && !sessionStorage.getItem(`paranoia-contado-${numero}`)) {
+    sessionStorage.setItem(`paranoia-contado-${numero}`, '1');
+    registrar('compra', '/obrigado');
+  }
   const pendente = p.get('pendente') || ['pending', 'in_process'].includes(p.get('collection_status') || p.get('status'));
   let mensagem = pendente
     ? 'Recebemos seu pedido. Assim que o pagamento for confirmado (boleto pode levar até 3 dias úteis), você recebe um e-mail.'
@@ -639,6 +658,46 @@ function paginaTexto(titulo, html) {
 
 function paginaNaoEncontrada() {
   paginaTexto('Não achamos', '<p>Essa página não existe.</p><p><a class="botao curto" href="#/">Voltar para a loja</a></p>');
+}
+
+// ---------- matérias (escritas no app de gestão) ----------
+
+async function carregarMaterias() {
+  if (estado.materias) return estado.materias;
+  if (MODO_DEMO) return [];
+  try { estado.materias = (await (await fetch(`${API}/api/materias`)).json()).materias || []; } catch { estado.materias = []; }
+  return estado.materias;
+}
+
+async function paginaMaterias() {
+  document.title = 'Matérias | PARANOIA';
+  $conteudo.innerHTML = '<section class="pagina"><h1>Matérias</h1></section>';
+  const materias = await carregarMaterias();
+  $conteudo.innerHTML = `
+    <section class="pagina">
+      <h1>Matérias</h1>
+      ${materias.length ? `<div class="materias-grade">${materias.map((m) => `
+        <a class="materia-card" href="#/materias/${encodeURIComponent(m.slug)}">
+          ${m.capa ? `<img src="${esc(m.capa)}" alt="" loading="lazy">` : ''}
+          <span class="materia-data">${dataPorExtenso(m.data)}</span>
+          <h2>${esc(m.titulo)}</h2>
+          ${m.resumo ? `<p>${esc(m.resumo)}</p>` : ''}
+        </a>`).join('')}</div>` : '<p class="vazio">Nenhuma matéria publicada ainda.</p>'}
+    </section>`;
+}
+
+async function paginaMateria(slugMateria) {
+  const m = (await carregarMaterias()).find((x) => x.slug === slugMateria);
+  if (!m) { paginaNaoEncontrada(); return; }
+  document.title = `${m.titulo} | PARANOIA`;
+  $conteudo.innerHTML = `
+    <article class="pagina texto-pagina materia">
+      <p class="materia-data"><a href="#/materias">Matérias</a> · ${dataPorExtenso(m.data)}</p>
+      <h1>${esc(m.titulo)}</h1>
+      ${m.resumo ? `<p class="materia-resumo">${esc(m.resumo)}</p>` : ''}
+      ${m.capa ? `<img class="materia-capa" src="${esc(m.capa)}" alt="">` : ''}
+      ${textoParaHtml(m.texto)}
+    </article>`;
 }
 
 async function paginaAdmin() {
@@ -698,8 +757,11 @@ function rotear() {
   else if (caminho === '/obrigado') paginaObrigado();
   else if (caminho === '/sobre') paginaTexto('Sobre', SOBRE);
   else if (caminho === '/trocas') paginaTexto('Trocas e envio', TROCAS);
-  else if (caminho === '/admin') paginaAdmin();
+  else if (caminho === '/admin') location.replace('painel/');
+  else if (caminho === '/materias') paginaMaterias();
+  else if (caminho.startsWith('/materias/')) paginaMateria(decodeURIComponent(caminho.slice(10)));
   else paginaNaoEncontrada();
+  registrar('pagina', caminho || '/');
 }
 
 function mascaraCep(input) {
@@ -712,7 +774,10 @@ function mascaraCep(input) {
 
 async function iniciar() {
   document.getElementById('ano').textContent = new Date().getFullYear();
-  const [catalogo, tabela] = await Promise.all([fetch('produtos.json').then((r) => r.json()), fetch('frete-tabela.json').then((r) => r.json())]);
+  // O catálogo editado no app de gestão vem do servidor; sem servidor (ou se ele falhar), vale o produtos.json.
+  const lerCatalogo = () => (MODO_DEMO ? Promise.reject() : fetch(`${API}/api/catalogo`).then((r) => (r.ok ? r.json() : Promise.reject())))
+    .catch(() => fetch('produtos.json').then((r) => r.json()));
+  const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
   estado.produtos = catalogo.produtos;
   estado.regras = catalogo.regras;
   estado.qualidade = catalogo.qualidade || [];

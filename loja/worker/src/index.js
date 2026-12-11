@@ -6,19 +6,28 @@
 //   POST /api/paypal/capturar  confirma o pagamento PayPal quando o cliente volta
 //   POST /api/webhook/mercadopago  aviso do Mercado Pago quando um pagamento muda
 //   GET  /api/admin/pedidos    lista de pedidos (precisa da senha ADMIN_SENHA)
+//   /api/painel/..., /api/catalogo, /api/materias, /api/img, /api/visita
+//                              app de gestão da loja (ver src/painel.js)
 //
 // Sem as chaves configuradas, tudo roda em "modo demonstração": frete por tabela
 // e nenhum pagamento de verdade.
 
-import catalogo from '../../site/produtos.json' with { type: 'json' };
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
   calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
 } from '../../site/js/frete-calc.js';
+import { ErroCliente, json } from './comum.js';
+import { catalogoAtual, rotaPainel } from './painel.js';
 
-const PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
-const REGRAS = catalogo.regras;
+// O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
+let PRODUTOS = new Map();
+let REGRAS = {};
+async function usarCatalogo(env) {
+  const catalogo = await catalogoAtual(env);
+  PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
+  REGRAS = catalogo.regras;
+}
 
 export default {
   async fetch(request, env) {
@@ -27,6 +36,9 @@ export default {
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
+      await usarCatalogo(env);
+      const doPainel = await rotaPainel(request, url, env, cors);
+      if (doPainel) return doPainel;
       const rota = `${request.method} ${url.pathname}`;
       let resposta;
       if (rota === 'POST /api/frete') resposta = await rotaFrete(await lerJson(request), env);
@@ -44,8 +56,6 @@ export default {
     }
   },
 };
-
-class ErroCliente extends Error {}
 
 // ---------- Frete ----------
 
@@ -310,6 +320,8 @@ async function atualizarPedido(env, numero, mudancas) {
   if (!env.PEDIDOS || !numero) return;
   const atual = await env.PEDIDOS.get(`pedido:${numero}`, 'json');
   if (!atual) return;
+  // Um aviso atrasado de "pago" não desfaz o "enviado" marcado no app.
+  if (['enviado', 'entregue'].includes(atual.status) && mudancas.status === 'pago') delete mudancas.status;
   await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify({ ...atual, ...mudancas, atualizadoEm: new Date().toISOString() }));
 }
 
@@ -335,7 +347,7 @@ function validarItens(itens) {
   if (!Array.isArray(itens) || !itens.length || itens.length > 30) throw new ErroCliente('Carrinho vazio.');
   return itens.map((item) => {
     const produto = PRODUTOS.get(item.id);
-    if (!produto) throw new ErroCliente('Produto não encontrado.');
+    if (!produto || produto.oculto) throw new ErroCliente('Produto não encontrado.');
     const variante = acharVariante(produto, item.variante);
     if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
     if (!variante.disponivel) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);
@@ -397,12 +409,9 @@ function cabecalhosCors(request, env) {
   const liberar = !permitidas.length || permitidas.includes(origem) || origem.startsWith('http://localhost');
   return {
     'Access-Control-Allow-Origin': liberar ? origem || '*' : permitidas[0],
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, PUT, PATCH, DELETE, OPTIONS',
     'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     Vary: 'Origin',
   };
 }
 
-function json(dados, status, cabecalhos) {
-  return new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cabecalhos } });
-}

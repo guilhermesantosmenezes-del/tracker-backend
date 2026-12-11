@@ -68,11 +68,36 @@ Antes de colocar a loja no ar: compre a licença comercial (com uso em site/webf
 7. Fazer uma compra de teste em cada forma de pagamento. Só depois trocar `MELHOR_ENVIO_SANDBOX` e `PAYPAL_SANDBOX` para `nao` e usar as chaves de produção.
 8. Por último, apontar o domínio suaparanoia.com.br para a loja nova e cancelar a Nuvemshop.
 
-## Ver os pedidos
+## App de gestão (iPhone e Android)
 
-Abra `/#/admin` na loja e digite a senha cadastrada em `ADMIN_SENHA`. Aparecem nome, e-mail, telefone,
-endereço, CPF, tamanhos e status do pagamento (o Mercado Pago avisa a loja quando o Pix ou o boleto é pago).
-As vendas também aparecem nos painéis do Mercado Pago e do PayPal.
+Fica em `site/painel/` e abre em `suaparanoia.com.br/painel/`. É um app web instalável (PWA): sem App Store,
+sem Play Store e sem mensalidade. Entra com a senha `ADMIN_SENHA`, que vale por 30 dias em cada aparelho.
+
+| Tela | O que faz |
+|---|---|
+| Início | vendas de hoje, 7 e 30 dias, pedidos a enviar, visitantes de hoje, gráfico de 14 dias |
+| Pedidos | lista com filtros, dados do cliente, copiar endereço, WhatsApp do cliente, marcar como enviado com código de rastreio, anotação interna |
+| Produtos | criar, editar, esconder ou apagar; fotos tiradas no celular (o app reduz antes de enviar); preço por modelo em real, dólar e euro; estoque por tamanho/cor |
+| Matérias | escrever posts com capa, títulos, negrito, links e fotos; rascunho ou publicada (aparece na loja em `#/materias`) |
+| Acessos | visitantes, páginas, origem (Instagram, Google…), países, celular ou computador e o caminho até a compra |
+| Ajustes | frete grátis, desconto no Pix, parcelas, desconto por quantidade, WhatsApp |
+
+Sem servidor configurado, o app abre em **demonstração**, com dados de exemplo guardados só no aparelho.
+
+**Instalar:** no iPhone, abra o endereço no Safari → Compartilhar → *Adicionar à Tela de Início*.
+No Android, abra no Chrome → *Instalar app*.
+
+**O que precisa no Cloudflare (grátis):**
+
+1. O mesmo KV dos pedidos (`PEDIDOS`) guarda também o catálogo editado, as matérias e as fotos.
+2. Para os acessos: `npx wrangler d1 create paranoia-acessos` e cole o id no `wrangler.toml` (bloco `ACESSOS`).
+   A tabela é criada sozinha. O contador não guarda IP, nome nem e-mail.
+3. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
+
+Limites grátis que importam: KV aceita 1.000 gravações por dia (cada produto salvo, foto ou matéria é uma) e
+o D1 aceita 100 mil linhas por dia (uma visita = 2 linhas, por causa do índice): dá ~50 mil páginas vistas por dia.
+
+O endereço antigo `/#/admin` leva para o app.
 
 ## Testar no computador
 

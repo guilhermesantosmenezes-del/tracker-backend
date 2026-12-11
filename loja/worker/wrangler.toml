@@ -26,3 +26,11 @@ PAYPAL_SANDBOX = "sim"
 # [[kv_namespaces]]
 # binding = "PEDIDOS"
 # id = "COLE_O_ID_AQUI"
+
+# Contador de acessos do app de gestão (Cloudflare D1, gratuito: 100 mil visitas por dia).
+# Crie com: npx wrangler d1 create paranoia-acessos  e cole o id abaixo.
+# A tabela é criada sozinha na primeira visita.
+# [[d1_databases]]
+# binding = "ACESSOS"
+# database_name = "paranoia-acessos"
+# database_id = "COLE_O_ID_AQUI"

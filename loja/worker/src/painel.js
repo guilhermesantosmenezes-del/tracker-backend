@@ -1,0 +1,476 @@
+// App de gestão da loja (o "painel", em site/painel/): rotas do servidor.
+//
+// Públicas (a loja usa):
+//   GET  /api/catalogo          catálogo atual, sem os produtos escondidos
+//   GET  /api/materias          matérias publicadas
+//   GET  /api/img/:id           foto enviada pelo app
+//   POST /api/visita            conta uma visita (sem guardar IP nem dado pessoal)
+//
+// Do app (precisam do token que /api/painel/entrar devolve):
+//   POST   /api/painel/entrar               senha (ADMIN_SENHA) -> token válido por 30 dias
+//   GET    /api/painel/resumo               vendas, pedidos a enviar e acessos
+//   GET    /api/painel/pedidos              todos os pedidos
+//   PATCH  /api/painel/pedidos/:numero      muda status, código de rastreio e anotação
+//   GET    /api/painel/catalogo             catálogo completo, com escondidos
+//   PUT    /api/painel/produtos/:id         cria ou altera um produto
+//   DELETE /api/painel/produtos/:id         apaga um produto
+//   PUT    /api/painel/regras               frete grátis, descontos, parcelas
+//   POST   /api/painel/imagens              envia uma foto (o app já manda reduzida)
+//   GET    /api/painel/materias             todas as matérias, com rascunhos
+//   PUT    /api/painel/materias/:slug       cria ou altera uma matéria
+//   DELETE /api/painel/materias/:slug       apaga uma matéria
+//   GET    /api/painel/acessos?dias=7       visitas, páginas, origem, países, funil
+//
+// Onde fica cada coisa (tudo no plano grátis do Cloudflare):
+//   KV "PEDIDOS": pedidos, catálogo editado, matérias e fotos (1.000 gravações por dia de graça: sobra).
+//   D1 "ACESSOS": uma linha por visita (100 mil gravações por dia de graça).
+
+import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
+import { ErroCliente, json } from './comum.js';
+
+class ErroAcesso extends Error {}
+
+const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
+const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'enviado', 'entregue', 'cancelado', 'devolvido'];
+const STATUS_VENDA = ['pago', 'enviado', 'entregue'];
+const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra'];
+const DIA_MS = 86400000;
+const FUSO_BRASIL_MS = -3 * 3600000;
+
+export async function rotaPainel(request, url, env, cors) {
+  const caminho = url.pathname;
+  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/materias', '/api/visita'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
+  try {
+    const m = request.method;
+    if (m === 'GET' && caminho === '/api/catalogo') return json(catalogoPublico(await catalogoAtual(env)), 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
+    if (m === 'GET' && caminho === '/api/materias') return json({ materias: (await lerMaterias(env)).filter((x) => x.publicada) }, 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
+    if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors);
+    if (m === 'POST' && caminho === '/api/visita') return await registrarVisita(request, env, cors);
+    if (m === 'POST' && caminho === '/api/painel/entrar') return json(await entrar(await lerJson(request), env), 200, cors);
+
+    await conferirToken(request, env);
+    const [, , , recurso, chave] = caminho.split('/').map(decodeURIComponent);
+    const rota = `${m} ${recurso}${chave ? '/:chave' : ''}`;
+    let r;
+    if (rota === 'GET resumo') r = await resumo(env);
+    else if (rota === 'GET pedidos') r = { pedidos: await lerPedidos(env) };
+    else if (rota === 'PATCH pedidos/:chave') r = await alterarPedido(env, chave, await lerJson(request));
+    else if (rota === 'GET catalogo') r = await catalogoAtual(env);
+    else if (rota === 'PUT produtos/:chave') r = await salvarProduto(env, chave, await lerJson(request));
+    else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
+    else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
+    else if (rota === 'POST imagens') r = await receberImagem(request, url, env);
+    else if (rota === 'GET materias') r = { materias: await lerMaterias(env) };
+    else if (rota === 'PUT materias/:chave') r = await salvarMateria(env, chave, await lerJson(request));
+    else if (rota === 'DELETE materias/:chave') r = await apagarMateria(env, chave);
+    else if (rota === 'GET acessos') r = await acessos(env, Number(url.searchParams.get('dias')) || 7);
+    else return json({ erro: 'Rota não encontrada.' }, 404, cors);
+    return json(r, 200, cors);
+  } catch (erro) {
+    if (erro instanceof ErroAcesso) return json({ erro: erro.message }, 401, cors);
+    if (erro instanceof ErroCliente) return json({ erro: erro.message }, 400, cors);
+    console.error(erro);
+    return json({ erro: 'Erro no servidor. Tente de novo em instantes.' }, 500, cors);
+  }
+}
+
+// ---------- Entrada (senha -> token assinado) ----------
+
+async function assinar(texto, segredo) {
+  const chave = await crypto.subtle.importKey('raw', new TextEncoder().encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const assinatura = await crypto.subtle.sign('HMAC', chave, new TextEncoder().encode(texto));
+  return [...new Uint8Array(assinatura)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function iguais(a, b) {
+  if (a.length !== b.length) return false;
+  let diferenca = 0;
+  for (let i = 0; i < a.length; i++) diferenca |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diferenca === 0;
+}
+
+async function entrar(corpo, env) {
+  if (!env.ADMIN_SENHA) throw new ErroCliente('Cadastre a senha ADMIN_SENHA no servidor primeiro.');
+  if (!iguais(String(corpo.senha || ''), env.ADMIN_SENHA)) {
+    await new Promise((ok) => setTimeout(ok, 800)); // atrasa quem tenta adivinhar
+    throw new ErroAcesso('Senha errada.');
+  }
+  const expira = Date.now() + 30 * DIA_MS;
+  return { token: `${expira}.${await assinar(`painel:${expira}`, env.ADMIN_SENHA)}`, expira };
+}
+
+async function conferirToken(request, env) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  const [expira, assinatura = ''] = token.split('.');
+  if (!env.ADMIN_SENHA || !(Number(expira) > Date.now())) throw new ErroAcesso('Entre de novo.');
+  if (!iguais(assinatura, await assinar(`painel:${expira}`, env.ADMIN_SENHA))) throw new ErroAcesso('Entre de novo.');
+}
+
+// ---------- Catálogo ----------
+
+// Guarda o catálogo na memória por 30 s para não ler o KV a cada visita.
+const memoria = new WeakMap();
+
+export async function catalogoAtual(env) {
+  if (!env.PEDIDOS) return catalogoPadrao;
+  const guardado = memoria.get(env.PEDIDOS);
+  if (guardado && guardado.ate > Date.now()) return guardado.catalogo;
+  const catalogo = (await env.PEDIDOS.get('catalogo', 'json')) || catalogoPadrao;
+  memoria.set(env.PEDIDOS, { catalogo, ate: Date.now() + 30000 });
+  return catalogo;
+}
+
+async function gravarCatalogo(env, catalogo) {
+  exigirKv(env);
+  catalogo.atualizadoEm = new Date().toISOString();
+  await env.PEDIDOS.put('catalogo', JSON.stringify(catalogo));
+  memoria.set(env.PEDIDOS, { catalogo, ate: Date.now() + 30000 });
+  return catalogo;
+}
+
+function catalogoPublico(catalogo) {
+  return { ...catalogo, produtos: catalogo.produtos.filter((p) => !p.oculto) };
+}
+
+const texto = (v, max = 200) => String(v ?? '').trim().slice(0, max);
+const numero = (v, min = 0, max = 1e6) => {
+  const n = Math.round(Number(v) * 100) / 100;
+  return Number.isFinite(n) && n >= min && n <= max ? n : null;
+};
+const slug = (t) => texto(t, 80).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const urlFoto = (v) => {
+  const s = texto(v, 500);
+  return /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)[:/]|img\/)/.test(s) ? s : null;
+};
+
+function normalizarProduto(id, p) {
+  if (!p || typeof p !== 'object') throw new ErroCliente('Produto inválido.');
+  const nome = texto(p.nome, 120);
+  if (nome.length < 2) throw new ErroCliente('Dê um nome ao produto.');
+  if (!CATEGORIAS.includes(p.categoria)) throw new ErroCliente('Escolha a categoria.');
+  const opcoes = (Array.isArray(p.opcoes) ? p.opcoes : []).slice(0, 3).map((o) => ({
+    nome: texto(o.nome, 30),
+    valores: [...new Set((o.valores || []).map((v) => texto(v, 60)).filter(Boolean))].slice(0, 20),
+  })).filter((o) => o.nome && o.valores.length);
+  const variantes = (Array.isArray(p.variantes) ? p.variantes : []).slice(0, 200).map((v) => {
+    const valores = (v.valores || []).map((x) => texto(x, 60));
+    const ok = valores.length === opcoes.length && valores.every((x, i) => opcoes[i].valores.includes(x));
+    if (!ok) throw new ErroCliente('Uma variação não bate com as opções. Recarregue e tente de novo.');
+    const preco = numero(v.preco, 0.01);
+    if (preco === null) throw new ErroCliente('Preço inválido.');
+    const exterior = {};
+    for (const moeda of ['USD', 'EUR']) {
+      const valor = numero(v.precos_exterior?.[moeda], 0.01);
+      if (valor !== null) exterior[moeda] = valor;
+    }
+    return {
+      id: /^[0-9a-z-]{1,40}$/i.test(String(v.id)) ? String(v.id) : crypto.randomUUID().slice(0, 12),
+      valores,
+      preco,
+      preco_de: numero(v.preco_de, 0.01) || null,
+      precos_exterior: exterior,
+      disponivel: v.disponivel !== false,
+    };
+  });
+  if (!variantes.length) throw new ErroCliente('O produto precisa de pelo menos uma variação.');
+  const imagens = (p.imagens || []).map(urlFoto).filter(Boolean).slice(0, 12);
+  const caixa = p.caixa_cm || {};
+  return {
+    id,
+    nome,
+    nome_completo: texto(p.nome_completo, 160) || nome,
+    categoria: p.categoria,
+    ...(p.colecao === 'europa' ? { colecao: 'europa' } : {}),
+    preco: Math.min(...variantes.map((v) => v.preco)),
+    opcoes,
+    variantes,
+    imagens,
+    miniatura: urlFoto(p.miniatura) || imagens[0] || '',
+    descricao: texto(p.descricao, 5000),
+    ficha_tecnica: (p.ficha_tecnica || []).map((l) => texto(l, 200)).filter(Boolean).slice(0, 20),
+    peso_kg: numero(p.peso_kg, 0.01, 30) || 0.35,
+    caixa_cm: {
+      altura: numero(caixa.altura, 1, 100) || 4,
+      largura: numero(caixa.largura, 1, 100) || 25,
+      comprimento: numero(caixa.comprimento, 1, 100) || 30,
+    },
+    ...(p.url_nuvemshop ? { url_nuvemshop: texto(p.url_nuvemshop, 300) } : {}),
+    ...(p.oculto ? { oculto: true } : {}),
+  };
+}
+
+async function salvarProduto(env, id, corpo) {
+  const idLimpo = slug(id);
+  if (!idLimpo) throw new ErroCliente('Endereço do produto inválido.');
+  const produto = normalizarProduto(idLimpo, corpo);
+  const atual = structuredClone(await catalogoAtual(env));
+  const i = atual.produtos.findIndex((p) => p.id === idLimpo);
+  if (corpo.novo && i >= 0) throw new ErroCliente('Já existe um produto com esse nome. Mude o nome.');
+  if (i >= 0) atual.produtos[i] = produto;
+  else atual.produtos.unshift(produto);
+  await gravarCatalogo(env, atual);
+  return { produto };
+}
+
+async function apagarProduto(env, id) {
+  const atual = structuredClone(await catalogoAtual(env));
+  atual.produtos = atual.produtos.filter((p) => p.id !== id);
+  await gravarCatalogo(env, atual);
+  return { ok: true };
+}
+
+async function salvarRegras(env, corpo) {
+  const atual = structuredClone(await catalogoAtual(env));
+  const r = atual.regras;
+  const freteGratis = numero(corpo.frete_gratis_acima, 0, 100000);
+  if (freteGratis !== null) r.frete_gratis_acima = freteGratis;
+  const pix = numero(corpo.desconto_pix_percentual, 0, 50);
+  if (pix !== null) { r.desconto_pix_percentual = pix; delete r._desconto_pix; }
+  const parcelas = numero(corpo.parcelas_sem_juros, 1, 12);
+  if (parcelas !== null) r.parcelas_sem_juros = Math.trunc(parcelas);
+  if (Array.isArray(corpo.desconto_quantidade)) {
+    r.desconto_quantidade = corpo.desconto_quantidade
+      .map((d) => ({ minimo: Math.trunc(numero(d.minimo, 2, 50) || 0), percentual: numero(d.percentual, 0, 50) }))
+      .filter((d) => d.minimo >= 2 && d.percentual !== null && d.percentual > 0)
+      .sort((a, b) => b.minimo - a.minimo);
+  }
+  const zap = texto(corpo.whatsapp, 20).replace(/\D/g, '');
+  if (zap.length >= 12) r.whatsapp = zap;
+  await gravarCatalogo(env, atual);
+  return { regras: r };
+}
+
+// ---------- Fotos (KV, servidas com cache longo) ----------
+
+async function receberImagem(request, url, env) {
+  exigirKv(env);
+  const tipo = (request.headers.get('Content-Type') || '').split(';')[0];
+  if (!['image/jpeg', 'image/webp', 'image/png'].includes(tipo)) throw new ErroCliente('Envie uma foto JPG, PNG ou WebP.');
+  const dados = await request.arrayBuffer();
+  if (!dados.byteLength || dados.byteLength > 5 * 1024 * 1024) throw new ErroCliente('Foto grande demais (máximo 5 MB).');
+  const id = `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 8)}`;
+  await env.PEDIDOS.put(`img:${id}`, dados, { metadata: { tipo } });
+  return { url: `${url.origin}/api/img/${id}` };
+}
+
+async function servirImagem(id, env, cors) {
+  if (!/^[a-z0-9]{8,40}$/.test(id) || !env.PEDIDOS) return json({ erro: 'Foto não encontrada.' }, 404, cors);
+  const { value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id}`, 'arrayBuffer');
+  if (!value) return json({ erro: 'Foto não encontrada.' }, 404, cors);
+  return new Response(value, {
+    headers: { ...cors, 'Content-Type': metadata?.tipo || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
+  });
+}
+
+// ---------- Matérias (posts) ----------
+
+async function lerMaterias(env) {
+  if (!env.PEDIDOS) return [];
+  const lista = (await env.PEDIDOS.get('materias', 'json')) || [];
+  return lista.sort((a, b) => b.data.localeCompare(a.data));
+}
+
+async function salvarMateria(env, chave, m) {
+  exigirKv(env);
+  const titulo = texto(m.titulo, 160);
+  if (titulo.length < 3) throw new ErroCliente('Dê um título à matéria.');
+  const novoSlug = slug(m.slug || titulo);
+  if (!novoSlug) throw new ErroCliente('Título inválido.');
+  const lista = await lerMaterias(env);
+  const antiga = lista.find((x) => x.slug === chave);
+  if (novoSlug !== chave && lista.some((x) => x.slug === novoSlug)) throw new ErroCliente('Já existe uma matéria com esse título.');
+  const materia = {
+    slug: novoSlug,
+    titulo,
+    resumo: texto(m.resumo, 300),
+    capa: urlFoto(m.capa) || '',
+    texto: texto(m.texto, 50000),
+    publicada: Boolean(m.publicada),
+    data: /^\d{4}-\d{2}-\d{2}/.test(m.data || '') ? m.data.slice(0, 10) : (antiga?.data || hojeNoBrasil()),
+    atualizadaEm: new Date().toISOString(),
+  };
+  const outras = lista.filter((x) => x.slug !== chave);
+  await env.PEDIDOS.put('materias', JSON.stringify([materia, ...outras]));
+  return { materia };
+}
+
+async function apagarMateria(env, chave) {
+  exigirKv(env);
+  const lista = await lerMaterias(env);
+  await env.PEDIDOS.put('materias', JSON.stringify(lista.filter((x) => x.slug !== chave)));
+  return { ok: true };
+}
+
+// ---------- Pedidos ----------
+
+async function lerPedidos(env) {
+  if (!env.PEDIDOS) return [];
+  const lista = await env.PEDIDOS.list({ prefix: 'pedido:', limit: 1000 });
+  const pedidos = await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name, 'json')));
+  return pedidos.filter(Boolean).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+}
+
+async function alterarPedido(env, numeroPedido, corpo) {
+  exigirKv(env);
+  const chave = `pedido:${numeroPedido}`;
+  const pedido = await env.PEDIDOS.get(chave, 'json');
+  if (!pedido) throw new ErroCliente('Pedido não encontrado.');
+  const agora = new Date().toISOString();
+  if (corpo.status !== undefined) {
+    if (!STATUS_PEDIDO.includes(corpo.status)) throw new ErroCliente('Status inválido.');
+    if (corpo.status !== pedido.status) {
+      pedido.historico = [...(pedido.historico || []), { status: corpo.status, em: agora }];
+      pedido.status = corpo.status;
+    }
+  }
+  if (corpo.rastreio !== undefined) pedido.rastreio = texto(corpo.rastreio, 40).toUpperCase();
+  if (corpo.nota !== undefined) pedido.nota = texto(corpo.nota, 1000);
+  pedido.atualizadoEm = agora;
+  await env.PEDIDOS.put(chave, JSON.stringify(pedido));
+  return { pedido };
+}
+
+// ---------- Resumo da tela inicial ----------
+
+function hojeNoBrasil(ms = Date.now()) {
+  return new Date(ms + FUSO_BRASIL_MS).toISOString().slice(0, 10);
+}
+
+async function resumo(env) {
+  const pedidos = await lerPedidos(env);
+  const hoje = hojeNoBrasil();
+  const desde = (dias) => hojeNoBrasil(Date.now() - (dias - 1) * DIA_MS);
+  const vendas = pedidos.filter((p) => STATUS_VENDA.includes(p.status));
+  const somar = (lista) => {
+    const porMoeda = {};
+    for (const p of lista) porMoeda[p.moeda] = Math.round(((porMoeda[p.moeda] || 0) + p.total) * 100) / 100;
+    return { pedidos: lista.length, porMoeda };
+  };
+  const doPeriodo = (inicio) => vendas.filter((p) => hojeNoBrasil(Date.parse(p.criadoEm)) >= inicio);
+  const porDia = [];
+  for (let i = 13; i >= 0; i--) {
+    const dia = hojeNoBrasil(Date.now() - i * DIA_MS);
+    const doDia = vendas.filter((p) => hojeNoBrasil(Date.parse(p.criadoEm)) === dia && p.moeda === 'BRL');
+    porDia.push({ dia, total: Math.round(doDia.reduce((s, p) => s + p.total, 0) * 100) / 100, pedidos: doDia.length });
+  }
+  let visitas = null;
+  if (env.ACESSOS) {
+    await prepararBanco(env);
+    const linha = await env.ACESSOS.prepare(
+      "SELECT COUNT(DISTINCT visitante) AS pessoas, SUM(tipo = 'pagina') AS paginas FROM visitas WHERE dia = ?",
+    ).bind(hoje).first();
+    visitas = { pessoas: linha?.pessoas || 0, paginas: linha?.paginas || 0 };
+  }
+  return {
+    hoje: somar(doPeriodo(hoje)),
+    semana: somar(doPeriodo(desde(7))),
+    mes: somar(doPeriodo(desde(30))),
+    aEnviar: pedidos.filter((p) => p.status === 'pago').length,
+    aguardando: pedidos.filter((p) => p.status === 'aguardando pagamento').length,
+    ultimos: pedidos.slice(0, 5),
+    porDia,
+    visitas,
+    configuracao: {
+      pedidosSalvos: Boolean(env.PEDIDOS),
+      acessos: Boolean(env.ACESSOS),
+      mercadoPago: Boolean(env.MERCADOPAGO_ACCESS_TOKEN),
+      paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET),
+      freteReal: Boolean(env.MELHOR_ENVIO_TOKEN),
+    },
+  };
+}
+
+// ---------- Acessos (D1) ----------
+
+let bancoPronto = false;
+async function prepararBanco(env) {
+  if (bancoPronto) return;
+  await env.ACESSOS.batch([
+    env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitas (
+      quando INTEGER NOT NULL, dia TEXT NOT NULL, tipo TEXT NOT NULL, pagina TEXT,
+      origem TEXT, pais TEXT, aparelho TEXT, visitante TEXT)`),
+    env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_dia ON visitas (dia)'),
+  ]);
+  bancoPronto = true;
+}
+
+function origemDaVisita(referencia, utm) {
+  if (utm) return texto(utm, 40).toLowerCase();
+  let host = '';
+  try { host = new URL(referencia).hostname.replace(/^www\.|^m\.|^l\./, ''); } catch { return 'direto'; }
+  const conhecidos = [['instagram', 'instagram'], ['facebook', 'facebook'], ['fb.', 'facebook'], ['google', 'google'], ['tiktok', 'tiktok'], ['youtube', 'youtube'], ['bing', 'bing'], ['whatsapp', 'whatsapp'], ['wa.me', 'whatsapp'], ['t.co', 'x/twitter'], ['twitter', 'x/twitter'], ['pinterest', 'pinterest']];
+  const achado = conhecidos.find(([trecho]) => host.includes(trecho));
+  return achado ? achado[1] : texto(host, 60) || 'direto';
+}
+
+async function registrarVisita(request, env, cors) {
+  const vazio = new Response(null, { status: 204, headers: cors });
+  if (!env.ACESSOS) return vazio;
+  const agente = request.headers.get('User-Agent') || '';
+  if (/bot|crawl|spider|preview|headless|lighthouse/i.test(agente)) return vazio;
+  let corpo = {};
+  try { corpo = JSON.parse(await request.text()); } catch { return vazio; }
+  const tipo = TIPOS_VISITA.includes(corpo.t) ? corpo.t : 'pagina';
+  const pagina = texto(corpo.p, 120);
+  const visitante = texto(corpo.v, 40).replace(/[^a-z0-9]/gi, '');
+  if (!pagina.startsWith('/') || visitante.length < 8) return vazio;
+  const agora = Date.now();
+  await prepararBanco(env);
+  await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+    .bind(agora, hojeNoBrasil(agora), tipo, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
+      /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador', visitante)
+    .run();
+  return vazio;
+}
+
+async function acessos(env, dias) {
+  dias = Math.min(Math.max(Math.trunc(dias), 1), 90);
+  if (!env.ACESSOS) return { ativo: false };
+  await prepararBanco(env);
+  const inicio = hojeNoBrasil(Date.now() - (dias - 1) * DIA_MS);
+  const consulta = (sql) => env.ACESSOS.prepare(sql).bind(inicio);
+  const contarPor = (coluna) => consulta(
+    `SELECT ${coluna} AS nome, COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY ${coluna} ORDER BY pessoas DESC LIMIT 10`,
+  );
+  const [porDia, paginas, origens, paises, aparelhos, funil, agora] = await env.ACESSOS.batch([
+    consulta("SELECT dia, COUNT(DISTINCT visitante) AS pessoas, COUNT(*) AS paginas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY dia ORDER BY dia"),
+    consulta("SELECT pagina AS nome, COUNT(*) AS vezes, COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY pagina ORDER BY vezes DESC LIMIT 15"),
+    contarPor('origem'),
+    contarPor('pais'),
+    contarPor('aparelho'),
+    consulta(`SELECT
+        COUNT(DISTINCT CASE WHEN tipo = 'pagina' THEN visitante END) AS visitaram,
+        COUNT(DISTINCT CASE WHEN tipo = 'pagina' AND pagina LIKE '/p/%' THEN visitante END) AS viram_produto,
+        COUNT(DISTINCT CASE WHEN tipo = 'carrinho' THEN visitante END) AS carrinho,
+        COUNT(DISTINCT CASE WHEN tipo = 'checkout' THEN visitante END) AS checkout,
+        COUNT(DISTINCT CASE WHEN tipo = 'compra' THEN visitante END) AS compraram
+      FROM visitas WHERE dia >= ?`),
+    env.ACESSOS.prepare('SELECT COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE quando >= ?').bind(Date.now() - 5 * 60000),
+  ]);
+  const totais = {
+    pessoas: funil.results[0]?.visitaram || 0, // pessoas diferentes no período todo
+    paginas: porDia.results.reduce((soma, d) => soma + d.paginas, 0),
+  };
+  return {
+    ativo: true,
+    dias,
+    totais,
+    agora: agora.results[0]?.pessoas || 0,
+    porDia: porDia.results,
+    paginas: paginas.results,
+    origens: origens.results,
+    paises: paises.results,
+    aparelhos: aparelhos.results,
+    funil: funil.results[0] || {},
+  };
+}
+
+// ---------- Utilidades ----------
+
+function exigirKv(env) {
+  if (!env.PEDIDOS) throw new ErroCliente('O armazenamento da loja (KV) ainda não foi criado no Cloudflare.');
+}
+
+async function lerJson(request) {
+  try { return await request.json(); } catch { throw new ErroCliente('Pedido mal formatado.'); }
+}

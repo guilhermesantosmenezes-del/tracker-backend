@@ -1,0 +1,147 @@
+// Testes do app de gestão (rotas /api/painel e as públicas que a loja usa).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import servidor from '../src/index.js';
+import catalogo from '../../site/produtos.json' with { type: 'json' };
+
+function kvFalso() {
+  const dados = new Map();
+  return {
+    dados,
+    async get(k, tipo) { const v = dados.get(k)?.valor; return v && tipo === 'json' ? JSON.parse(v) : v ?? null; },
+    async getWithMetadata(k) { const d = dados.get(k); return { value: d?.valor ?? null, metadata: d?.metadata ?? null }; },
+    async put(k, valor, opcoes = {}) { dados.set(k, { valor, metadata: opcoes.metadata }); },
+    async list({ prefix }) { return { keys: [...dados.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; },
+  };
+}
+
+const novoEnv = () => ({ PEDIDOS: kvFalso(), ADMIN_SENHA: 'senha-forte-de-teste' });
+
+const chamar = (env, caminho, { metodo = 'GET', corpo, token, tipo = 'application/json' } = {}) =>
+  servidor.fetch(new Request(`https://api.teste${caminho}`, {
+    method: metodo,
+    headers: { 'Content-Type': tipo, Origin: 'https://loja.teste', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: corpo === undefined ? undefined : tipo === 'application/json' ? JSON.stringify(corpo) : corpo,
+  }), env);
+
+async function entrar(env) {
+  const r = await chamar(env, '/api/painel/entrar', { metodo: 'POST', corpo: { senha: env.ADMIN_SENHA } });
+  return (await r.json()).token;
+}
+
+const NMA = catalogo.produtos.find((p) => p.id === 'camiseta-negative-mental-attitude');
+
+test('senha errada não entra e rota do app sem token dá 401', async () => {
+  const env = novoEnv();
+  const r = await chamar(env, '/api/painel/entrar', { metodo: 'POST', corpo: { senha: 'chute' } });
+  assert.equal(r.status, 401);
+  assert.equal((await chamar(env, '/api/painel/pedidos')).status, 401);
+  assert.equal((await chamar(env, '/api/painel/pedidos', { token: '9999999999999.abc' })).status, 401);
+});
+
+test('token vale e lista pedidos', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const r = await chamar(env, '/api/painel/pedidos', { token });
+  assert.equal(r.status, 200);
+  assert.deepEqual(await r.json(), { pedidos: [] });
+});
+
+test('editar preço no app muda o preço cobrado no checkout', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const produto = structuredClone(NMA);
+  produto.variantes.forEach((v) => { v.preco = 99.9; });
+  const r = await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: produto, token });
+  assert.equal(r.status, 200);
+  const publico = await (await chamar(env, '/api/catalogo')).json();
+  assert.equal(publico.produtos.find((p) => p.id === NMA.id).preco, 99.9);
+  const cliente = { nome: 'Maria Teste', email: 'maria@exemplo.com', pais: 'BR', cep: '30140-071', endereco: 'Rua A, 10', cidade: 'BH', estado: 'MG' };
+  const itens = [{ id: NMA.id, variante: NMA.variantes[0].id, qtd: 1 }];
+  const frete = (await (await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens, destino: { pais: 'BR', cep: '30140071' } } })).json()).opcoes[0];
+  const pedido = await (await chamar(env, '/api/checkout', { metodo: 'POST', corpo: { itens, cliente, freteId: frete.id } })).json();
+  assert.equal(pedido.total, Math.round((99.9 + frete.preco) * 100) / 100);
+});
+
+test('produto escondido some da loja e não pode ser comprado', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: { ...NMA, oculto: true }, token });
+  const publico = await (await chamar(env, '/api/catalogo')).json();
+  assert.ok(!publico.produtos.some((p) => p.id === NMA.id));
+  const completo = await (await chamar(env, '/api/painel/catalogo', { token })).json();
+  assert.ok(completo.produtos.find((p) => p.id === NMA.id).oculto);
+  const r = await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens: [{ id: NMA.id, variante: NMA.variantes[0].id, qtd: 1 }], destino: { pais: 'BR', cep: '30140071' } } });
+  assert.equal(r.status, 400);
+});
+
+test('criar produto novo e recusar nome repetido', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const novo = {
+    novo: true, nome: 'Teste Novo', categoria: 'camiseta', imagens: ['https://x.teste/a.jpg'],
+    opcoes: [{ nome: 'Tamanho', valores: ['P', 'M'] }],
+    variantes: [{ valores: ['P'], preco: 119.9 }, { valores: ['M'], preco: 119.9, disponivel: false }],
+  };
+  const r = await chamar(env, '/api/painel/produtos/teste-novo', { metodo: 'PUT', corpo: novo, token });
+  const { produto } = await r.json();
+  assert.equal(produto.miniatura, 'https://x.teste/a.jpg');
+  assert.equal(produto.variantes[1].disponivel, false);
+  assert.equal((await chamar(env, '/api/painel/produtos/teste-novo', { metodo: 'PUT', corpo: novo, token })).status, 400);
+  const ruim = { ...novo, novo: false, variantes: [{ valores: ['XG'], preco: 10 }] };
+  assert.equal((await chamar(env, '/api/painel/produtos/teste-novo', { metodo: 'PUT', corpo: ruim, token })).status, 400);
+});
+
+test('marcar pedido como enviado guarda rastreio e o aviso atrasado do Mercado Pago não desfaz', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  await env.PEDIDOS.put('pedido:PN1', JSON.stringify({ numero: 'PN1', status: 'pago', criadoEm: new Date().toISOString(), total: 150, moeda: 'BRL' }));
+  const r = await chamar(env, '/api/painel/pedidos/PN1', { metodo: 'PATCH', corpo: { status: 'enviado', rastreio: 'ab123456789br' }, token });
+  const { pedido } = await r.json();
+  assert.equal(pedido.status, 'enviado');
+  assert.equal(pedido.rastreio, 'AB123456789BR');
+  assert.equal(pedido.historico.length, 1);
+  const resumo = await (await chamar(env, '/api/painel/resumo', { token })).json();
+  assert.equal(resumo.hoje.porMoeda.BRL, 150);
+  assert.equal(resumo.aEnviar, 0);
+  assert.equal((await chamar(env, '/api/painel/pedidos/PN1', { metodo: 'PATCH', corpo: { status: 'voando' }, token })).status, 400);
+});
+
+test('matérias: rascunho não aparece na loja, publicada aparece', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  await chamar(env, '/api/painel/materias/novo', { metodo: 'PUT', corpo: { titulo: 'Bastidores da Estampa', texto: 'oi', publicada: false }, token });
+  assert.deepEqual((await (await chamar(env, '/api/materias')).json()).materias, []);
+  const r = await chamar(env, '/api/painel/materias/bastidores-da-estampa', { metodo: 'PUT', corpo: { titulo: 'Bastidores da Estampa', texto: 'oi', publicada: true }, token });
+  assert.equal((await r.json()).materia.slug, 'bastidores-da-estampa');
+  const publicas = (await (await chamar(env, '/api/materias')).json()).materias;
+  assert.equal(publicas.length, 1);
+});
+
+test('foto enviada fica disponível com cache longo', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const bytes = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+  const r = await chamar(env, '/api/painel/imagens', { metodo: 'POST', corpo: bytes, token, tipo: 'image/jpeg' });
+  const { url } = await r.json();
+  assert.match(url, /^https:\/\/api\.teste\/api\/img\/[a-z0-9]+$/);
+  const foto = await chamar(env, new URL(url).pathname);
+  assert.equal(foto.headers.get('Content-Type'), 'image/jpeg');
+  assert.match(foto.headers.get('Cache-Control'), /immutable/);
+  assert.deepEqual(new Uint8Array(await foto.arrayBuffer()), bytes);
+  assert.equal((await chamar(env, '/api/painel/imagens', { metodo: 'POST', corpo: 'x', token, tipo: 'text/plain' })).status, 400);
+});
+
+test('regras editadas valem no catálogo', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  await chamar(env, '/api/painel/regras', { metodo: 'PUT', corpo: { frete_gratis_acima: 250, desconto_pix_percentual: 0 }, token });
+  const { regras } = await (await chamar(env, '/api/catalogo')).json();
+  assert.equal(regras.frete_gratis_acima, 250);
+  assert.equal(regras.desconto_pix_percentual, 0);
+});
+
+test('visita sem banco de acessos não quebra', async () => {
+  const r = await chamar(novoEnv(), '/api/visita', { metodo: 'POST', corpo: { p: '/', v: 'abcdefgh12' } });
+  assert.equal(r.status, 204);
+});

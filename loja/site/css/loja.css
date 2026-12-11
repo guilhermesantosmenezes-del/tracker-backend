@@ -282,3 +282,19 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .europa-pagina .secao-titulo h1 { font: 400 clamp(40px, 7vw, 96px)/.95 var(--marca); text-transform: uppercase; }
 .europa-intro { font: 700 14px/1.6 var(--mono); color: var(--cinza); max-width: 60ch; margin: -8px 0 32px; }
 .europa-pagina .card-selo { display: none; }
+
+/* matérias (escritas no app de gestão) */
+.materias-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 28px; }
+.materia-card { display: block; text-decoration: none; }
+.materia-card img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; margin-bottom: 14px; filter: grayscale(.15); transition: filter .2s; }
+.materia-card:hover img { filter: none; }
+.materia-card h2 { font-size: 26px; margin: 6px 0 8px; }
+.materia-card p { color: var(--cinza); margin: 0; }
+.materia-data { font: 700 12px/1 var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--cinza); }
+.materia-data a { text-decoration: none; color: var(--destaque); }
+.materia .materia-resumo { font-size: 20px; color: var(--branco); }
+.materia .materia-capa { width: 100%; margin: 24px 0; }
+.materia h2 { font-size: 28px; margin: 1.6em 0 .5em; }
+.materia figure { margin: 1.6em 0; }
+.materia figcaption { color: var(--cinza); font-size: 14px; margin-top: 6px; }
+.materia blockquote { margin: 1.4em 0; padding-left: 16px; border-left: 3px solid var(--destaque); }

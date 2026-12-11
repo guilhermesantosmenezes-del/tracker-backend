@@ -1,0 +1,234 @@
+// Conversa com o servidor da loja. Sem servidor configurado, usa uma loja de demonstração
+// guardada só neste aparelho, para dar para testar o app antes de publicar.
+
+const CHAVE_TOKEN = 'painel-token';
+const CHAVE_DEMO = 'painel-demo-v1';
+const DIA_MS = 86400000;
+
+export const enderecoApi = () => (localStorage.getItem('painel-api') || window.LOJA_API || '').replace(/\/$/, '');
+export const modoDemo = () => !enderecoApi();
+
+export class ErroDeEntrada extends Error {}
+
+// ---------- servidor de verdade ----------
+
+async function chamar(caminho, { metodo = 'GET', corpo, tipo } = {}) {
+  const token = localStorage.getItem(CHAVE_TOKEN) || '';
+  const cabecalhos = { Authorization: `Bearer ${token}` };
+  let envio = corpo;
+  if (corpo !== undefined && !tipo) { cabecalhos['Content-Type'] = 'application/json'; envio = JSON.stringify(corpo); }
+  if (tipo) cabecalhos['Content-Type'] = tipo;
+  let r;
+  try {
+    r = await fetch(`${enderecoApi()}${caminho}`, { method: metodo, headers: cabecalhos, body: envio });
+  } catch {
+    throw new Error('Sem conexão com a loja. Confira a internet e tente de novo.');
+  }
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401) { localStorage.removeItem(CHAVE_TOKEN); throw new ErroDeEntrada(dados.erro || 'Entre de novo.'); }
+  if (!r.ok) throw new Error(dados.erro || 'Algo deu errado. Tente de novo.');
+  return dados;
+}
+
+const real = {
+  async entrar(senha) {
+    const { token } = await chamar('/api/painel/entrar', { metodo: 'POST', corpo: { senha } });
+    localStorage.setItem(CHAVE_TOKEN, token);
+  },
+  resumo: () => chamar('/api/painel/resumo'),
+  pedidos: async () => (await chamar('/api/painel/pedidos')).pedidos,
+  alterarPedido: async (numero, mudancas) => (await chamar(`/api/painel/pedidos/${encodeURIComponent(numero)}`, { metodo: 'PATCH', corpo: mudancas })).pedido,
+  catalogo: () => chamar('/api/painel/catalogo'),
+  salvarProduto: async (id, produto) => (await chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: produto })).produto,
+  apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
+  salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
+  enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
+  materias: async () => (await chamar('/api/painel/materias')).materias,
+  salvarMateria: async (slugAntigo, materia) => (await chamar(`/api/painel/materias/${encodeURIComponent(slugAntigo)}`, { metodo: 'PUT', corpo: materia })).materia,
+  apagarMateria: (slug) => chamar(`/api/painel/materias/${encodeURIComponent(slug)}`, { metodo: 'DELETE' }),
+  acessos: (dias) => chamar(`/api/painel/acessos?dias=${dias}`),
+};
+
+// ---------- demonstração (tudo neste aparelho) ----------
+
+const hojeBr = (ms = Date.now()) => new Date(ms - 3 * 3600000).toISOString().slice(0, 10);
+const slug = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+const espera = (ms = 180) => new Promise((ok) => setTimeout(ok, ms));
+const fotosNaMemoria = new Map();
+
+let demo = null;
+async function estadoDemo() {
+  if (demo) return demo;
+  try { demo = JSON.parse(localStorage.getItem(CHAVE_DEMO)); } catch { demo = null; }
+  if (demo) return demo;
+  const catalogo = await fetch('../produtos.json').then((r) => r.json());
+  demo = { catalogo, pedidos: pedidosDeExemplo(catalogo), materias: materiasDeExemplo(catalogo) };
+  guardarDemo();
+  return demo;
+}
+function guardarDemo() {
+  try { localStorage.setItem(CHAVE_DEMO, JSON.stringify(demo)); } catch { /* sem espaço: fica só na memória */ }
+}
+
+function pedidosDeExemplo(catalogo) {
+  const nomes = [['Ana Clara Souza', 'Belo Horizonte', 'MG', '30140-071'], ['Rafael Lima', 'São Paulo', 'SP', '01310-100'], ['Júlia Martins', 'Curitiba', 'PR', '80010-000'],
+    ['Pedro Henrique Alves', 'Rio de Janeiro', 'RJ', '20040-020'], ['Marina Costa', 'Porto Alegre', 'RS', '90010-150'], ['Lucas Ferreira', 'Recife', 'PE', '50030-230'],
+    ['Beatriz Rocha', 'Ponte Nova', 'MG', '35430-000'], ['Gabriel Nunes', 'Salvador', 'BA', '40020-000'], ['Larissa Dias', 'Goiânia', 'GO', '74003-010'],
+    ['João Victor Melo', 'Florianópolis', 'SC', '88010-400'], ['Camila Ribeiro', 'Fortaleza', 'CE', '60060-170'], ['Thiago Barros', 'Brasília', 'DF', '70040-010']];
+  const prods = catalogo.produtos.filter((p) => !p.colecao && p.variantes.length);
+  const status = ['pago', 'pago', 'aguardando pagamento', 'enviado', 'enviado', 'entregue', 'pago', 'enviado', 'entregue', 'entregue', 'cancelado', 'entregue'];
+  return nomes.map(([nome, cidade, uf, cep], i) => {
+    const qtd = 1 + (i % 3);
+    const itens = Array.from({ length: qtd }, (_, k) => {
+      const p = prods[(i * 5 + k * 3) % prods.length];
+      const v = p.variantes[(i + k) % p.variantes.length];
+      return { id: p.id, variante: v.id, nome: `${p.nome} (${v.valores.join(', ')})`, qtd: 1, preco: v.preco };
+    });
+    const subtotal = itens.reduce((s, l) => s + l.preco, 0);
+    const descontos = qtd >= 3 ? Math.round(subtotal * 0.11 * 100) / 100 : 0;
+    const frete = subtotal - descontos >= 290 ? 0 : 22.9;
+    const criado = Date.now() - (i * 1.15 + 0.1) * DIA_MS;
+    return {
+      numero: `PN${hojeBr(criado).slice(2).replace(/-/g, '')}-${(91000 + i * 137).toString(36).toUpperCase()}`,
+      criadoEm: new Date(criado).toISOString(),
+      status: status[i],
+      moeda: 'BRL',
+      itens,
+      subtotal: Math.round(subtotal * 100) / 100,
+      descontos,
+      frete: { nome: frete ? 'PAC (Correios)' : 'PAC (Correios) · grátis', preco: frete, dias: 7 },
+      total: Math.round((subtotal - descontos + frete) * 100) / 100,
+      cliente: { nome, email: `${slug(nome).split('-')[0]}@exemplo.com`, telefone: '(31) 99999-0000', pais: 'BR', cep, endereco: 'Rua de Exemplo, 123, apto 4', cidade, estado: uf, documento: '000.000.000-00' },
+      pagamento: i % 2 ? 'pix' : 'mercadopago',
+      ...(['enviado', 'entregue'].includes(status[i]) ? { rastreio: `QB${String(482019331 + i * 7).padStart(9, '0')}BR` } : {}),
+      demonstracao: true,
+    };
+  });
+}
+
+function materiasDeExemplo(catalogo) {
+  const foto = catalogo.produtos[0]?.imagens?.[0] || '';
+  return [{
+    slug: 'como-nasce-uma-estampa',
+    titulo: 'Como nasce uma estampa',
+    resumo: 'Do rascunho no caderno até a camiseta pronta: o processo por trás de cada peça.',
+    capa: foto,
+    texto: 'Toda estampa começa num caderno.\n\n## Do papel para a tela\n\nDepois do rascunho, o desenho é refeito no computador e testado em tamanho real.\n\n- Rascunho\n- Arte final\n- Prova de cor\n\n**Exemplo de matéria.** Apague ou edite à vontade.',
+    publicada: true,
+    data: hojeBr(Date.now() - 3 * DIA_MS),
+  }];
+}
+
+function visitasDeExemplo(dias) {
+  // Números inventados, só para mostrar como a tela fica.
+  const porDia = [];
+  for (let i = dias - 1; i >= 0; i--) {
+    const dia = hojeBr(Date.now() - i * DIA_MS);
+    const semana = new Date(`${dia}T12:00:00Z`).getUTCDay();
+    const pessoas = Math.round(140 + 60 * Math.sin(i / 2.3) + (semana === 0 || semana === 6 ? 70 : 0) + ((i * 37) % 41));
+    porDia.push({ dia, pessoas, paginas: Math.round(pessoas * 3.4) });
+  }
+  const total = porDia.reduce((s, d) => s + d.pessoas, 0);
+  const pessoas = Math.round(total * 0.82);
+  return { porDia, pessoas, paginas: porDia.reduce((s, d) => s + d.paginas, 0) };
+}
+
+function resumoDe(pedidos) {
+  const vendas = pedidos.filter((p) => ['pago', 'enviado', 'entregue'].includes(p.status));
+  const desde = (dias) => hojeBr(Date.now() - (dias - 1) * DIA_MS);
+  const somar = (inicio) => {
+    const lista = vendas.filter((p) => hojeBr(Date.parse(p.criadoEm)) >= inicio);
+    const porMoeda = {};
+    for (const p of lista) porMoeda[p.moeda] = Math.round(((porMoeda[p.moeda] || 0) + p.total) * 100) / 100;
+    return { pedidos: lista.length, porMoeda };
+  };
+  const porDia = [];
+  for (let i = 13; i >= 0; i--) {
+    const dia = hojeBr(Date.now() - i * DIA_MS);
+    const doDia = vendas.filter((p) => hojeBr(Date.parse(p.criadoEm)) === dia);
+    porDia.push({ dia, total: Math.round(doDia.reduce((s, p) => s + p.total, 0) * 100) / 100, pedidos: doDia.length });
+  }
+  const hoje = visitasDeExemplo(1).porDia[0];
+  return {
+    hoje: somar(hojeBr()), semana: somar(desde(7)), mes: somar(desde(30)),
+    aEnviar: pedidos.filter((p) => p.status === 'pago').length,
+    aguardando: pedidos.filter((p) => p.status === 'aguardando pagamento').length,
+    ultimos: pedidos.slice(0, 5), porDia,
+    visitas: { pessoas: hoje.pessoas, paginas: hoje.paginas },
+    configuracao: { pedidosSalvos: false, acessos: false, mercadoPago: false, paypal: false, freteReal: false },
+  };
+}
+
+const demonstracao = {
+  async entrar() { await espera(); localStorage.setItem(CHAVE_TOKEN, 'demo'); },
+  async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
+  async pedidos() { const d = await estadoDemo(); await espera(); return structuredClone(d.pedidos); },
+  async alterarPedido(numero, mudancas) {
+    const d = await estadoDemo();
+    const p = d.pedidos.find((x) => x.numero === numero);
+    if (mudancas.status && mudancas.status !== p.status) {
+      p.historico = [...(p.historico || []), { status: mudancas.status, em: new Date().toISOString() }];
+      p.status = mudancas.status;
+    }
+    if (mudancas.rastreio !== undefined) p.rastreio = mudancas.rastreio.toUpperCase();
+    if (mudancas.nota !== undefined) p.nota = mudancas.nota;
+    guardarDemo(); await espera();
+    return structuredClone(p);
+  },
+  async catalogo() { const d = await estadoDemo(); await espera(); return structuredClone(d.catalogo); },
+  async salvarProduto(id, produto) {
+    const d = await estadoDemo();
+    if (!produto.nome || produto.nome.trim().length < 2) throw new Error('Dê um nome ao produto.');
+    const i = d.catalogo.produtos.findIndex((p) => p.id === id);
+    if (produto.novo && i >= 0) throw new Error('Já existe um produto com esse nome. Mude o nome.');
+    const limpo = { ...structuredClone(produto), id, preco: Math.min(...produto.variantes.map((v) => v.preco)), miniatura: produto.miniatura || produto.imagens[0] || '' };
+    delete limpo.novo;
+    if (i >= 0) d.catalogo.produtos[i] = limpo; else d.catalogo.produtos.unshift(limpo);
+    guardarDemo(); await espera(300);
+    return structuredClone(limpo);
+  },
+  async apagarProduto(id) { const d = await estadoDemo(); d.catalogo.produtos = d.catalogo.produtos.filter((p) => p.id !== id); guardarDemo(); await espera(); },
+  async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
+  async enviarImagem(blob) {
+    const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
+    fotosNaMemoria.set(url.slice(-32), url);
+    await espera(400);
+    return url;
+  },
+  async materias() { const d = await estadoDemo(); await espera(); return structuredClone(d.materias).sort((a, b) => b.data.localeCompare(a.data)); },
+  async salvarMateria(slugAntigo, m) {
+    const d = await estadoDemo();
+    if (!m.titulo || m.titulo.trim().length < 3) throw new Error('Dê um título à matéria.');
+    const novoSlug = slug(m.titulo);
+    if (novoSlug !== slugAntigo && d.materias.some((x) => x.slug === novoSlug)) throw new Error('Já existe uma matéria com esse título.');
+    const antiga = d.materias.find((x) => x.slug === slugAntigo);
+    const materia = { ...m, slug: novoSlug, data: m.data || antiga?.data || hojeBr() };
+    d.materias = [materia, ...d.materias.filter((x) => x.slug !== slugAntigo)];
+    guardarDemo(); await espera(300);
+    return materia;
+  },
+  async apagarMateria(s) { const d = await estadoDemo(); d.materias = d.materias.filter((x) => x.slug !== s); guardarDemo(); await espera(); },
+  async acessos(dias) {
+    const d = await estadoDemo();
+    await espera();
+    const v = visitasDeExemplo(dias);
+    const top = d.catalogo.produtos.slice(0, 6);
+    const parte = (f) => Math.round(v.pessoas * f);
+    return {
+      ativo: true, demonstracao: true, dias,
+      totais: { pessoas: v.pessoas, paginas: v.paginas },
+      agora: 3 + (new Date().getMinutes() % 5),
+      porDia: v.porDia,
+      paginas: [{ nome: '/', vezes: parte(0.9), pessoas: parte(0.7) }, ...top.map((p, i) => ({ nome: `/p/${p.id}`, vezes: parte(0.3 / (i + 1)), pessoas: parte(0.22 / (i + 1)) })), { nome: '/carrinho', vezes: parte(0.08), pessoas: parte(0.06) }],
+      origens: [['instagram', 0.52], ['direto', 0.21], ['google', 0.14], ['whatsapp', 0.07], ['tiktok', 0.04], ['facebook', 0.02]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
+      paises: [['BR', 0.93], ['PT', 0.03], ['US', 0.02], ['DE', 0.01]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
+      aparelhos: [['celular', 0.86], ['computador', 0.13], ['tablet', 0.01]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
+      funil: { visitaram: v.pessoas, viram_produto: parte(0.46), carrinho: parte(0.071), checkout: parte(0.034), compraram: parte(0.014) },
+    };
+  },
+};
+
+export const api = new Proxy({}, { get: (_, nome) => (modoDemo() ? demonstracao : real)[nome] });
+export const estaLogado = () => Boolean(localStorage.getItem(CHAVE_TOKEN));
+export const sair = () => localStorage.removeItem(CHAVE_TOKEN);
+export const zerarDemo = () => { localStorage.removeItem(CHAVE_DEMO); demo = null; };
