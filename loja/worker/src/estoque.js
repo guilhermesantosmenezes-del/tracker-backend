@@ -48,8 +48,9 @@ async function entrarNaFila(env, corpo) {
 
 // Chamado pelo painel depois de salvar um produto: avisa quem esperava pelas variações que voltaram.
 export async function avisarQuemEspera(env, antes, depois) {
-  if (!env.PEDIDOS || !depois || depois.oculto) return { avisados: 0 };
+  if (!env.PEDIDOS || !depois || depois.oculto) return { avisados: 0, pendentes: 0 };
   let avisados = 0;
+  let pendentes = 0;
   for (const v of depois.variantes) {
     const velha = antes?.variantes.find((x) => x.id === v.id);
     const voltou = v.disponivel && (!velha || !velha.disponivel || antes?.oculto);
@@ -65,10 +66,11 @@ export async function avisarQuemEspera(env, antes, depois) {
       else falharam.push(f);
     }
     // Quem não recebeu (e-mail desligado, limite do dia) continua na fila para a próxima vez.
+    pendentes += falharam.length;
     if (falharam.length) await env.PEDIDOS.put(chave, JSON.stringify(falharam));
     else await env.PEDIDOS.delete(chave);
   }
-  return { avisados };
+  return { avisados, pendentes };
 }
 
 function emailDeEstoque(produto, variante, env) {

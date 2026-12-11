@@ -72,8 +72,8 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
   const pctPix = pix && moeda === 'BRL' ? regras.desconto_pix_percentual || 0 : 0;
   const descontoPix = arredondar((subtotal - descontoQuantidade - descontoCupom) * pctPix / 100);
 
-  // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%".
-  const proximaFaixa = [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
+  // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%" (só quando já há camiseta no carrinho).
+  const proximaFaixa = qtdElegivel > 0 && [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
 
   return {
     moeda,

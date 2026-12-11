@@ -218,8 +218,8 @@ async function salvarProduto(env, id, corpo) {
   else atual.produtos.unshift(produto);
   await gravarCatalogo(env, atual);
   // Variação que voltou ao estoque: avisa por e-mail quem estava esperando.
-  const { avisados } = await avisarQuemEspera(env, antes, produto);
-  return { produto, avisados };
+  const { avisados, pendentes } = await avisarQuemEspera(env, antes, produto);
+  return { produto, avisados, pendentes };
 }
 
 async function apagarProduto(env, id) {

@@ -829,6 +829,7 @@ function paginaCheckout() {
     else if (moedaDoPais(estado.tabelaFrete, $pais.value) !== 'BRL') msg.textContent = 'Este cupom vale só para compras com entrega no Brasil.';
     else {
       // O cupom de boas-vindas vale para o e-mail inscrito: confere no servidor antes de mostrar o desconto.
+      if (!MODO_DEMO && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) { msg.textContent = 'Digite seu e-mail no passo 1: o cupom vale para o e-mail que recebeu.'; return resumoCheckout(); }
       if (!MODO_DEMO) {
         msg.textContent = 'Conferindo o cupom…';
         try { await chamarApi('/api/cupom', { codigo, email: form.elements.email.value }); } catch (erro) { msg.textContent = erro.message; return resumoCheckout(); }
@@ -999,7 +1000,7 @@ function resumoCheckout() {
   if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
-    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(bonito(l.detalhe))})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
+    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
@@ -1264,7 +1265,7 @@ async function paginaConta() {
         <article class="conta-pedido">
           <div class="conta-pedido-topo"><strong>${esc(p.numero)}</strong><span class="conta-status">${esc(status[p.status] || p.status)}</span></div>
           <p class="nota">${new Date(p.criadoEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })} · ${dinheiro(p.total, p.moeda)}</p>
-          <p>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join('<br>')}</p>
+          <p>${p.itens.map((i) => `${i.qtd}× ${esc(bonito(i.nome))}`).join('<br>')}</p>
           ${p.rastreio ? `<p>Rastreio: <strong>${esc(p.rastreio)}</strong> · <a href="https://rastreamento.correios.com.br" target="_blank" rel="noopener">acompanhar nos Correios</a></p>` : ''}
           <p class="nota">Entrega: ${esc([p.entrega.endereco, p.entrega.cidade, p.entrega.estado, p.entrega.cep].filter(Boolean).join(', '))}</p>
         </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}

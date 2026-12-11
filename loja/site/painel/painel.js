@@ -38,7 +38,7 @@ function avisar(texto, ruim = false) {
   el.classList.toggle('ruim', ruim);
   el.classList.add('visivel');
   clearTimeout(avisar.t);
-  avisar.t = setTimeout(() => el.classList.remove('visivel'), 2600);
+  avisar.t = setTimeout(() => el.classList.remove('visivel'), Math.max(2600, texto.length * 55));
 }
 
 // Janela de pergunta do próprio app (mais bonita que a do navegador e funciona em qualquer lugar).
@@ -891,7 +891,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       if (i >= 0) estado.catalogo.produtos[i] = salvo; else estado.catalogo.produtos.unshift(salvo);
       mudou = false;
       vibrar();
-      avisar(ehNovo ? 'Produto criado. Já está na loja.' : resposta.avisados ? `Salvo. ${resposta.avisados} ${resposta.avisados === 1 ? 'pessoa recebeu' : 'pessoas receberam'} o aviso de que voltou ao estoque.` : 'Salvo. A loja atualiza em até 1 minuto.');
+      avisar(ehNovo ? (salvo.oculto ? 'Produto criado. Está escondido: ligue “Mostrar na loja” quando quiser vender.' : 'Produto criado. Já está na loja.') : resposta.pendentes ? `Salvo. ${resposta.pendentes} ${resposta.pendentes === 1 ? 'pessoa espera' : 'pessoas esperam'} o aviso, mas o e-mail não saiu (o envio de e-mails ainda não está ligado). Ela${resposta.pendentes === 1 ? '' : 's'} continua${resposta.pendentes === 1 ? '' : 'm'} na lista.` : resposta.avisados ? `Salvo. ${resposta.avisados} ${resposta.avisados === 1 ? 'pessoa recebeu' : 'pessoas receberam'} o aviso de que voltou ao estoque.` : 'Salvo. A loja atualiza em até 1 minuto.');
       if (ehNovo) location.hash = `#/produtos/${encodeURIComponent(salvo.id)}`;
       else { Object.assign(p, structuredClone(salvo)); precos = precosAtuais(p); desenhar(); }
     });
