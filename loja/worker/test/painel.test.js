@@ -167,3 +167,49 @@ test('conta do cliente: criar, entrar, ver só os próprios pedidos', async () =
   assert.equal(conta.pedidos.length, 1);
   assert.equal((await chamar(env, '/api/conta', { token: token.slice(0, -1) + (token.endsWith('0') ? '1' : '0') })).status, 401);
 });
+
+test('cada etapa do pedido manda e-mail ao cliente; enviado exige rastreio', async () => {
+  const env = { ...novoEnv(), RESEND_API_KEY: 're_teste', EMAIL_REMETENTE: 'PARANOIA <pedidos@loja.teste>', SITE_URL: 'https://loja.teste' };
+  const token = await entrar(env);
+  await env.PEDIDOS.put('pedido:PN2', JSON.stringify({ numero: 'PN2', status: 'pago', criadoEm: new Date().toISOString(), total: 119.9, moeda: 'BRL', cliente: { nome: 'Ana Souza', email: 'ana@exemplo.com' }, itens: [{ qtd: 1, nome: 'Camiseta X' }] }));
+  const enviados = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => { enviados.push({ url: String(url), corpo: JSON.parse(opcoes.body) }); return new Response('{"id":"1"}', { status: 200 }); };
+  try {
+    const mudar = async (corpo) => chamar(env, '/api/painel/pedidos/PN2', { metodo: 'PATCH', corpo, token });
+    let r = await (await mudar({ status: 'em produção' })).json();
+    assert.equal(r.aviso.ok, true);
+    await mudar({ status: 'embalado' });
+    const semCodigo = await mudar({ status: 'enviado' });
+    assert.equal(semCodigo.status, 400);
+    assert.equal(enviados.length, 2);
+    r = await (await mudar({ status: 'enviado', rastreio: 'qb 123456789 br' })).json();
+    assert.equal(r.pedido.rastreio, 'QB123456789BR');
+    assert.equal(enviados.length, 3);
+    const ultimo = enviados[2].corpo;
+    assert.equal(enviados[2].url, 'https://api.resend.com/emails');
+    assert.deepEqual(ultimo.to, ['ana@exemplo.com']);
+    assert.match(ultimo.subject, /enviado/);
+    assert.match(ultimo.text, /QB123456789BR/);
+    assert.match(ultimo.html, /https:\/\/loja\.teste\/#\/conta/);
+    await mudar({ nota: 'oi' }); // anotação não manda e-mail
+    assert.equal(enviados.length, 3);
+    await mudar({ rastreio: 'QB987654321BR' }); // código corrigido: manda de novo
+    assert.equal(enviados.length, 4);
+    assert.equal(r.pedido.avisos.length, 3);
+    const resumo = await (await chamar(env, '/api/painel/resumo', { token })).json();
+    assert.equal(resumo.aEnviar, 0);
+  } finally { globalThis.fetch = fetchOriginal; }
+});
+
+test('sem chave de e-mail o pedido muda normal e o app sabe que não foi', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  await env.PEDIDOS.put('pedido:PN3', JSON.stringify({ numero: 'PN3', status: 'pago', criadoEm: new Date().toISOString(), total: 10, moeda: 'BRL', cliente: { email: 'a@b.com' }, itens: [] }));
+  const r = await (await chamar(env, '/api/painel/pedidos/PN3', { metodo: 'PATCH', corpo: { status: 'em produção' }, token })).json();
+  assert.equal(r.pedido.status, 'em produção');
+  assert.equal(r.aviso.ok, false);
+  assert.match(r.aviso.motivo, /não configurado/);
+  const resumo = await (await chamar(env, '/api/painel/resumo', { token })).json();
+  assert.equal(resumo.aEnviar, 1);
+});

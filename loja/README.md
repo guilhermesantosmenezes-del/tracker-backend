@@ -97,7 +97,14 @@ No Android, abra no Chrome → *Instalar app*.
    `npx wrangler secret put CLIENTE_SEGREDO` (qualquer texto longo; sem ele, o servidor usa a ADMIN_SENHA).
    A senha é guardada só como resumo protegido (PBKDF2). Quando a pessoa entra, o nome dela passa a aparecer
    no histórico de visitas daquele navegador. "Esqueci a senha" vai para o WhatsApp da loja.
-4. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
+4. E-mail para o cliente a cada etapa do pedido (pago, em produção, embalado, enviado com o código de rastreio,
+   entregue, cancelado). Usa o **Resend**, grátis até 100 e-mails por dia e 3.000 por mês:
+   - crie a conta em resend.com e adicione o domínio `suaparanoia.com.br` (eles mostram 3 ou 4 registros de DNS
+     para colar onde o domínio está; sem isso o e-mail cai no spam ou nem sai);
+   - crie uma chave de API e guarde no servidor: `npx wrangler secret put RESEND_API_KEY`;
+   - confira `EMAIL_REMETENTE` e `EMAIL_RESPOSTA` no `wrangler.toml`.
+   Sem a chave, o pedido muda de etapa normal e o app mostra "e-mail ainda não configurado".
+5. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
 
 Limites grátis que importam: KV aceita 1.000 gravações por dia (cada produto salvo, foto ou matéria é uma) e
 o D1 aceita 100 mil linhas por dia (uma visita = 2 linhas, por causa do índice): dá ~50 mil páginas vistas por dia.

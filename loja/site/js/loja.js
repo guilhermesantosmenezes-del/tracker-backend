@@ -862,7 +862,7 @@ async function paginaConta() {
   const dados = await r.json().catch(() => ({}));
   if (r.status === 401) { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); return formularioConta('entrar', 'Entre de novo na sua conta.'); }
   if (!r.ok) { $conteudo.innerHTML = `<section class="pagina"><h1>Minha conta</h1><p class="erro">${esc(dados.erro || 'Não deu para carregar. Tente de novo.')}</p></section>`; return; }
-  const status = { 'aguardando pagamento': 'Aguardando pagamento', pago: 'Pago · preparando envio', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado', devolvido: 'Devolvido', 'demonstração (sem cobrança)': 'Teste (sem cobrança)' };
+  const status = { 'aguardando pagamento': 'Aguardando pagamento', pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado', devolvido: 'Devolvido', 'demonstração (sem cobrança)': 'Teste (sem cobrança)' };
   $conteudo.innerHTML = `
     <section class="pagina conta">
       <h1>Olá, ${esc(dados.nome.split(' ')[0])}</h1>

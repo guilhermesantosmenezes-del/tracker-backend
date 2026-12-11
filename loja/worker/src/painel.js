@@ -28,14 +28,16 @@
 //   KV "PEDIDOS": pedidos, catálogo editado, matérias e fotos (1.000 gravações por dia de graça: sobra).
 //   D1 "ACESSOS": uma linha por visita (100 mil gravações por dia de graça).
 
+import { avisarCliente } from './emails.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 
 class ErroAcesso extends Error {}
 
 const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
-const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'enviado', 'entregue', 'cancelado', 'devolvido'];
-const STATUS_VENDA = ['pago', 'enviado', 'entregue'];
+const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
+const STATUS_VENDA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
+const STATUS_A_ENVIAR = ['pago', 'em produção', 'embalado'];
 const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping'];
 const DIA_MS = 86400000;
 const FUSO_BRASIL_MS = -3 * 3600000;
@@ -322,18 +324,29 @@ async function alterarPedido(env, numeroPedido, corpo) {
   const pedido = await env.PEDIDOS.get(chave, 'json');
   if (!pedido) throw new ErroCliente('Pedido não encontrado.');
   const agora = new Date().toISOString();
+  const rastreioAntes = pedido.rastreio || '';
+  if (corpo.rastreio !== undefined) pedido.rastreio = texto(corpo.rastreio, 40).replace(/\s+/g, '').toUpperCase();
+  let mudouStatus = false;
   if (corpo.status !== undefined) {
     if (!STATUS_PEDIDO.includes(corpo.status)) throw new ErroCliente('Status inválido.');
+    if (corpo.status === 'enviado' && !pedido.rastreio) throw new ErroCliente('Digite o código de rastreio para marcar como enviado. O cliente recebe esse código por e-mail.');
     if (corpo.status !== pedido.status) {
       pedido.historico = [...(pedido.historico || []), { status: corpo.status, em: agora }];
       pedido.status = corpo.status;
+      mudouStatus = true;
     }
   }
-  if (corpo.rastreio !== undefined) pedido.rastreio = texto(corpo.rastreio, 40).toUpperCase();
   if (corpo.nota !== undefined) pedido.nota = texto(corpo.nota, 1000);
+  // Avisa o cliente por e-mail quando a etapa muda, ou quando o código de rastreio é corrigido depois do envio.
+  const corrigiuRastreio = !mudouStatus && pedido.status === 'enviado' && pedido.rastreio && pedido.rastreio !== rastreioAntes;
+  let aviso = null;
+  if (mudouStatus || corrigiuRastreio) {
+    aviso = await avisarCliente(env, pedido, pedido.status);
+    if (aviso) pedido.avisos = [...(pedido.avisos || []), aviso].slice(-30);
+  }
   pedido.atualizadoEm = agora;
   await env.PEDIDOS.put(chave, JSON.stringify(pedido));
-  return { pedido };
+  return { pedido, aviso };
 }
 
 // ---------- Resumo da tela inicial ----------
@@ -371,7 +384,7 @@ async function resumo(env) {
     hoje: somar(doPeriodo(hoje)),
     semana: somar(doPeriodo(desde(7))),
     mes: somar(doPeriodo(desde(30))),
-    aEnviar: pedidos.filter((p) => p.status === 'pago').length,
+    aEnviar: pedidos.filter((p) => STATUS_A_ENVIAR.includes(p.status)).length,
     aguardando: pedidos.filter((p) => p.status === 'aguardando pagamento').length,
     ultimos: pedidos.slice(0, 5),
     porDia,

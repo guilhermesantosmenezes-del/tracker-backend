@@ -245,8 +245,11 @@ function ligarInstalar() {
 
 // ---------- pedidos ----------
 
-const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
-const pilula = (status) => `<span class="pilula ${CLASSE_STATUS[status] || ''}">${esc(status === 'pago' ? 'pago · enviar' : status)}</span>`;
+const A_ENVIAR = ['pago', 'em produção', 'embalado'];
+const NOME_ETAPA = { pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
+const ICONE_EMAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', 'em produção': 'pago', embalado: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
+const pilula = (status) => `<span class="pilula ${CLASSE_STATUS[status] || ''}">${esc(status === 'pago' ? 'pago · produzir' : status)}</span>`;
 
 function quando(iso) {
   const d = new Date(iso);
@@ -269,7 +272,7 @@ function itemPedido(p) {
 
 const FILTROS_PEDIDO = [
   ['todos', 'Todos', () => true],
-  ['pago', 'A enviar', (p) => p.status === 'pago'],
+  ['pago', 'A enviar', (p) => A_ENVIAR.includes(p.status)],
   ['aguardando pagamento', 'Aguardando', (p) => ['aguardando pagamento', 'em análise'].includes(p.status)],
   ['enviado', 'Enviados', (p) => p.status === 'enviado'],
   ['entregue', 'Entregues', (p) => p.status === 'entregue'],
@@ -285,7 +288,7 @@ async function telaPedidos(parametros) {
   if (!pedidos) return;
   if (!viva()) return;
   estado.pedidos = pedidos;
-  atualizarSelo(pedidos.filter((p) => p.status === 'pago').length);
+  atualizarSelo(pedidos.filter((p) => A_ENVIAR.includes(p.status)).length);
   const desenhar = () => {
     const [, , filtrar] = FILTROS_PEDIDO.find(([id]) => id === estado.filtroPedidos) || FILTROS_PEDIDO[0];
     const lista = pedidos.filter(filtrar);
@@ -317,20 +320,39 @@ async function telaPedido(numero) {
   const textoEnvio = `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA foi enviado.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em https://rastreamento.correios.com.br` : ''}`;
   const passos = [['Pedido feito', p.criadoEm], ...(p.historico || []).map((h) => [h.status, h.em])];
 
+  const avisoEmail = c.email ? `<p class="nota" style="margin:10px 0 0">${ICONE_EMAIL} ${esc(c.email)} recebe um e-mail.</p>` : '<p class="nota" style="margin:10px 0 0">Este pedido não tem e-mail, então ninguém é avisado.</p>';
+  const etapas = `<ol class="etapas" aria-label="Etapas">${['pago', 'em produção', 'embalado', 'enviado', 'entregue'].map((s, i, todas) => {
+    const atual = todas.indexOf(p.status);
+    return `<li class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${esc(NOME_ETAPA[s])}</li>`;
+  }).join('')}</ol>`;
   let acoes = '';
   if (p.status === 'pago') {
     acoes = `<div class="cartao secao">
-      <div class="titulo-secao" style="margin:0"><h2>Enviar pedido</h2></div>
-      <label class="campo"><span>Código de rastreio (opcional)</span><input class="entrada" id="rastreio" placeholder="AB123456789BR" autocapitalize="characters" value="${esc(p.rastreio || '')}"></label>
-      <button class="botao largo" style="margin-top:12px" data-status="enviado">Marcar como enviado</button>
-      <a class="botao claro largo pequeno" style="margin-top:8px" href="https://melhorenvio.com.br/painel" target="_blank" rel="noopener">Gerar etiqueta no Melhor Envio</a>
+      ${etapas}
+      <button class="botao largo" style="margin-top:14px" data-status="em produção">Começar produção</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'em produção') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <button class="botao largo" style="margin-top:14px" data-status="embalado">Marcar como embalado</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'embalado') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <label class="campo"><span>Código de rastreio</span><input class="entrada" id="rastreio" placeholder="AB123456789BR" autocapitalize="characters" autocomplete="off" value="${esc(p.rastreio || '')}"></label>
+      <button class="botao largo" style="margin-top:12px" data-status="enviado" id="botao-enviar" ${p.rastreio ? '' : 'disabled'}>Marcar como enviado</button>
+      <p class="nota" style="margin:10px 0 0">O código vai no e-mail para ${esc(c.email || 'o cliente')}.</p>
+      <a class="botao claro largo pequeno" style="margin-top:10px" href="https://melhorenvio.com.br/painel" target="_blank" rel="noopener">Gerar etiqueta no Melhor Envio</a>
     </div>`;
   } else if (p.status === 'enviado') {
     acoes = `<div class="cartao secao">
-      <div class="titulo-secao" style="margin:0"><h2>A caminho</h2></div>
+      ${etapas}
       <label class="campo"><span>Código de rastreio</span><input class="entrada" id="rastreio" autocapitalize="characters" value="${esc(p.rastreio || '')}"></label>
-      <div class="botoes"><button class="botao claro pequeno" id="salvar-rastreio">Salvar código</button><a class="botao claro pequeno" href="${zapDoCliente(c.telefone, textoEnvio)}" target="_blank" rel="noopener">Avisar no WhatsApp</a></div>
+      <div class="botoes"><button class="botao claro pequeno" id="salvar-rastreio">Corrigir código</button><a class="botao claro pequeno" href="${zapDoCliente(c.telefone, textoEnvio)}" target="_blank" rel="noopener">Avisar no WhatsApp</a></div>
       <button class="botao largo" style="margin-top:8px" data-status="entregue">Marcar como entregue</button>
+      ${avisoEmail}
     </div>`;
   } else if (['aguardando pagamento', 'em análise'].includes(p.status)) {
     acoes = `<div class="cartao secao">
@@ -379,6 +401,7 @@ async function telaPedido(numero) {
     <section class="secao">
       <div class="titulo-secao"><h2>Histórico</h2></div>
       <div class="cartao"><ol class="linha-tempo">${passos.map(([s, em]) => `<li class="feito">${esc(s[0].toUpperCase() + s.slice(1))}<small>${new Date(em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></li>`).join('')}</ol>
+      ${(p.avisos || []).length ? `<p class="nota" style="margin:6px 0 6px">E-mails para o cliente</p><ul class="avisos-email">${p.avisos.slice().reverse().map((a) => `<li class="${a.ok ? 'ok' : 'falhou'}">${esc(NOME_ETAPA[a.status] || a.status)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}<small>${a.ok ? 'enviado' : `não foi: ${esc(a.motivo)}`}</small></li>`).join('')}</ul>` : ''}
       ${p.rastreio ? `<p class="nota" style="margin:4px 0 0">Rastreio: <b style="color:var(--texto)">${esc(p.rastreio)}</b></p>` : ''}</div>
     </section>
 
@@ -389,26 +412,29 @@ async function telaPedido(numero) {
 
     <section class="secao">
       <label class="campo"><span>Mudar status manualmente</span>
-        <select class="entrada" id="status-manual">${['aguardando pagamento', 'pago', 'enviado', 'entregue', 'cancelado', 'devolvido'].map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <select class="entrada" id="status-manual">${['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'].map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
       </label>
     </section>
   </div>`;
 
   const salvar = async (mudancas, botao, mensagem) => {
+    const antes = (p.avisos || []).length;
     const novo = await tentar(() => api.alterarPedido(p.numero, mudancas), botao);
     if (!novo) return;
     estado.pedidos = estado.pedidos.map((x) => (x.numero === novo.numero ? novo : x));
     vibrar();
-    avisar(mensagem);
+    const aviso = (novo.avisos || []).length > antes ? novo.avisos[novo.avisos.length - 1] : null;
+    avisar(aviso ? (aviso.ok ? `${mensagem} Cliente avisado por e-mail.` : `${mensagem} O e-mail não foi: ${aviso.motivo}.`) : mensagem);
     telaPedido(numero);
   };
+  $('#rastreio')?.addEventListener('input', (e) => { if ($('#botao-enviar')) $('#botao-enviar').disabled = e.target.value.trim().length < 5; });
   $$('[data-status]').forEach((b) => b.addEventListener('click', async () => {
     const mudancas = { status: b.dataset.status };
     if ($('#rastreio')) mudancas.rastreio = $('#rastreio').value;
     if (b.dataset.status === 'cancelado' && !(await perguntar({ titulo: 'Cancelar este pedido?', texto: 'O dinheiro não volta sozinho: faça o estorno no Mercado Pago ou no PayPal.', sim: 'Cancelar pedido', nao: 'Manter', perigo: true }))) return;
-    salvar(mudancas, b, `Pedido marcado como ${b.dataset.status}.`);
+    salvar(mudancas, b, `${NOME_ETAPA[b.dataset.status] || b.dataset.status}.`);
   }));
-  $('#salvar-rastreio')?.addEventListener('click', (e) => salvar({ rastreio: $('#rastreio').value }, e.currentTarget, 'Código salvo.'));
+  $('#salvar-rastreio')?.addEventListener('click', (e) => salvar({ rastreio: $('#rastreio').value }, e.currentTarget, 'Código corrigido.'));
   $('#status-manual').addEventListener('change', (e) => salvar({ status: e.target.value }, e.target, 'Status mudado.'));
   $('#nota').addEventListener('change', async (e) => {
     const novo = await tentar(() => api.alterarPedido(p.numero, { nota: e.target.value }));

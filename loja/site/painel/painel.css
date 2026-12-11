@@ -300,3 +300,16 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .lista-visitantes .quem strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lista-visitantes small { color: var(--suave); font-size: 12.5px; }
 .numero-visitante { font: 700 15px var(--mono); color: var(--acento); min-width: 44px; }
+
+/* etapas do pedido */
+.etapas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; counter-reset: etapa; }
+.etapas li { position: relative; padding-top: 12px; font-size: 11.5px; line-height: 1.25; color: var(--suave); text-align: center; }
+.etapas li::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; border-radius: 4px; background: var(--sup-2); }
+.etapas li.feita::before { background: var(--ok); }
+.etapas li.atual { color: var(--texto); font-weight: 700; }
+.etapas li.atual::before { background: var(--acento); }
+.avisos-email { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.avisos-email li { font-size: 13.5px; padding-left: 14px; position: relative; }
+.avisos-email li::before { content: ''; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.avisos-email li.falhou::before { background: var(--alerta); }
+.avisos-email small { display: block; color: var(--suave); }

@@ -13,6 +13,7 @@
 // Sem as chaves configuradas, tudo roda em "modo demonstração": frete por tabela
 // e nenhum pagamento de verdade.
 
+import { avisarCliente } from './emails.js';
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
@@ -323,9 +324,16 @@ async function atualizarPedido(env, numero, mudancas) {
   if (!env.PEDIDOS || !numero) return;
   const atual = await env.PEDIDOS.get(`pedido:${numero}`, 'json');
   if (!atual) return;
-  // Um aviso atrasado de "pago" não desfaz o "enviado" marcado no app.
-  if (['enviado', 'entregue'].includes(atual.status) && mudancas.status === 'pago') delete mudancas.status;
-  await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify({ ...atual, ...mudancas, atualizadoEm: new Date().toISOString() }));
+  // Um aviso atrasado de "pago" não desfaz uma etapa marcada no app (produção, embalado, enviado...).
+  if (['em produção', 'embalado', 'enviado', 'entregue'].includes(atual.status) && mudancas.status === 'pago') delete mudancas.status;
+  const novo = { ...atual, ...mudancas, atualizadoEm: new Date().toISOString() };
+  // Pagamento confirmado pelo Mercado Pago ou PayPal: o cliente recebe e-mail.
+  if (novo.status !== atual.status && novo.status === 'pago') {
+    novo.historico = [...(atual.historico || []), { status: novo.status, em: novo.atualizadoEm }];
+    const aviso = await avisarCliente(env, novo, novo.status);
+    if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
+  }
+  await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify(novo));
 }
 
 async function rotaAdminPedidos(request, env) {

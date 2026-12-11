@@ -79,7 +79,7 @@ function pedidosDeExemplo(catalogo) {
     ['Beatriz Rocha', 'Ponte Nova', 'MG', '35430-000'], ['Gabriel Nunes', 'Salvador', 'BA', '40020-000'], ['Larissa Dias', 'Goiânia', 'GO', '74003-010'],
     ['João Victor Melo', 'Florianópolis', 'SC', '88010-400'], ['Camila Ribeiro', 'Fortaleza', 'CE', '60060-170'], ['Thiago Barros', 'Brasília', 'DF', '70040-010']];
   const prods = catalogo.produtos.filter((p) => !p.colecao && p.variantes.length);
-  const status = ['pago', 'pago', 'aguardando pagamento', 'enviado', 'enviado', 'entregue', 'pago', 'enviado', 'entregue', 'entregue', 'cancelado', 'entregue'];
+  const status = ['pago', 'em produção', 'aguardando pagamento', 'embalado', 'enviado', 'entregue', 'pago', 'enviado', 'entregue', 'entregue', 'cancelado', 'entregue'];
   return nomes.map(([nome, cidade, uf, cep], i) => {
     const qtd = 1 + (i % 3);
     const itens = Array.from({ length: qtd }, (_, k) => {
@@ -137,7 +137,7 @@ function visitasDeExemplo(dias) {
 }
 
 function resumoDe(pedidos) {
-  const vendas = pedidos.filter((p) => ['pago', 'enviado', 'entregue'].includes(p.status));
+  const vendas = pedidos.filter((p) => ['pago', 'em produção', 'embalado', 'enviado', 'entregue'].includes(p.status));
   const desde = (dias) => hojeBr(Date.now() - (dias - 1) * DIA_MS);
   const somar = (inicio) => {
     const lista = vendas.filter((p) => hojeBr(Date.parse(p.criadoEm)) >= inicio);
@@ -154,7 +154,7 @@ function resumoDe(pedidos) {
   const hoje = visitasDeExemplo(1).porDia[0];
   return {
     hoje: somar(hojeBr()), semana: somar(desde(7)), mes: somar(desde(30)),
-    aEnviar: pedidos.filter((p) => p.status === 'pago').length,
+    aEnviar: pedidos.filter((p) => ['pago', 'em produção', 'embalado'].includes(p.status)).length,
     aguardando: pedidos.filter((p) => p.status === 'aguardando pagamento').length,
     ultimos: pedidos.slice(0, 5), porDia,
     visitas: { pessoas: hoje.pessoas, paginas: hoje.paginas },
@@ -209,11 +209,16 @@ const demonstracao = {
   async alterarPedido(numero, mudancas) {
     const d = await estadoDemo();
     const p = d.pedidos.find((x) => x.numero === numero);
+    const rastreioAntes = p.rastreio || '';
+    if (mudancas.rastreio !== undefined) p.rastreio = mudancas.rastreio.replace(/\s+/g, '').toUpperCase();
+    if (mudancas.status === 'enviado' && !p.rastreio) throw new Error('Digite o código de rastreio para marcar como enviado. O cliente recebe esse código por e-mail.');
+    const em = new Date().toISOString();
+    const avisar = (status) => { if (['pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado'].includes(status)) p.avisos = [...(p.avisos || []), { status, em, para: p.cliente.email, ok: false, motivo: 'é só demonstração, nenhum e-mail sai de verdade' }]; };
     if (mudancas.status && mudancas.status !== p.status) {
-      p.historico = [...(p.historico || []), { status: mudancas.status, em: new Date().toISOString() }];
+      p.historico = [...(p.historico || []), { status: mudancas.status, em }];
       p.status = mudancas.status;
-    }
-    if (mudancas.rastreio !== undefined) p.rastreio = mudancas.rastreio.toUpperCase();
+      avisar(p.status);
+    } else if (p.status === 'enviado' && p.rastreio && p.rastreio !== rastreioAntes) avisar('enviado');
     if (mudancas.nota !== undefined) p.nota = mudancas.nota;
     guardarDemo(); await espera();
     return structuredClone(p);

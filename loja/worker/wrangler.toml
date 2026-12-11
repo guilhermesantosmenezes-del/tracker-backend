@@ -17,6 +17,10 @@ API_URL = "https://loja-paranoia-api.workers.dev"
 # CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
 CEP_ORIGEM = "35430205"
 CONTATO_EMAIL = "contato@suaparanoia.com.br"
+# E-mails de etapa do pedido (Resend, grátis até 100 por dia). A chave vai como segredo: npx wrangler secret put RESEND_API_KEY
+EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
+# Para onde vão as respostas do cliente.
+EMAIL_RESPOSTA = "contato@suaparanoia.com.br"
 # "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
 MELHOR_ENVIO_SANDBOX = "sim"
 PAYPAL_SANDBOX = "sim"
