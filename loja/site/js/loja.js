@@ -343,8 +343,8 @@ function paginaInicial() {
     <section class="secao modelos">
       <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
       <div class="modelos-grade">
-        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '')}</p><p>Mais encorpada, corte largo.</p></div>
-        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '')}</p><p>Mais leve, corte tradicional.</p></div>
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', '\u00a0')}</p><p>Mais encorpada, corte largo.</p></div>
+        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', '\u00a0')}</p><p>Mais leve, corte tradicional.</p></div>
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
     </section>
@@ -1014,11 +1014,13 @@ async function preencherEndereco(cep) {
   if (limparCep(document.getElementById('cep')?.value || '') !== limpo) return; // o cliente já trocou o CEP
   if (d) {
     const rua = [d.rua, d.bairro].filter(Boolean).join(', ');
-    if (rua) { end.value = `${rua}, `; }
+    // Só troca o endereço se estiver vazio ou se ainda for o que o CEP preencheu antes (não apaga um endereço que o cliente digitou à mão).
+    const podeTrocar = !end.value.trim() || (end.dataset.auto && end.value.startsWith(end.dataset.auto));
+    if (rua && podeTrocar) { end.value = `${rua}, `; end.dataset.auto = end.value; }
     cidade.value = d.cidade || '';
     uf.value = d.uf || '';
     if (msg) msg.textContent = rua ? 'Endereço preenchido. Falta só o número e o complemento.' : 'Cidade preenchida. Digite a rua, o número e o complemento.';
-    if (rua) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else end.focus();
+    if (rua && podeTrocar) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else if (!rua) end.focus();
   } else {
     uf.value = ufDoCep(limpo) || uf.value;
     if (msg) msg.textContent = MODO_DEMO
