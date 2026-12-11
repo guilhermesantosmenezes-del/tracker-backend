@@ -321,3 +321,9 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .conta-pedido-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .conta-status { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--destaque); }
 .link-botao { border: 0; background: none; padding: 0; color: var(--destaque); text-decoration: underline; cursor: pointer; font: inherit; }
+
+/* lembrete de carrinho no checkout */
+.consentimento { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 14px; font-size: 14px; color: #d6d3cb; cursor: pointer; }
+.consentimento input { width: 20px; height: 20px; margin: 1px 0 0; flex: none; accent-color: var(--destaque); }
+.checkout label.consentimento { display: flex; }
+.checkout label.consentimento > span { display: block; font: 400 14px/1.45 var(--texto); text-transform: none; color: #d6d3cb; margin: 0; padding-right: 64px; }

@@ -104,6 +104,10 @@ No Android, abra no Chrome → *Instalar app*.
    - crie uma chave de API e guarde no servidor: `npx wrangler secret put RESEND_API_KEY`;
    - confira `EMAIL_REMETENTE` e `EMAIL_RESPOSTA` no `wrangler.toml`.
    Sem a chave, o pedido muda de etapa normal e o app mostra "e-mail ainda não configurado".
+   **Carrinho abandonado:** no checkout o e-mail vem primeiro, com a caixinha "pode me mandar um lembrete".
+   Só quem marca entra. De hora em hora (cron grátis `[triggers]` no `wrangler.toml`) o servidor manda um único
+   lembrete para quem parou há mais de 3 horas e não pagou, com um link que refaz o carrinho. O app mostra a
+   lista em "Carrinhos parados", na tela Início. O carrinho some sozinho em 14 dias.
 5. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
 
 Limites grátis que importam: KV aceita 1.000 gravações por dia (cada produto salvo, foto ou matéria é uma) e

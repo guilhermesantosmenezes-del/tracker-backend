@@ -50,6 +50,7 @@ const real = {
   caminhos: (horas = 24) => chamar(`/api/painel/caminhos?horas=${horas}`),
   visitante: (numero) => chamar(`/api/painel/visitante/${numero}`),
   visitantes: () => chamar('/api/painel/visitantes'),
+  carrinhos: () => chamar('/api/painel/carrinhos'),
 };
 
 // ---------- demonstração (tudo neste aparelho) ----------
@@ -257,6 +258,19 @@ const demonstracao = {
   },
   async apagarMateria(s) { const d = await estadoDemo(); d.materias = d.materias.filter((x) => x.slug !== s); guardarDemo(); await espera(); },
   async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
+  async carrinhos() {
+    const d = await estadoDemo(); await espera();
+    const prods = d.catalogo.produtos.filter((p) => !p.colecao && p.variantes.length);
+    const agora = Date.now();
+    const exemplo = [['lu.ramos@exemplo.com', 'Luana Ramos', 0.6, null, [0, 3]], ['caio@exemplo.com', '', 5, 'enviado', [5]], ['tati.m@exemplo.com', 'Tatiane Mello', 26, 'enviado', [2, 2, 7]]];
+    return {
+      demonstracao: true,
+      carrinhos: exemplo.map(([email, nome, horas, lembrete, idx]) => {
+        const itens = idx.map((i) => ({ nome: `${prods[i % prods.length].nome} (${prods[i % prods.length].variantes[0].valores.join(', ')})`, qtd: 1, preco: prods[i % prods.length].variantes[0].preco }));
+        return { email, nome, atualizadoEm: agora - horas * 3600e3, lembradoEm: lembrete ? agora - (horas - 3) * 3600e3 : null, lembrete, itens, total: itens.reduce((s, i) => s + i.preco, 0) };
+      }),
+    };
+  },
   async visitantes() {
     const d = await estadoDemo(); await espera();
     const agora = Date.now();

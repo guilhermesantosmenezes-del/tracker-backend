@@ -205,8 +205,26 @@ async function telaInicio() {
       <div class="titulo-secao"><h2>Últimos pedidos</h2><a href="#/pedidos">Ver todos</a></div>
       ${r.ultimos.length ? `<div class="lista">${r.ultimos.map(itemPedido).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum pedido ainda</strong>Quando alguém comprar, aparece aqui.</div>'}
     </section>
+
+    <section class="secao" id="carrinhos"></section>
   </div>`;
   ligarInstalar();
+  desenharCarrinhos(viva);
+}
+
+// Carrinhos parados: quem marcou "pode me lembrar" no checkout e não comprou.
+async function desenharCarrinhos(viva) {
+  const r = await api.carrinhos().catch(() => null);
+  const alvo = $('#carrinhos');
+  if (!viva() || !alvo || !r) return;
+  const agora = Date.now();
+  alvo.innerHTML = `<div class="titulo-secao"><h2>Carrinhos parados</h2><span class="etiqueta">${r.carrinhos.length}</span></div>
+    ${r.carrinhos.length ? `<div class="lista">${r.carrinhos.slice(0, 15).map((c) => `<a class="item" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Suas peças na PARANOIA')}">
+      <div class="meio"><div class="linha1"><span class="nome">${esc(c.nome || c.email)}</span><span class="preco">${dinheiro(c.total)}</span></div>
+      <div class="linha2"><span>${c.itens.map((i) => `${i.qtd}× ${esc(i.nome.split(' (')[0])}`).join(', ')} · ${haQuanto(c.atualizadoEm, agora)}</span>
+      <span class="pilula ${c.lembradoEm ? (c.lembrete === 'enviado' ? 'enviado' : 'aguardando') : ''}">${c.lembradoEm ? (c.lembrete === 'enviado' ? 'lembrete enviado' : 'lembrete não foi') : 'lembrete em breve'}</span></div></div></a>`).join('')}</div>
+      <p class="nota" style="margin-top:10px">O lembrete sai sozinho 3 horas depois que a pessoa para no checkout, uma vez só. Quem compra sai da lista.</p>`
+    : '<div class="cartao vazio"><strong>Nenhum carrinho parado</strong>Aparece aqui quem deixou o e-mail no checkout, pediu lembrete e não terminou a compra.</div>'}`;
 }
 
 function atualizarSelo(n) {
@@ -1159,6 +1177,7 @@ async function telaAjustes() {
         <label class="campo"><span>Levando 3 camisetas</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="decimal" name="dq3" value="${dq(3)}"></div></label>
         <label class="campo"><span>Levando 4 ou mais</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="decimal" name="dq4" value="${dq(4)}"></div></label>
       </div>
+      <label class="campo"><span>Dias para produzir cada peça</span><input class="entrada" inputmode="numeric" name="dias_producao" value="${r.dias_producao ?? 5}"></label>
       <label class="campo"><span>WhatsApp da loja</span><input class="entrada" inputmode="tel" name="whatsapp" value="${esc(r.whatsapp || '')}"></label>
       <button class="botao largo" style="margin-top:16px">Salvar regras</button>
     </form>` : ''}
@@ -1186,6 +1205,7 @@ async function telaAjustes() {
       parcelas_sem_juros: n(d.parcelas_sem_juros),
       desconto_quantidade: [{ minimo: 4, percentual: n(d.dq4) }, { minimo: 3, percentual: n(d.dq3) }].filter((x) => x.percentual > 0),
       whatsapp: d.whatsapp,
+      dias_producao: n(d.dias_producao),
     };
     const salvas = await tentar(() => api.salvarRegras(regras), e.submitter);
     if (salvas) { estado.catalogo.regras = salvas; vibrar(); avisar('Regras salvas. A loja atualiza em até 1 minuto.'); }

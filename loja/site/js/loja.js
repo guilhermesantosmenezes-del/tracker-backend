@@ -420,8 +420,53 @@ function listaFrete(opcoes) {
     ${opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração. Na loja no ar o preço vem dos Correios pelo Melhor Envio.</p>' : ''}`;
 }
 
-function paginaCarrinho() {
+// ---------- carrinho abandonado ----------
+
+const CHAVE_LEMBRETE = 'paranoia-lembrete';
+// Só guarda o carrinho no servidor se a pessoa marcar a caixinha. Desmarcar apaga.
+function ligarLembreteDeCarrinho(form) {
+  if (MODO_DEMO) return;
+  const $email = form.querySelector('#email-checkout');
+  const $caixa = form.querySelector('#lembrete');
+  let enviado = '';
+  const mandar = () => {
+    const email = $email.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+    const consentimento = $caixa.checked;
+    const assinatura = `${email}|${consentimento}|${JSON.stringify(itensDoCarrinho())}`;
+    if (assinatura === enviado || (!consentimento && !enviado)) return;
+    enviado = assinatura;
+    fetch(`${API}/api/carrinho`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ email, nome: form.nome.value, itens: itensDoCarrinho(), consentimento }),
+    }).catch(() => {});
+  };
+  $email.addEventListener('change', mandar);
+  form.nome.addEventListener('change', () => { enviado = ''; mandar(); });
+  $caixa.addEventListener('change', () => { localStorage.setItem(CHAVE_LEMBRETE, $caixa.checked ? 'sim' : 'nao'); mandar(); });
+  if ($caixa.checked) mandar();
+}
+
+// Link do e-mail de lembrete: #/carrinho?voltar=<id> refaz o carrinho neste aparelho.
+async function recuperarCarrinho(id) {
+  try {
+    const r = await fetch(`${API}/api/carrinho/${encodeURIComponent(id)}`);
+    const dados = await r.json();
+    if (!r.ok) { avisar(dados.erro || 'Este carrinho já expirou.'); return; }
+    for (const i of dados.itens) {
+      const ja = estado.carrinho.find((x) => x.id === i.id && x.variante === i.variante);
+      if (ja) ja.qtd = Math.max(ja.qtd, i.qtd);
+      else if (produtoPorId(i.id)) estado.carrinho.push({ id: i.id, variante: i.variante, qtd: i.qtd });
+    }
+    salvarCarrinho();
+    avisar('Suas peças voltaram para o carrinho.');
+  } catch { avisar('Não deu para recuperar o carrinho agora.'); }
+}
+
+async function paginaCarrinho() {
   document.title = 'Carrinho | PARANOIA';
+  const voltar = parametrosDaUrl().get('voltar');
+  if (voltar && !MODO_DEMO) { await recuperarCarrinho(voltar); history.replaceState(null, '', '#/carrinho'); }
   const linhas = estado.carrinho.map((item, i) => { const p = produtoPorId(item.id); return { item, i, p, v: acharVariante(p, item.variante) }; }).filter((l) => l.p && l.v);
   if (!linhas.length) {
     $conteudo.innerHTML = `<section class="pagina"><h1>Carrinho</h1><p class="vazio">Seu carrinho tá vazio. Igual a alma.</p><p><a class="botao curto" href="#/">Ver a coleção</a></p></section>`;
@@ -491,9 +536,10 @@ function paginaCheckout() {
         <form id="form-checkout" novalidate>
           <fieldset>
             <legend>1. Seus dados</legend>
-            <label><span>Nome completo</span><input class="campo" name="nome" autocomplete="name" required value="${esc(contaSalva()?.nome || '')}"></label>
+            <label><span>E-mail</span><input class="campo" name="email" id="email-checkout" type="email" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
+            <label class="consentimento"><input type="checkbox" name="lembrete" id="lembrete" ${localStorage.getItem(CHAVE_LEMBRETE) === 'sim' ? 'checked' : ''}><span>Se eu não terminar a compra, pode me mandar <b>um</b> lembrete por e-mail com estas peças. <a href="#/privacidade">Privacidade</a></span></label>
             <div class="linha-campos">
-              <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
+              <label><span>Nome completo</span><input class="campo" name="nome" autocomplete="name" required value="${esc(contaSalva()?.nome || '')}"></label>
               <label><span>Celular / WhatsApp</span><input class="campo" name="telefone" type="tel" autocomplete="tel"></label>
             </div>
           </fieldset>
@@ -529,6 +575,7 @@ function paginaCheckout() {
 
   const form = document.getElementById('form-checkout');
   const $pais = document.getElementById('pais');
+  ligarLembreteDeCarrinho(form);
   const $cep = document.getElementById('cep');
   mascaraCep($cep);
 
@@ -952,6 +999,7 @@ function avisoDePrivacidade() {
 const PRIVACIDADE = `
   <p><strong>Pedidos.</strong> Para entregar sua compra guardamos nome, e-mail, telefone, endereço e CPF. Esses dados só são usados para o envio, a nota e o contato sobre o pedido. O pagamento é feito no Mercado Pago ou no PayPal: a loja nunca vê o número do seu cartão.</p>
   <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Se você tocou em “Ok” no aviso, seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Sem “Ok”, o número vale só para esta visita e some quando a aba fecha. Não guardamos IP, nome ou e-mail e não sabemos quem você é. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Quem compra não recebe. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
   <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
   <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>
   <p>Dúvidas ou pedidos sobre seus dados (LGPD): fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>.</p>
