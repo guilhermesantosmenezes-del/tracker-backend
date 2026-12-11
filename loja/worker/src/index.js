@@ -1,6 +1,7 @@
 // Servidor da loja Paranoia (Cloudflare Workers, plano gratuito).
 // Faz só o que não pode ficar no navegador:
 //   POST /api/frete            calcula o frete (Melhor Envio no Brasil, tabela no exterior)
+//   POST /api/cupom            confere o cupom de boas-vindas para o e-mail (antes do checkout)
 //   POST /api/checkout         confere preços e frete e cria o pagamento
 //                              (Mercado Pago no Brasil: Pix, cartão, boleto; PayPal no exterior, em dólar ou euro)
 //   POST /api/paypal/capturar  confirma o pagamento PayPal quando o cliente volta
@@ -49,6 +50,7 @@ export default {
       const rota = `${request.method} ${url.pathname}`;
       let resposta;
       if (rota === 'POST /api/frete') resposta = await rotaFrete(await lerJson(request), env);
+      else if (rota === 'POST /api/cupom') resposta = await rotaCupom(await lerJson(request), env);
       else if (rota === 'POST /api/checkout') resposta = await rotaCheckout(await lerJson(request), env);
       else if (rota === 'POST /api/paypal/capturar') resposta = await rotaCapturarPaypal(await lerJson(request), env);
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
@@ -139,6 +141,13 @@ async function freteMelhorEnvio(cep, itens, env) {
 
 // Países para onde o fornecedor da Europe Collection entrega.
 const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];
+
+// Confere o cupom quando o cliente toca em "Aplicar", para não mostrar um desconto que o checkout vai recusar.
+async function rotaCupom(corpo, env) {
+  const email = String(corpo.email || '').trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroCliente('Digite seu e-mail no passo 1 para usar o cupom.');
+  return { codigo: String(corpo.codigo || '').trim().toUpperCase(), percentual: await conferirCupom(env, corpo.codigo, email) };
+}
 
 async function rotaCheckout(corpo, env) {
   const itens = validarItens(corpo.itens);

@@ -15,6 +15,7 @@
 //   DELETE /api/painel/produtos/:id         apaga um produto
 //   PUT    /api/painel/regras               frete grátis, descontos, parcelas
 //   POST   /api/painel/imagens              envia uma foto (o app já manda reduzida)
+//   POST   /api/painel/imagens?de=<id>      envia a versão pequena dessa foto (vitrine e carrinho), servida em /api/img/<id>-p
 //   GET    /api/painel/acessos?dias=7       visitas, páginas, origem, países, funil
 //   GET    /api/painel/caminhos?horas=24    últimas visitas, cada uma com o caminho que fez na loja
 //   GET    /api/painel/visitante/:numero    todas as visitas de um visitante (ex.: 0001)
@@ -259,14 +260,24 @@ async function receberImagem(request, url, env) {
   if (!['image/jpeg', 'image/webp', 'image/png'].includes(tipo)) throw new ErroCliente('Envie uma foto JPG, PNG ou WebP.');
   const dados = await request.arrayBuffer();
   if (!dados.byteLength || dados.byteLength > 5 * 1024 * 1024) throw new ErroCliente('Foto grande demais (máximo 5 MB).');
+  // Versão pequena de uma foto já enviada: fica ao lado dela, com "-p" no fim.
+  const de = url.searchParams.get('de');
+  if (de) {
+    if (!/^[a-z0-9]{8,40}$/.test(de) || !(await env.PEDIDOS.get(`img:${de}`, 'arrayBuffer'))) throw new ErroCliente('Foto original não encontrada.');
+    if (dados.byteLength > 1024 * 1024) throw new ErroCliente('A versão pequena passou de 1 MB.');
+    await env.PEDIDOS.put(`img:${de}-p`, dados, { metadata: { tipo } });
+    return { url: `${url.origin}/api/img/${de}-p` };
+  }
   const id = `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 8)}`;
   await env.PEDIDOS.put(`img:${id}`, dados, { metadata: { tipo } });
   return { url: `${url.origin}/api/img/${id}` };
 }
 
 async function servirImagem(id, env, cors) {
-  if (!/^[a-z0-9]{8,40}$/.test(id) || !env.PEDIDOS) return json({ erro: 'Foto não encontrada.' }, 404, cors);
-  const { value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id}`, 'arrayBuffer');
+  if (!/^[a-z0-9]{8,40}(-p)?$/.test(id) || !env.PEDIDOS) return json({ erro: 'Foto não encontrada.' }, 404, cors);
+  let { value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id}`, 'arrayBuffer');
+  // Foto antiga, sem versão pequena: serve a grande.
+  if (!value && id.endsWith('-p')) ({ value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id.slice(0, -2)}`, 'arrayBuffer'));
   if (!value) return json({ erro: 'Foto não encontrada.' }, 404, cors);
   return new Response(value, {
     headers: { ...cors, 'Content-Type': metadata?.tipo || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },

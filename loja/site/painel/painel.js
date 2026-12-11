@@ -216,8 +216,8 @@ async function telaInicio() {
       </div>
       <a class="kpi ${r.aEnviar ? 'chama' : ''}" href="#/pedidos?filtro=pago"><span class="etiqueta">A enviar</span><div><div class="valor">${r.aEnviar}</div><div class="sub">${r.aguardando} aguardando pagamento</div></div></a>
       <a class="kpi" href="#/acessos"><span class="etiqueta">Visitantes hoje</span><div><div class="valor">${r.visitas ? numeroBr(r.visitas.pessoas) : '—'}</div><div class="sub">${r.visitas ? `${numeroBr(r.visitas.paginas)} páginas vistas` : 'contador desligado'}</div></div></a>
-      <div class="kpi"><span class="etiqueta">7 dias</span><div><div class="valor">${dinheiroCurto(r.semana.porMoeda.BRL || 0)}</div><div class="sub">${r.semana.pedidos} pedidos</div></div></div>
-      <div class="kpi"><span class="etiqueta">30 dias</span><div><div class="valor">${dinheiroCurto(r.mes.porMoeda.BRL || 0)}</div><div class="sub">${r.mes.pedidos} pedidos${r.mes.porMoeda.EUR || r.mes.porMoeda.USD ? ' + exterior' : ''}</div></div></div>
+      <div class="kpi"><span class="etiqueta">7 dias</span><div><div class="valor">${dinheiroCurto(r.semana.porMoeda.BRL || 0)}</div><div class="sub">${r.semana.pedidos} ${r.semana.pedidos === 1 ? 'pedido' : 'pedidos'}</div></div></div>
+      <div class="kpi"><span class="etiqueta">30 dias</span><div><div class="valor">${dinheiroCurto(r.mes.porMoeda.BRL || 0)}</div><div class="sub">${r.mes.pedidos} ${r.mes.pedidos === 1 ? 'pedido' : 'pedidos'}${r.mes.porMoeda.EUR || r.mes.porMoeda.USD ? ' + exterior' : ''}</div></div></div>
     </div>
 
     <section class="secao cartao">
@@ -315,7 +315,7 @@ function cartaoInstalar() {
     ? 'No Safari, toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.'
     : estado.instalar ? 'Toque no botão abaixo. O app aparece junto dos outros, com o ícone da PARANOIA.' : 'No Chrome, abra o menu ⋮ e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';
   return `<section class="secao cartao" id="cartao-instalar">
-    <div class="titulo-secao" style="margin:0 0 6px"><h2>Instale no celular</h2><button class="filtro" style="padding:4px 10px" id="dispensar">Agora não</button></div>
+    <div class="titulo-secao" style="margin:0 0 6px"><h2>Instale no celular</h2><button class="filtro" style="padding:10px 12px" id="dispensar">Agora não</button></div>
     <p class="nota" style="margin:0">${passos}</p>
     ${!ehIphone() && estado.instalar ? '<button class="botao largo" style="margin-top:12px" id="instalar">Instalar app</button>' : ''}
   </section>`;
@@ -334,10 +334,12 @@ function ligarInstalar() {
 // ---------- pedidos ----------
 
 const A_ENVIAR = ['pago', 'em produção', 'embalado'];
+const STATUS_MANUAIS = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
 const NOME_ETAPA = { pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
 const ICONE_EMAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', 'em produção': 'pago', embalado: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
-const pilula = (status) => `<span class="pilula ${CLASSE_STATUS[status] || ''}">${esc(status === 'pago' ? 'pago · produzir' : status)}</span>`;
+const TEXTO_STATUS = { pago: 'pago · produzir', 'demonstração (sem cobrança)': 'teste · sem cobrança' };
+const pilula = (status) => `<span class="pilula ${CLASSE_STATUS[status] || ''}">${esc(TEXTO_STATUS[status] || status)}</span>`;
 
 function quando(iso) {
   const d = new Date(iso);
@@ -442,9 +444,9 @@ async function telaPedido(numero) {
       <button class="botao largo" style="margin-top:8px" data-status="entregue">Marcar como entregue</button>
       ${avisoEmail}
     </div>`;
-  } else if (['aguardando pagamento', 'em análise'].includes(p.status)) {
+  } else if (['aguardando pagamento', 'em análise', 'demonstração (sem cobrança)'].includes(p.status)) {
     acoes = `<div class="cartao secao">
-      <p class="nota" style="margin:0">O Mercado Pago e o PayPal avisam a loja sozinhos quando o pagamento cai. Só marque como pago se você recebeu por fora.</p>
+      <p class="nota" style="margin:0">${p.status.startsWith('demonstração') ? 'Pedido de teste, feito sem as chaves de pagamento: nada foi cobrado. Marque como pago para testar as etapas e os e-mails.' : 'O Mercado Pago e o PayPal avisam a loja sozinhos quando o pagamento cai. Só marque como pago se você recebeu por fora.'}</p>
       <div class="botoes"><button class="botao claro pequeno" data-status="pago">Marcar como pago</button><button class="botao perigo pequeno" data-status="cancelado">Cancelar</button></div>
     </div>`;
   }
@@ -452,7 +454,7 @@ async function telaPedido(numero) {
   $app.innerHTML = `${cabecalho(esc(p.numero), { voltar: '#/pedidos' })}
   <div class="tela">
     <div class="cartao">
-      <div style="display:flex;justify-content:space-between;align-items:start;gap:10px">
+      <div class="pedido-topo">
         <div><div class="total-grande">${dinheiro(p.total, p.moeda)}</div><p class="nota" style="margin:6px 0 0">${new Date(p.criadoEm).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })} · ${p.pagamento === 'pix' ? 'Pix' : p.pagamento === 'paypal' ? 'PayPal' : 'Mercado Pago'}${p.formaPagamento ? ` (${esc(p.formaPagamento)})` : ''}</p></div>
         ${pilula(p.status)}
       </div>
@@ -463,7 +465,7 @@ async function telaPedido(numero) {
       <div class="titulo-secao"><h2>Peças</h2></div>
       <div class="lista">${p.itens.map((i) => {
         const prod = estado.catalogo?.produtos.find((x) => x.id === i.id);
-        return `<div class="item" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(i.nome)}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
+        return `<div class="item item-pedido" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(i.nome)}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
       }).join('')}</div>
       <div class="cartao" style="margin-top:10px">
         <div class="linha-info"><span>Produtos</span><strong>${dinheiro(p.subtotal, p.moeda)}</strong></div>
@@ -501,7 +503,7 @@ async function telaPedido(numero) {
 
     <section class="secao">
       <label class="campo"><span>Mudar status manualmente</span>
-        <select class="entrada" id="status-manual">${['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'].map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <select class="entrada" id="status-manual">${[...(STATUS_MANUAIS.includes(p.status) ? [] : [p.status]), ...STATUS_MANUAIS].map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
       </label>
     </section>
   </div>`;
@@ -831,7 +833,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         p.imagens.push(marca);
         desenhar();
         try {
-          const url = await api.enviarImagem(await reduzirFoto(arquivo));
+          const reduzida = await reduzirFoto(arquivo);
+          const url = await api.enviarImagem(reduzida);
+          // Versão pequena para a vitrine e o carrinho (abre bem mais rápido no 4G). Se falhar, a loja usa a grande.
+          try { await api.enviarMiniatura(url, await reduzirFoto(reduzida, 640)); } catch { /* segue com a grande */ }
           p.imagens[p.imagens.indexOf(marca)] = url;
           if (p.imagens[0] === url) p.miniatura = url;
           mudou = true;

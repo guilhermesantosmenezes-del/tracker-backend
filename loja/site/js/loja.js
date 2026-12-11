@@ -34,6 +34,10 @@ const pctPix = () => estado.regras.desconto_pix_percentual || 0;
 const precoPix = (v) => v * (1 - pctPix() / 100);
 const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Valores como "Preta/ Estampa Rosa" (vindos da Nuvemshop) aparecem como "Preta / Estampa Rosa".
+const bonito = (t) => String(t ?? '').replace(/\s*\/\s*/g, ' / ');
+// Versão pequena da foto: "-p.webp" nas fotos da loja, "-p" nas enviadas pelo app (o servidor cai na grande se não houver).
+const pequena = (src = '') => (/\/api\/img\/[a-z0-9]+$/.test(src) ? `${src}-p` : src.endsWith('-p.webp') ? src : src.replace(/\.webp$/, '-p.webp'));
 const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
 
 // Contador de acessos do app de gestão: só a página, a origem e um número sorteado para esta
@@ -187,7 +191,7 @@ function card(p) {
   return `
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
-      <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
+      <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
@@ -209,7 +213,7 @@ function precoDoCard(p, variantes) {
 function escolhaRapida(p) {
   if (!p.variantes.some((v) => v.disponivel)) return '';
   const linhas = p.opcoes.map((o, i) => (o.valores.length < 2 ? '' : `
-      <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="false">${esc(val)}</button>`).join('')}</div>`)).join('');
+      <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="false">${esc(bonito(val))}</button>`).join('')}</div>`)).join('');
   return `
     <div class="card-rapido">
       <button type="button" class="rapido-abrir" aria-label="Adicionar ${esc(partesDoNome(p).nome)} ao carrinho" aria-expanded="false">+</button>
@@ -269,7 +273,7 @@ function adicionarItem(p, v) {
   else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
   salvarCarrinho();
   registrar('carrinho', `/p/${p.id}`);
-  avisar(`${partesDoNome(p).nome}${v.valores.length ? ` (${v.valores.join(', ')})` : ''} está no carrinho.`);
+  avisar(`${partesDoNome(p).nome}${v.valores.length ? ` (${bonito(v.valores.join(', '))})` : ''} está no carrinho.`);
   const contador = document.getElementById('contador');
   contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
 }
@@ -484,7 +488,7 @@ function paginaProduto(id) {
   $conteudo.innerHTML = `
     <section class="produto">
       <div class="produto-fotos">
-        ${p.imagens.map((src, i) => `<img src="${src}" srcset="${src.replace('.webp', '-p.webp')} 480w, ${src} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('')}
+        ${p.imagens.map((src, i) => `<img src="${src}" srcset="${pequena(src)} 480w, ${src} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('')}
       </div>
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
@@ -521,10 +525,10 @@ function paginaProduto(id) {
     document.getElementById('opcoes').innerHTML = p.opcoes.map((o, i) => {
       const tamanho = /tamanho/i.test(o.nome);
       return `
-      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !tamanho ? `: <b>${esc(escolha[i])}</b>` : ''}</span>
+      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
         ${tamanho ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
-        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(val)}, esgotado"`}>${esc(val)}</button>`).join('')}
+        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
       </div>`;
     }).join('');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
@@ -667,10 +671,10 @@ async function paginaCarrinho() {
       ${conta.proximaFaixa ? `<p class="dica-desconto">Leve mais ${conta.proximaFaixa.faltam} camiseta${conta.proximaFaixa.faltam > 1 ? 's' : ''} e ganhe ${conta.proximaFaixa.percentual}% de desconto em todas.</p>` : ''}
       ${linhas.map((l) => `
         <div class="carrinho-linha">
-          <a href="#/p/${l.p.id}"><img src="${l.p.miniatura}" alt="${esc(l.p.nome)}"></a>
+          <a href="#/p/${l.p.id}"><img src="${esc(pequena(l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
           <div>
             <h3>${esc(partesDoNome(l.p).nome)}</h3>
-            <p>${esc([partesDoNome(l.p).tipo, ...l.v.valores].filter(Boolean).join(', '))}</p>
+            <p>${esc(bonito([partesDoNome(l.p).tipo, ...l.v.valores].filter(Boolean).join(', ')))}</p>
             <div class="qtd"><button data-menos="${l.i}" aria-label="Diminuir">−</button><span>${l.item.qtd}</span><button data-mais="${l.i}" aria-label="Aumentar">+</button></div>
             <button class="remover" data-remover="${l.i}">Remover</button>
           </div>
@@ -724,9 +728,14 @@ function paginaCheckout() {
             <label><span>País</span><select class="campo" name="pais" id="pais">${PAISES.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
             <div class="linha-campos">
               <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required><small class="nota" id="msg-cep" aria-live="polite"></small></label>
-              <label class="so-brasil"><span>CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
+              <label class="so-brasil"><span id="rotulo-cpf">CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
             </div>
-            <label><span>Endereço, número e complemento</span><input class="campo" name="endereco" id="endereco" autocomplete="street-address" required></label>
+            <label><span id="rotulo-endereco">Rua ou avenida</span><input class="campo" name="endereco" id="endereco" autocomplete="address-line1" required></label>
+            <div class="linha-campos so-brasil campos-numero">
+              <label><span>Número</span><input class="campo" name="numero" id="numero" autocomplete="off" required placeholder="ou s/n"></label>
+              <label><span>Complemento <small>(opcional)</small></span><input class="campo" name="complemento" id="complemento" autocomplete="address-line2" placeholder="apto, bloco, fundos"></label>
+            </div>
+            <label class="so-brasil"><span>Bairro</span><input class="campo" name="bairro" id="bairro" autocomplete="address-level3"></label>
             <div class="linha-campos">
               <label><span>Cidade</span><input class="campo" name="cidade" id="cidade" autocomplete="address-level2" required></label>
               <label><span>Estado</span><input class="campo" name="estado" id="uf" autocomplete="address-level1"></label>
@@ -767,6 +776,7 @@ function paginaCheckout() {
   const atualizarPais = () => {
     const br = $pais.value === 'BR';
     document.getElementById('rotulo-cep').textContent = br ? 'CEP' : 'Código postal';
+    document.getElementById('rotulo-endereco').textContent = br ? 'Rua ou avenida' : 'Endereço completo (rua, número, complemento)';
     $cep.inputMode = br ? 'numeric' : 'text';
     form.querySelectorAll('.so-brasil').forEach((el) => { el.hidden = !br; });
     const moeda = moedaDoPais(estado.tabelaFrete, $pais.value);
@@ -775,7 +785,9 @@ function paginaCheckout() {
          <label class="escolha"><input type="radio" name="pagamento" value="mercadopago" ${pctPix() ? '' : 'checked'}><span>Cartão de crédito<small>${parcelas()}x sem juros ou até ${estado.regras.parcelas_max}x</small></span></label>
          <label class="escolha"><input type="radio" name="pagamento" value="boleto"><span>Boleto<small>Compensa em até 3 dias úteis</small></span></label>`
       : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Cartão ou PayPal<small>Valores em ${moeda === 'EUR' ? 'euro' : 'dólar'}. ${temEuropaNoCarrinho() ? 'Enviado de dentro da Europa, sem taxa de importação.' : 'Taxas de importação, se houver, são pagas na entrega.'}</small></span></label>`;
-    document.querySelectorAll('[name=pagamento]').forEach((r) => r.addEventListener('change', resumoCheckout));
+    const rotuloCpf = () => { document.getElementById('rotulo-cpf').textContent = form.elements.pagamento?.value === 'boleto' ? 'CPF (obrigatório no boleto)' : 'CPF (para a nota e o envio)'; };
+    document.querySelectorAll('[name=pagamento]').forEach((r) => r.addEventListener('change', () => { rotuloCpf(); resumoCheckout(); }));
+    rotuloCpf();
     document.getElementById('bandeiras-checkout').innerHTML = bandeiras(br ? BANDEIRAS_BR : BANDEIRAS_EXTERIOR);
     estado.freteCheckout = null;
     atualizarFrete();
@@ -807,7 +819,7 @@ function paginaCheckout() {
   };
 
   const $cupom = document.getElementById('cupom');
-  const aplicarCupom = () => {
+  const aplicarCupom = async () => {
     const msg = document.getElementById('msg-cupom');
     const codigo = $cupom.value.trim().toUpperCase();
     estado.cupom = null;
@@ -816,11 +828,19 @@ function paginaCheckout() {
     if (!cupom) msg.textContent = 'Cupom não encontrado. Confira as letras e os números.';
     else if (moedaDoPais(estado.tabelaFrete, $pais.value) !== 'BRL') msg.textContent = 'Este cupom vale só para compras com entrega no Brasil.';
     else {
+      // O cupom de boas-vindas vale para o e-mail inscrito: confere no servidor antes de mostrar o desconto.
+      if (!MODO_DEMO) {
+        msg.textContent = 'Conferindo o cupom…';
+        try { await chamarApi('/api/cupom', { codigo, email: form.elements.email.value }); } catch (erro) { msg.textContent = erro.message; return resumoCheckout(); }
+        if ($cupom.value.trim().toUpperCase() !== codigo) return undefined; // o cliente trocou o cupom enquanto conferia
+      }
       estado.cupom = cupom;
       msg.textContent = `Cupom ${cupom.codigo} aplicado: ${cupom.percentual}% de desconto. Ele não soma com o desconto por quantidade.`;
     }
-    resumoCheckout();
+    return resumoCheckout();
   };
+  // Trocou o e-mail com cupom aplicado: confere de novo para o e-mail novo.
+  form.elements.email.addEventListener('change', () => { if ($cupom.value.trim()) aplicarCupom(); });
   document.getElementById('aplicar-cupom').addEventListener('click', aplicarCupom);
   $cupom.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); aplicarCupom(); } });
   $pais.addEventListener('change', () => { if ($cupom.value) aplicarCupom(); });
@@ -834,7 +854,7 @@ function paginaCheckout() {
   } catch { /* sem sessionStorage */ }
   form.addEventListener('input', () => {
     const dados = {};
-    for (const k of ['nome', 'email', 'telefone', 'pais', 'cep', 'endereco', 'cidade', 'estado']) if (form.elements[k]) dados[k] = form.elements[k].value;
+    for (const k of ['nome', 'email', 'telefone', 'pais', 'cep', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'estado']) if (form.elements[k]) dados[k] = form.elements[k].value;
     try { sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(dados)); } catch { /* sem espaço */ }
   });
 
@@ -862,9 +882,19 @@ function paginaCheckout() {
     const erroEl = document.getElementById('erro-checkout');
     erroEl.hidden = true;
     const dados = Object.fromEntries(new FormData(form));
-    // Tira vírgulas e espaços sobrando do endereço preenchido pelo CEP ("Rua X, Bairro, ").
+    // Tira vírgulas e espaços sobrando do endereço preenchido pelo CEP ("Rua X, ").
     if (dados.endereco) dados.endereco = dados.endereco.replace(/[\s,]+$/, '').replace(/,\s*,/g, ',').trim();
-    const problema = validarFormulario(dados);
+    let problema = '';
+    if (dados.pais === 'BR') {
+      // No Brasil, número, complemento e bairro vêm em campos separados e viram uma linha só: "Rua X, 100 - apto 2, Centro".
+      const numero = String(dados.numero || '').trim();
+      if (dados.endereco && !numero) problema = 'Falta o número do endereço. Se não tiver número, escreva "s/n".';
+      const complemento = String(dados.complemento || '').trim();
+      const bairro = String(dados.bairro || '').trim();
+      if (dados.endereco && numero) dados.endereco = `${dados.endereco}, ${numero}${complemento ? ` - ${complemento}` : ''}${bairro ? `, ${bairro}` : ''}`;
+    }
+    delete dados.numero; delete dados.complemento; delete dados.bairro;
+    problema = problema || validarFormulario(dados);
     if (problema) { erroEl.textContent = problema; erroEl.hidden = false; return; }
     const botao = document.getElementById('pagar');
     botao.disabled = true;
@@ -907,7 +937,7 @@ function desenharAvisoEstoque(p, v) {
   alvo.dataset.variante = v.id;
   alvo.innerHTML = `
     <form class="aviso-estoque" novalidate>
-      <p><strong>${esc(v.valores.join(', '))} esgotou.</strong> Deixe seu e-mail e avisamos quando voltar.</p>
+      <p><strong>${esc(bonito(v.valores.join(', ')))} esgotou.</strong> Deixe seu e-mail e avisamos quando voltar.</p>
       <label><span class="sr">E-mail</span><input class="campo" type="email" name="email" placeholder="seu@email.com" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
       <label class="aceite"><input type="checkbox" name="aceite"> <span>${CONSENTIMENTO_ESTOQUE}</span></label>
       <p class="erro" hidden></p>
@@ -925,7 +955,7 @@ function desenharAvisoEstoque(p, v) {
     botao.disabled = true;
     try {
       if (!MODO_DEMO) await chamarApi('/api/aviso-estoque', { email, produto: p.id, variante: v.id, consentimento: true });
-      alvo.innerHTML = `<p class="aviso-estoque ok">Pronto. Quando ${esc(v.valores.join(', '))} voltar, mandamos um e-mail para ${esc(email)}.</p>`;
+      alvo.innerHTML = `<p class="aviso-estoque ok">Pronto. Quando ${esc(bonito(v.valores.join(', ')))} voltar, mandamos um e-mail para ${esc(email)}.</p>`;
     } catch (e) {
       erro.textContent = e.message; erro.hidden = false; botao.disabled = false;
     }
@@ -969,7 +999,7 @@ function resumoCheckout() {
   if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
-    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(l.detalhe)})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
+    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(bonito(l.detalhe))})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
@@ -1007,20 +1037,23 @@ async function preencherEndereco(cep) {
   ultimoCepBuscado = limpo;
   const msg = document.getElementById('msg-cep');
   const end = document.getElementById('endereco');
+  const bairro = document.getElementById('bairro');
+  const numero = document.getElementById('numero');
   const cidade = document.getElementById('cidade');
   const uf = document.getElementById('uf');
   if (msg) msg.textContent = 'Buscando endereço…';
   const d = await buscarCep(limpo);
   if (limparCep(document.getElementById('cep')?.value || '') !== limpo) return; // o cliente já trocou o CEP
   if (d) {
-    const rua = [d.rua, d.bairro].filter(Boolean).join(', ');
-    // Só troca o endereço se estiver vazio ou se ainda for o que o CEP preencheu antes (não apaga um endereço que o cliente digitou à mão).
-    const podeTrocar = !end.value.trim() || (end.dataset.auto && end.value.startsWith(end.dataset.auto));
-    if (rua && podeTrocar) { end.value = `${rua}, `; end.dataset.auto = end.value; }
+    const rua = d.rua || '';
+    // Só troca rua e bairro se estiverem vazios ou se ainda forem o que o CEP preencheu antes (não apaga o que o cliente digitou à mão).
+    const podeTrocar = (campo) => !campo.value.trim() || campo.value === campo.dataset.auto;
+    if (rua && podeTrocar(end)) { end.value = rua; end.dataset.auto = rua; }
+    if (d.bairro && bairro && podeTrocar(bairro)) { bairro.value = d.bairro; bairro.dataset.auto = d.bairro; }
     cidade.value = d.cidade || '';
     uf.value = d.uf || '';
-    if (msg) msg.textContent = rua ? 'Endereço preenchido. Falta só o número e o complemento.' : 'Cidade preenchida. Digite a rua, o número e o complemento.';
-    if (rua && podeTrocar) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else if (!rua) end.focus();
+    if (msg) msg.textContent = rua ? 'Endereço preenchido. Falta só o número.' : 'Cidade preenchida. Digite a rua, o número e o bairro.';
+    if (rua && numero && !numero.value) numero.focus(); else if (!rua) end.focus();
   } else {
     uf.value = ufDoCep(limpo) || uf.value;
     if (msg) msg.textContent = MODO_DEMO

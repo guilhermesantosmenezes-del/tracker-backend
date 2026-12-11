@@ -44,6 +44,8 @@ const real = {
   apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
+  // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
+  enviarMiniatura: async (url, blob) => { const id = String(url).split('/api/img/')[1]; if (id) await chamar(`/api/painel/imagens?de=${encodeURIComponent(id)}`, { metodo: 'POST', corpo: blob, tipo: blob.type }); },
   acessos: (dias) => chamar(`/api/painel/acessos?dias=${dias}`),
   caminhos: (horas = 24) => chamar(`/api/painel/caminhos?horas=${horas}`),
   visitante: (numero) => chamar(`/api/painel/visitante/${numero}`),
@@ -246,6 +248,7 @@ const demonstracao = {
   async esperas() { const d = await estadoDemo(); await espera(80); return Object.fromEntries(Object.entries(esperasDemo(d)).filter(([, n]) => n > 0)); },
   async apagarProduto(id) { const d = await estadoDemo(); d.catalogo.produtos = d.catalogo.produtos.filter((p) => p.id !== id); guardarDemo(); await espera(); },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
+  async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },
   async enviarImagem(blob) {
     const url = await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
     fotosNaMemoria.set(url.slice(-32), url);

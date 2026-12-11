@@ -598,3 +598,10 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 }
 .aviso-flutuante:not(.visivel) { visibility: hidden; }
 .modelos-malha { white-space: nowrap; }
+
+/* Revisão de QA (dez/2026) */
+/* Número e complemento lado a lado também no celular (o número é curto). */
+.linha-campos.campos-numero, .linha-campos.campos-numero:not(#x) { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.checkout label small { text-transform: none; font-weight: 400; }
+/* iPhone dá zoom na página quando o campo tem letra menor que 16 px. */
+@media (max-width: 860px), (pointer: coarse) { .campo, select.campo { font-size: 16px; } }

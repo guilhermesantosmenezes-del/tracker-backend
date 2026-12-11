@@ -324,3 +324,15 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .tipo svg { flex: none; width: 44px; height: 44px; padding: 10px; border-radius: 12px; background: var(--acento); fill: none; stroke: #1b1b1b; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
 .tipo b { display: block; font: 800 18px/1.2 var(--larga); }
 .tipo small { display: block; margin-top: 4px; color: var(--suave); font-size: 13px; line-height: 1.4; }
+
+/* Revisão de QA (dez/2026) */
+.pedido-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 10px; }
+.pedido-topo .pilula { white-space: normal; }
+.item-pedido .linha1 .nome { white-space: normal; overflow: visible; }
+/* iPhone dá zoom quando o campo tem letra menor que 16 px. */
+.chip-novo { font-size: 16px; }
+/* Botões pequenos com área de toque maior (mínimo ~40 px), sem mudar o desenho. */
+.chip button { width: 28px; height: 28px; position: relative; }
+.chip button::after, .foto button::after { content: ''; position: absolute; inset: -7px; }
+.foto button { width: 32px; height: 32px; }
+.titulo-secao a { padding: 12px 0 12px 12px; margin: -12px 0 -12px -12px; }
