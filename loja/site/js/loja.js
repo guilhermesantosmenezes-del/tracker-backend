@@ -180,7 +180,7 @@ function paginaProduto(id) {
         <div id="opcoes"></div>
         <p class="erro" id="erro-escolha" hidden></p>
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
-        <ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de BH</li><li>Troca em 7 dias</li></ul>
+        <ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de MG</li><li>Troca em 7 dias</li></ul>
         ${['camiseta', 'manga-longa', 'moletom'].includes(p.categoria) ? `<ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         <div class="frete">
           <span class="rotulo" style="margin-top:0">Calcular frete</span>

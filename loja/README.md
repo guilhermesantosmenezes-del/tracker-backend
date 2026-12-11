@@ -45,7 +45,7 @@ Ficam de fora: produtos esgotados e os 11 da Europe Collection (vendidos por out
 
 - **Preços em dólar e euro** (por faixa de preço, em `ferramentas/importar_nuvemshop.py` → `EXTERIOR`).
 - **Peso e caixa de envio** (350 g camiseta, 750 g moletom).
-- **CEP de onde as peças saem** (`CEP_ORIGEM` em `worker/wrangler.toml`): coloquei um CEP do centro de BH.
+- **CEP de onde as peças saem** (`CEP_ORIGEM` em `worker/wrangler.toml`): 35430-205 (Ponte Nova, MG).
 - **Tabela de frete internacional** em `site/frete-tabela.json`.
 - Estoque: a Nuvemshop não mostra a quantidade, só se está disponível. A loja nova não controla estoque ainda.
 - Tabela de medidas: falta receber as medidas reais.

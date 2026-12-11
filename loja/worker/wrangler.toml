@@ -14,8 +14,8 @@ compatibility_date = "2026-11-01"
 SITE_URL = "https://loja-paranoia.pages.dev"
 # Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
 API_URL = "https://loja-paranoia-api.workers.dev"
-# CEP de onde as camisetas saem. SUPOSIÇÃO: a loja é de BH, mas o CEP exato precisa ser confirmado.
-CEP_ORIGEM = "30140071"
+# CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
+CEP_ORIGEM = "35430205"
 CONTATO_EMAIL = "contato@suaparanoia.com.br"
 # "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
 MELHOR_ENVIO_SANDBOX = "sim"
