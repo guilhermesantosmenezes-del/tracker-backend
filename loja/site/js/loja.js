@@ -6,6 +6,8 @@ import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante,
 } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
+import { abrirPagamento } from './pagamento.js';
+import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -441,6 +443,7 @@ function paginaProduto(id) {
         ${europa
           ? '<p class="aviso-europa">Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p>'
           : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
+             ${bandeiras(BANDEIRAS_BR)}
              ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
         ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${europa ? '' : `<div class="frete">
@@ -641,8 +644,11 @@ function paginaCheckout() {
             <p class="nota" id="msg-cupom" aria-live="polite"></p>
           </fieldset>
           <p class="erro" id="erro-checkout" hidden></p>
-          <button class="botao" id="pagar">Ir para o pagamento</button>
-          <p class="nota">Você paga num ambiente seguro do Mercado Pago (Brasil) ou do PayPal (exterior). A loja não vê os dados do seu cartão.</p>
+          <button class="botao" id="pagar">Continuar para o pagamento</button>
+          <div id="bandeiras-checkout"></div>
+          <p class="nota" id="nota-pagamento">Você paga aqui mesmo, sem sair da loja. O cartão é processado pelo Mercado Pago (Brasil) ou pelo PayPal (exterior), e a loja não vê os dados dele.</p>
+          <div class="area-pagamento" id="area-pagamento" hidden></div>
+          <button type="button" class="botao-sec" id="alterar-pedido" hidden>Alterar dados ou forma de pagamento</button>
         </form>
         <aside class="caixa-resumo" id="resumo-checkout"></aside>
       </div>
@@ -661,9 +667,11 @@ function paginaCheckout() {
     const moeda = moedaDoPais(estado.tabelaFrete, $pais.value);
     document.getElementById('forma-pagamento').innerHTML = br
       ? `${pctPix() ? `<label class="escolha"><input type="radio" name="pagamento" value="pix" checked><span>Pix<small>${pctPix()}% de desconto, aprovado na hora</small></span><span class="valor" id="valor-pix"></span></label>` : ''}
-         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago" ${pctPix() ? '' : 'checked'}><span>Cartão ou boleto<small>Até ${estado.regras.parcelas_max}x no cartão (${parcelas()}x sem juros), pelo Mercado Pago</small></span></label>`
+         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago" ${pctPix() ? '' : 'checked'}><span>Cartão de crédito<small>${parcelas()}x sem juros ou até ${estado.regras.parcelas_max}x</small></span></label>
+         <label class="escolha"><input type="radio" name="pagamento" value="boleto"><span>Boleto<small>Compensa em até 3 dias úteis</small></span></label>`
       : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Cartão ou PayPal<small>Valores em ${moeda === 'EUR' ? 'euro' : 'dólar'}. ${temEuropaNoCarrinho() ? 'Enviado de dentro da Europa, sem taxa de importação.' : 'Taxas de importação, se houver, são pagas na entrega.'}</small></span></label>`;
     document.querySelectorAll('[name=pagamento]').forEach((r) => r.addEventListener('change', resumoCheckout));
+    document.getElementById('bandeiras-checkout').innerHTML = bandeiras(br ? BANDEIRAS_BR : BANDEIRAS_EXTERIOR);
     estado.freteCheckout = null;
     atualizarFrete();
   };
@@ -720,6 +728,15 @@ function paginaCheckout() {
   });
   $cep.addEventListener('input', () => { if ($pais.value === 'BR' && limparCep($cep.value).length === 8) $cep.dispatchEvent(new Event('change')); });
 
+  const travar = (sim) => {
+    form.querySelectorAll('fieldset').forEach((f) => { f.disabled = sim; });
+    document.getElementById('pagar').hidden = sim;
+    document.getElementById('nota-pagamento').hidden = sim;
+    document.getElementById('alterar-pedido').hidden = !sim;
+    if (!sim) { const area = document.getElementById('area-pagamento'); area.hidden = true; area.innerHTML = ''; }
+  };
+  document.getElementById('alterar-pedido').addEventListener('click', () => travar(false));
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const erroEl = document.getElementById('erro-checkout');
@@ -729,18 +746,24 @@ function paginaCheckout() {
     if (problema) { erroEl.textContent = problema; erroEl.hidden = false; return; }
     const botao = document.getElementById('pagar');
     botao.disabled = true;
-    botao.textContent = 'Abrindo pagamento…';
+    botao.textContent = 'Preparando pagamento…';
     try {
-      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null };
-      const resposta = MODO_DEMO ? pedidoDemonstracao() : await chamarApi('/api/checkout', corpo);
-      if (resposta.urlPagamento) { location.href = resposta.urlPagamento; return; }
-      sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(resposta));
-      location.hash = `#/obrigado?pedido=${resposta.numero}&demo=1`;
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null, interno: true };
+      const pedido = MODO_DEMO ? pedidoDemonstracao(dados) : await chamarApi('/api/checkout', corpo);
+      travar(true);
+      await abrirPagamento(document.getElementById('area-pagamento'), {
+        api: API, demo: MODO_DEMO || !!pedido.demonstracao, forma: dados.pagamento, pedido, cliente: dados, chamarApi,
+        aoPagar: (numero, pendente) => {
+          sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(pedido));
+          location.hash = `#/obrigado?pedido=${encodeURIComponent(numero)}${pendente ? '&pendente=1' : ''}${MODO_DEMO || pedido.demonstracao ? '&demo=1' : ''}`;
+        },
+      });
     } catch (erro) {
       erroEl.textContent = erro.message;
       erroEl.hidden = false;
+    } finally {
       botao.disabled = false;
-      botao.textContent = 'Ir para o pagamento';
+      botao.textContent = 'Continuar para o pagamento';
     }
   });
 
@@ -793,11 +816,14 @@ function validarFormulario(d) {
   if (!d.endereco || !d.cidade) return 'Preencha o endereço de entrega.';
   if (temEuropaNoCarrinho() && !PAISES_EUROPA.includes(d.pais)) return 'A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Tire essa peça do carrinho ou escolha um desses países.';
   if (!estado.freteCheckout) return 'Escolha uma opção de frete.';
+  if (d.pagamento === 'boleto' && String(d.documento || '').replace(/\D/g, '').length < 11) return 'Para pagar com boleto, informe o CPF.';
   return '';
 }
 
-function pedidoDemonstracao() {
-  return { numero: `DEMO-${Date.now().toString(36).toUpperCase()}`, demonstracao: true };
+function pedidoDemonstracao(dados) {
+  const moeda = moedaDoPais(estado.tabelaFrete, dados.pais);
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix: dados.pagamento === 'pix', cupomPercentual: moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0 });
+  return { numero: `DEMO-${Date.now().toString(36).toUpperCase()}`, demonstracao: true, moeda, total: Math.round((conta.totalProdutos + (estado.freteCheckout?.preco || 0)) * 100) / 100 };
 }
 
 function resumoCheckout() {
@@ -829,7 +855,7 @@ function resumoCheckout() {
       <div><span>Frete</span><span>${frete == null ? '—' : frete === 0 ? 'grátis' : dinheiro(frete, moeda)}</span></div>
       <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos + (frete || 0), moeda)}</span></div>
     </div>
-    <div class="selos">${pais !== 'BR' ? '<span>PayPal</span><span>Visa</span><span>Mastercard</span><span>Amex</span>' : '<span>Pix</span><span>Visa</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>'}</div>
+    ${bandeiras(pais !== 'BR' ? BANDEIRAS_EXTERIOR : BANDEIRAS_BR)}
     <a class="nota" href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" target="_blank" rel="noopener">Alguma dúvida? Chama no WhatsApp</a>`;
 }
 
@@ -868,7 +894,6 @@ async function paginaObrigado() {
     <section class="pagina texto-pagina">
       ${demo ? '<span class="selo-demo">Modo demonstração: nada foi cobrado</span>' : ''}
       <h1>Valeu.</h1>
-      <p class="nota">Pedido confirmado. Pelo menos uma coisa deu certo hoje.</p>
       <p>${esc(mensagem)}</p>
       ${numero ? `<p class="nota">Número do pedido: ${esc(numero)}</p>` : ''}
       <p><a class="botao curto" href="#/">Voltar para a loja</a></p>
@@ -986,6 +1011,7 @@ async function iniciar() {
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
   ligarMenu();
+  document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
   window.addEventListener('hashchange', rotear);
   rotear();
   iniciarCaptura();

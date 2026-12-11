@@ -414,3 +414,34 @@ body.com-barra .zap { bottom: 62px; }
   .rapido-painel { padding: 8px; }
   .card-rapido.aberto { background: rgba(34,34,34,.55); pointer-events: auto; }
 }
+
+/* pagamento dentro da página */
+.botao-sec { display: inline-flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--cinza); background: none; color: var(--branco); font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; cursor: pointer; }
+.botao-sec:hover { border-color: var(--branco); }
+.checkout fieldset:disabled { opacity: .55; }
+.area-pagamento { margin-top: 8px; padding: 22px 20px; background: var(--preto-2); scroll-margin-top: 90px; }
+.area-pagamento h3 { font-size: 22px; font-stretch: 110%; }
+.area-pagamento > .nota { margin: 6px 0 16px; }
+.pix { display: grid; gap: 14px; justify-items: start; }
+.pix-qr { width: 220px; height: 220px; background: #fff; padding: 10px; image-rendering: pixelated; }
+.pix-qr-demo { display: grid; place-content: center; text-align: center; color: #222; font: 700 14px var(--mono); }
+.pix-passos { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.6; color: var(--cinza); }
+.pix .botao, .boleto .botao { width: 100%; }
+.pix-espera { color: var(--destaque); }
+.boleto { display: grid; gap: 10px; }
+.boleto label span { display: block; font: 700 12px var(--mono); text-transform: uppercase; color: var(--cinza); margin-bottom: 6px; }
+.cartao-demo { padding: 18px; border: 1px dashed var(--linha); margin-bottom: 12px; font-size: 14px; color: var(--cinza); }
+#brick-cartao, #botoes-paypal { min-height: 120px; }
+[hidden] { display: none !important; }
+
+/* bandeiras aceitas */
+.bandeiras { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; padding: 0; list-style: none; }
+.bandeira { display: flex; align-items: center; justify-content: center; width: 46px; height: 30px; border-radius: 4px; overflow: hidden; }
+.bandeira svg { height: 18px; width: auto; max-width: 38px; }
+.bandeira-mastercard svg, .bandeira-elo svg, .bandeira-boleto svg { height: 22px; }
+.bandeira-hipercard svg { height: 22px; max-width: 44px; }
+.bandeira-amex svg { height: 28px; max-width: 42px; }
+.bandeira-pix svg, .bandeira-paypal svg, .bandeira-visa svg { height: 17px; }
+.bandeira-visa svg { max-width: 40px; height: 22px; }
+.rodape .bandeiras { margin-top: 12px; }
+#bandeiras-checkout .bandeiras { margin: 6px 0 4px; }
