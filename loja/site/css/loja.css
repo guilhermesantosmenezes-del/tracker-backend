@@ -474,3 +474,4 @@ body.com-barra .zap { bottom: 62px; }
 .capa-cor-atalhos a { padding: 12px 18px; background: var(--branco); color: var(--preto); text-decoration: none; font: 900 13px var(--titulo); font-stretch: 125%; text-transform: uppercase; }
 .capa-cor-atalhos a:hover { background: var(--destaque); }
 @media (max-width: 860px) { .capa-cor-atalhos a { flex: 1; text-align: center; padding: 12px 8px; font-size: 11px; } }
+.capa-cor-texto h1 { color: var(--destaque); }
