@@ -252,19 +252,7 @@ function paginaInicial() {
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
-    <section class="capa">
-      ${colunas.map((lista, c) => `<div class="capa-coluna">${lista.map((src, i) => {
-        const conjunto = `srcset="${src.replace('.webp', '-480.webp')} 480w, ${src} 720w" sizes="(max-width: 860px) 100vw, 33vw"`;
-        // Só a primeira foto aparece de cara; as trocas carregam depois que a página abriu.
-        if (i) return `<img data-src="${src}" data-${conjunto.replace('" sizes', '" data-sizes')} alt="">`;
-        return `<img src="${src}" ${conjunto} alt="" class="ativa" ${c ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
-      }).join('')}</div>`).join('')}
-      <div class="capa-texto">
-        <h1>Bad <span class="contorno">Vibes</span></h1>
-        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
-        <a href="#colecao" class="botao curto">Ver a coleção</a>
-      </div>
-    </section>
+    ${capaDaHome(fotos, colunas)}
     <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
     <div class="faixa-ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
@@ -357,6 +345,69 @@ function carregarInstagram() {
   obs.observe(secao);
 }
 
+// Capa da home. Três versões para o Guilherme escolher na prévia: #/?capa=a (colunas P&B), b (destaque do drop), c (foto colorida).
+function capaDaHome(fotos, colunas) {
+  let versao = parametrosDaUrl().get('capa') || sessionStorage.getItem('paranoia-capa') || 'a';
+  if (!['a', 'b', 'c'].includes(versao)) versao = 'a';
+  if (MODO_DEMO) {
+    // Só na prévia: botões para comparar as três capas.
+    sessionStorage.setItem('paranoia-capa', versao);
+    setTimeout(() => {
+      document.getElementById('troca-capa')?.remove();
+      const t = document.createElement('div');
+      t.id = 'troca-capa';
+      t.innerHTML = `<span>Prévia da capa</span>${['a', 'b', 'c'].map((v) => `<button type="button" data-capa="${v}" aria-pressed="${v === versao}">${v.toUpperCase()}</button>`).join('')}`;
+      t.addEventListener('click', (ev) => { const b = ev.target.closest('[data-capa]'); if (b) { sessionStorage.setItem('paranoia-capa', b.dataset.capa); paginaInicial(); window.scrollTo(0, 0); } });
+      document.querySelector('.capa')?.append(t);
+    });
+  }
+  if (versao === 'b') {
+    const p = produtoPorId('camiseta-reign-in-hell') || estado.produtos.find((x) => !ehEuropa(x));
+    const { nome } = partesDoNome(p);
+    return `
+    <section class="capa capa-destaque">
+      <div class="destaque-foto"><img src="${p.imagens[0]}" srcset="${p.imagens[0].replace('.webp', '-p.webp')} 480w, ${p.imagens[0]} 960w" sizes="(max-width: 860px) 100vw, 55vw" alt="${esc(nome)}" fetchpriority="high"></div>
+      <div class="destaque-texto">
+        <p class="destaque-rotulo">Estampa da semana</p>
+        <h1>${esc(nome)}</h1>
+        <div class="destaque-preco">${blocoPreco(p.preco, true, p)}</div>
+        <div class="destaque-acoes">
+          <a class="botao" href="#/p/${p.id}">Comprar ${esc(nome)}</a>
+          <a class="botao-sec" href="#colecao">Ver todas as estampas</a>
+        </div>
+        <p class="destaque-nota">Produção em até ${diasProducao()} dias úteis. Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}.</p>
+      </div>
+    </section>`;
+  }
+  if (versao === 'c') {
+    return `
+    <section class="capa capa-cor">
+      ${fotos.map((src, i) => `<img src="${src}" alt="" class="${i ? '' : 'ativa'}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
+      <div class="capa-cor-texto">
+        <h1>Bad Vibes</h1>
+        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
+        <nav class="capa-cor-atalhos" aria-label="Atalhos">
+          <a href="#/c/camiseta">Camisetas</a><a href="#/c/moletom">Moletons</a><a href="#/c/acessorio">Acessórios</a>
+        </nav>
+      </div>
+    </section>`;
+  }
+  return `
+    <section class="capa">
+      ${colunas.map((lista, c) => `<div class="capa-coluna">${lista.map((src, i) => {
+        const conjunto = `srcset="${src.replace('.webp', '-480.webp')} 480w, ${src} 720w" sizes="(max-width: 860px) 100vw, 33vw"`;
+        // Só a primeira foto aparece de cara; as trocas carregam depois que a página abriu.
+        if (i) return `<img data-src="${src}" data-${conjunto.replace('" sizes', '" data-sizes')} alt="">`;
+        return `<img src="${src}" ${conjunto} alt="" class="ativa" ${c ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
+      }).join('')}</div>`).join('')}
+      <div class="capa-texto">
+        <h1>Bad <span class="contorno">Vibes</span></h1>
+        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
+        <a href="#colecao" class="botao curto">Ver a coleção</a>
+      </div>
+    </section>`;
+}
+
 let timerCapa;
 // Segunda foto do card: só baixa quando o mouse passa por cima (no celular nunca, porque não há hover).
 if (matchMedia('(hover: hover)').matches) {
@@ -369,6 +420,15 @@ if (matchMedia('(hover: hover)').matches) {
 function animarCapa() {
   clearInterval(timerCapa);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cor = document.querySelectorAll('.capa-cor > img');
+  if (cor.length) {
+    let k = 0;
+    timerCapa = setInterval(() => {
+      if (!document.body.contains(cor[0])) return clearInterval(timerCapa);
+      cor[k].classList.remove('ativa'); k = (k + 1) % cor.length; cor[k].classList.add('ativa');
+    }, 3500);
+    return;
+  }
   let passo = 0;
   const carregarTrocas = () => document.querySelectorAll('.capa img[data-src]').forEach((img) => {
     if (!img.offsetParent && !img.closest('.capa-coluna:first-child')) return; // coluna escondida no celular
