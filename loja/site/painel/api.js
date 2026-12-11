@@ -186,7 +186,7 @@ function caminhosDeExemplo(catalogo) {
     ['instagram', 'BR', 'celular', ['/', p(0), p(3), 'carrinho:' + p(3), '/carrinho', 'checkout:/checkout', 'compra:/obrigado'], 1, 'Marina Lopes', 4],
     ['instagram', 'BR', 'celular', [p(5), '/', p(1)], 7, null, 2],
     ['google', 'BR', 'computador', ['/', p(2), p(7), p(2), 'carrinho:' + p(2), '/carrinho'], 3, 'Rafael Dias', 3],
-    ['direto', 'PT', 'celular', ['/europa', '/', '/materias', '/materias/como-nasce-uma-estampa'], 12, null, 1],
+    ['direto', 'PT', 'celular', ['/eu-collection', '/', '/materias', '/materias/como-nasce-uma-estampa'], 12, null, 1],
     ['whatsapp', 'BR', 'celular', [p(4), 'carrinho:' + p(4), '/carrinho', 'checkout:/checkout'], 9, null, 1],
     ['tiktok', 'BR', 'celular', ['/', p(6)], null, null, null],
     ['instagram', 'US', 'celular', ['/', p(8), p(9), '/trocas'], 15, null, 1],

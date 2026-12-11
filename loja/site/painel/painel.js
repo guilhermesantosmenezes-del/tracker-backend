@@ -937,7 +937,7 @@ function nomeDaPagina(caminho) {
     const p = estado.catalogo?.produtos.find((x) => x.id === caminho.slice(3));
     return p ? p.nome : caminho.slice(3);
   }
-  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/europa': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/materias': 'Matérias', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
+  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/eu-collection': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/materias': 'Matérias', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
   if (caminho.startsWith('/materias/')) return `Matéria: ${caminho.slice(10)}`;
   return fixas[caminho] || caminho;
 }

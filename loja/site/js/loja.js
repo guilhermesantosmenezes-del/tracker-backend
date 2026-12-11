@@ -193,7 +193,6 @@ function paginaInicial() {
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
-  const daEuropa = estado.produtos.filter(ehEuropa);
   const filtros = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa']]
     .filter(([c]) => c === 'todos' || roupas.some((p) => p.categoria === c));
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
@@ -240,14 +239,7 @@ function paginaInicial() {
       </div>
       <a class="botao curto" href="${linkZap('Quero entrar na lista do próximo drop da PARANOIA.')}" target="_blank" rel="noopener">Me avise no WhatsApp</a>
     </section>
-    ${daEuropa.length ? `
-    <section class="secao europa">
-      <div>
-        <h2>Europe Collection</h2>
-        <p>Feita sob encomenda e enviada de dentro da Europa para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Preço em euro, sem taxa de importação.</p>
-        <a class="botao curto vazado" href="#/europa">Ver a Europe Collection</a>
-      </div>
-    </section>` : ''}`;
+`;
 
   const filtrar = (f) => {
     $conteudo.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filtro === f)));
@@ -274,9 +266,17 @@ function animarCapa() {
   }, 1400);
 }
 
+// A Europe Collection é uma página oculta: não aparece no menu nem na vitrine, só abre pelo link /eu-collection.
+function marcarOculta(oculta) {
+  let meta = document.querySelector('meta[name=robots]');
+  if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.append(meta); }
+  meta.content = oculta ? 'noindex, nofollow' : 'index, follow';
+}
+
 // Página própria da Europe Collection, separada da loja do Brasil.
 function paginaEuropa() {
   document.title = 'Europe Collection | PARANOIA';
+  marcarOculta(true);
   const daEuropa = estado.produtos.filter(ehEuropa);
   $conteudo.innerHTML = `
     <section class="secao europa-pagina">
@@ -310,7 +310,7 @@ function paginaProduto(id) {
         ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
       </div>
       <div class="produto-info">
-        <small class="rotulo" style="margin-top:0">${esc(europa ? 'Europe Collection' : tipo || 'Paranoia')}</small>
+        <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
         <div id="bloco-preco">${blocoPreco(p.preco, true, p)}</div>
         <div id="opcoes"></div>
@@ -795,10 +795,11 @@ function rotear() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.getElementById('aviso').classList.remove('visivel');
   document.title = 'PARANOIA: bad days, todos os dias';
+  marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
   if (!caminho || caminho === '/') paginaInicial();
   else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
-  else if (caminho === '/europa') paginaEuropa();
+  else if (caminho === '/eu-collection') paginaEuropa();
   else if (caminho === '/carrinho') paginaCarrinho();
   else if (caminho === '/checkout') paginaCheckout();
   else if (caminho === '/obrigado') paginaObrigado();
@@ -957,6 +958,7 @@ const PRIVACIDADE = `
   <p class="nota">Texto provisório: confira antes de publicar.</p>`;
 
 async function iniciar() {
+  if (/\/eu-collection\/?$/.test(location.pathname) && !location.hash) history.replaceState(null, '', `${location.pathname.replace(/eu-collection\/?$/, '')}#/eu-collection`);
   document.getElementById('ano').textContent = new Date().getFullYear();
   avisoDePrivacidade();
   mostrarConta();
