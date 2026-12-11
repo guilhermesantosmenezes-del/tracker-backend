@@ -521,3 +521,8 @@ body.com-barra .zap { bottom: 62px; }
   .topo-esquerda .menu-botao { grid-column: 3; grid-row: 1; justify-self: end; }
   .topo-esquerda .topo-carrinho { grid-column: 2; grid-row: 1; justify-self: end; }
 }
+
+/* Acentos provisórios sobre a CS Modula Stamp demo (ver js/acentos.js). Sai quando entrar a licença completa. */
+x-ac.ac { position: relative; display: inline-block; }
+x-ac.ac::after { content: attr(data-ac); position: absolute; left: 50%; top: -.06em; transform: translate(-50%, -50%) scale(1.5, 1.2); font: 900 .7em/1 'Archivo', sans-serif; font-stretch: 125%; color: currentColor; pointer-events: none; }
+x-ac.ac.ac-baixo::after { top: auto; bottom: .3em; transform: translate(-50%, 0) scale(1.4); }

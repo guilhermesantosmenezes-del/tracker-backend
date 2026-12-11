@@ -8,6 +8,7 @@ import {
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
+import { vigiarAcentos } from './acentos.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -994,6 +995,7 @@ function mascaraCep(input) {
 }
 
 async function iniciar() {
+  vigiarAcentos();
   if (/\/eu-collection\/?$/.test(location.pathname) && !location.hash) history.replaceState(null, '', `${location.pathname.replace(/eu-collection\/?$/, '')}#/eu-collection`);
   document.getElementById('ano').textContent = new Date().getFullYear();
   const [catalogo, tabela] = await Promise.all([fetch('produtos.json').then((r) => r.json()), fetch('frete-tabela.json').then((r) => r.json())]);
