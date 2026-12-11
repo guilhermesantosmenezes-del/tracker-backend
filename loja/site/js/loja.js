@@ -710,7 +710,7 @@ function paginaCheckout() {
             <legend>2. Entrega</legend>
             <label><span>País</span><select class="campo" name="pais" id="pais">${PAISES.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
             <div class="linha-campos">
-              <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required></label>
+              <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required><small class="nota" id="msg-cep" aria-live="polite"></small></label>
               <label class="so-brasil"><span>CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
             </div>
             <label><span>Endereço, número e complemento</span><input class="campo" name="endereco" id="endereco" autocomplete="street-address" required></label>
@@ -748,6 +748,7 @@ function paginaCheckout() {
   const $pais = document.getElementById('pais');
   ligarLembreteDeCarrinho(form);
   const $cep = document.getElementById('cep');
+  ultimoCepBuscado = '';
   mascaraCep($cep);
 
   const atualizarPais = () => {
@@ -811,6 +812,18 @@ function paginaCheckout() {
   $pais.addEventListener('change', () => { if ($cupom.value) aplicarCupom(); });
   try { $cupom.value = localStorage.getItem('paranoia-cupom') || ''; } catch { /* modo privado */ }
 
+  // Rascunho na aba: se a página recarregar, o que já foi digitado volta (o CPF não é guardado).
+  const CHAVE_RASCUNHO = 'paranoia-rascunho-checkout';
+  try {
+    const salvo = JSON.parse(sessionStorage.getItem(CHAVE_RASCUNHO) || '{}');
+    for (const [k, v] of Object.entries(salvo)) if (form.elements[k] && form.elements[k].type !== 'radio' && !form.elements[k].value) form.elements[k].value = v;
+  } catch { /* sem sessionStorage */ }
+  form.addEventListener('input', () => {
+    const dados = {};
+    for (const k of ['nome', 'email', 'telefone', 'pais', 'cep', 'endereco', 'cidade', 'estado']) if (form.elements[k]) dados[k] = form.elements[k].value;
+    try { sessionStorage.setItem(CHAVE_RASCUNHO, JSON.stringify(dados)); } catch { /* sem espaço */ }
+  });
+
   if (temEuropaNoCarrinho()) $pais.value = 'PT';
   $pais.addEventListener('change', atualizarPais);
   $cep.addEventListener('change', async () => {
@@ -818,6 +831,8 @@ function paginaCheckout() {
     atualizarFrete();
   });
   $cep.addEventListener('input', () => { if ($pais.value === 'BR' && limparCep($cep.value).length === 8) $cep.dispatchEvent(new Event('change')); });
+  // CEP digitado na página do produto já vem preenchido.
+  if (!$cep.value && estado.cepProduto && $pais.value === 'BR') { $cep.value = estado.cepProduto; $cep.dispatchEvent(new Event('input')); }
 
   const travar = (sim) => {
     form.querySelectorAll('fieldset').forEach((f) => { f.disabled = sim; });
@@ -951,18 +966,49 @@ function resumoCheckout() {
     <a class="nota" href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" target="_blank" rel="noopener">Alguma dúvida? Chama no WhatsApp</a>`;
 }
 
+// Faixas oficiais de CEP por estado: se as buscas de endereço falharem, ao menos o estado sai certo.
+const FAIXAS_UF = [[1000, 19999, 'SP'], [20000, 28999, 'RJ'], [29000, 29999, 'ES'], [30000, 39999, 'MG'], [40000, 48999, 'BA'], [49000, 49999, 'SE'], [50000, 56999, 'PE'], [57000, 57999, 'AL'], [58000, 58999, 'PB'], [59000, 59999, 'RN'], [60000, 63999, 'CE'], [64000, 64999, 'PI'], [65000, 65999, 'MA'], [66000, 68899, 'PA'], [68900, 68999, 'AP'], [69000, 69299, 'AM'], [69300, 69399, 'RR'], [69400, 69899, 'AM'], [69900, 69999, 'AC'], [70000, 72799, 'DF'], [72800, 72999, 'GO'], [73000, 73699, 'DF'], [73700, 76799, 'GO'], [76800, 76999, 'RO'], [77000, 77999, 'TO'], [78000, 78899, 'MT'], [79000, 79999, 'MS'], [80000, 87999, 'PR'], [88000, 89999, 'SC'], [90000, 99999, 'RS']];
+const ufDoCep = (limpo) => { const n = Number(limpo.slice(0, 5)); return FAIXAS_UF.find(([a, b]) => n >= a && n <= b)?.[2] || ''; };
+
+async function buscarCep(limpo) {
+  const comPrazo = (url) => fetch(url, { signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined }).then((r) => (r.ok ? r.json() : null));
+  const fontes = [
+    async () => { const d = await comPrazo(`https://viacep.com.br/ws/${limpo}/json/`); return d && !d.erro ? { rua: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf } : null; },
+    async () => { const d = await comPrazo(`https://brasilapi.com.br/api/cep/v1/${limpo}`); return d && d.city ? { rua: d.street, bairro: d.neighborhood, cidade: d.city, uf: d.state } : null; },
+    async () => { const d = await comPrazo(`https://opencep.com/v1/${limpo}`); return d && d.localidade ? { rua: d.logradouro, bairro: d.bairro, cidade: d.localidade, uf: d.uf } : null; },
+  ];
+  for (const fonte of fontes) {
+    try { const r = await fonte(); if (r) return r; } catch { /* tenta a próxima */ }
+  }
+  return null;
+}
+
+let ultimoCepBuscado = '';
 async function preencherEndereco(cep) {
   const limpo = limparCep(cep);
-  if (limpo.length !== 8) return;
-  try {
-    const r = await fetch(`https://viacep.com.br/ws/${limpo}/json/`);
-    const d = await r.json();
-    if (d.erro) return;
-    const end = document.getElementById('endereco');
-    if (!end.value) end.value = [d.logradouro, d.bairro].filter(Boolean).join(', ') + ', ';
-    document.getElementById('cidade').value = d.localidade || '';
-    document.getElementById('uf').value = d.uf || '';
-  } catch { /* sem internet ou ViaCEP fora: o cliente digita */ }
+  if (limpo.length !== 8 || limpo === ultimoCepBuscado) return;
+  ultimoCepBuscado = limpo;
+  const msg = document.getElementById('msg-cep');
+  const end = document.getElementById('endereco');
+  const cidade = document.getElementById('cidade');
+  const uf = document.getElementById('uf');
+  if (msg) msg.textContent = 'Buscando endereço…';
+  const d = await buscarCep(limpo);
+  if (limparCep(document.getElementById('cep')?.value || '') !== limpo) return; // o cliente já trocou o CEP
+  if (d) {
+    const rua = [d.rua, d.bairro].filter(Boolean).join(', ');
+    if (rua) { end.value = `${rua}, `; }
+    cidade.value = d.cidade || '';
+    uf.value = d.uf || '';
+    if (msg) msg.textContent = rua ? 'Endereço preenchido. Falta só o número e o complemento.' : 'Cidade preenchida. Digite a rua, o número e o complemento.';
+    if (rua) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else end.focus();
+  } else {
+    uf.value = ufDoCep(limpo) || uf.value;
+    if (msg) msg.textContent = MODO_DEMO
+      ? 'Nesta prévia a busca de endereço fica bloqueada. No site publicado ela preenche rua, bairro e cidade sozinha.'
+      : 'Não achamos esse CEP. Confira os números ou digite o endereço.';
+  }
+  end.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
 async function paginaObrigado() {
@@ -986,6 +1032,7 @@ async function paginaObrigado() {
   }
   estado.carrinho = [];
   salvarCarrinho();
+  try { sessionStorage.removeItem('paranoia-rascunho-checkout'); } catch { /* sem sessionStorage */ }
   $conteudo.innerHTML = `
     <section class="pagina texto-pagina">
       ${demo ? '<span class="selo-demo">Modo demonstração: nada foi cobrado</span>' : ''}
@@ -1089,6 +1136,8 @@ const TROCAS = `
 // ---------- rotas ----------
 
 function rotear() {
+  // Guarda a página aberta: se a página recarregar sem o endereço (#), a pessoa volta para onde estava.
+  try { if (location.hash && location.hash !== '#/') sessionStorage.setItem('paranoia-rota', location.hash); else sessionStorage.removeItem('paranoia-rota'); } catch { /* sem sessionStorage */ }
   const [caminho] = location.hash.replace(/^#/, '').split('?');
   if (caminho === 'colecao') return; // âncora da página inicial
   window.scrollTo({ top: 0, behavior: 'instant' });
@@ -1288,6 +1337,10 @@ const PRIVACIDADE = `
 
 async function iniciar() {
   vigiarAcentos();
+  try {
+    const rota = sessionStorage.getItem('paranoia-rota');
+    if (!location.hash && rota && !rota.startsWith('#/obrigado')) history.replaceState(null, '', rota);
+  } catch { /* sem sessionStorage */ }
   if (/\/eu-collection\/?$/.test(location.pathname) && !location.hash) history.replaceState(null, '', `${location.pathname.replace(/eu-collection\/?$/, '')}#/eu-collection`);
   document.getElementById('ano').textContent = new Date().getFullYear();
   avisoDePrivacidade();
@@ -1310,11 +1363,9 @@ async function iniciar() {
   const marcarRolagem = () => {
     const y = window.scrollY;
     topo.classList.toggle('rolou', y > 40);
-    // Opção vidro: some ao descer, volta ao subir.
-    topo.classList.toggle('escondido', topo.classList.contains('cab-vidro') && y > 300 && y > ultimoY && !document.body.classList.contains('gaveta-aberta'));
     ultimoY = y;
   };
-  const medirTopo = () => document.documentElement.style.setProperty('--altura-topo', `${topo.offsetHeight + (topo.classList.contains('cab-vidro') ? 10 : 0)}px`);
+  const medirTopo = () => document.documentElement.style.setProperty('--altura-topo', `${topo.offsetHeight + 0}px`);
   medirTopo();
   window.addEventListener('resize', medirTopo);
   window.addEventListener('scroll', marcarRolagem, { passive: true });
