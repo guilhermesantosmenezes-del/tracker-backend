@@ -9,6 +9,7 @@ import { textoParaHtml, dataPorExtenso } from './texto.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
+import { vigiarAcentos } from './acentos.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -176,13 +177,20 @@ function itensDoCarrinho() {
 
 // ---------- páginas ----------
 
+// Na primeira abertura, as fotos dos cards esperam a capa terminar de carregar (não disputam a internet com ela).
+let paginaCarregada = document.readyState === 'complete';
+window.addEventListener('load', () => {
+  paginaCarregada = true;
+  document.querySelectorAll('img[data-card-src]').forEach((img) => { img.loading = 'lazy'; img.src = img.dataset.cardSrc; img.removeAttribute('data-card-src'); });
+}, { once: true });
+
 function card(p) {
   const { nome } = partesDoNome(p);
   const variaPreco = p.variantes.some((v) => v.preco !== p.preco);
   return `
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
-      <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
+      <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
@@ -299,28 +307,13 @@ function abasEstilo(atual, link, soRoupas = false) {
 }
 
 function paginaInicial() {
-  // Fotos de campanha (ensaio Bad Vibes) em img/capa/.
-  const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'].map((n) => `img/capa/${n}.webp`);
-  const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
-    <section class="capa">
-      ${colunas.map((lista, c) => `<div class="capa-coluna">${lista.map((src, i) => {
-        const conjunto = `srcset="${src.replace('.webp', '-480.webp')} 480w, ${src} 720w" sizes="(max-width: 860px) 100vw, 33vw"`;
-        // Só a primeira foto aparece de cara; as trocas carregam depois que a página abriu.
-        if (i) return `<img data-src="${src}" data-${conjunto.replace('" sizes', '" data-sizes')} alt="">`;
-        return `<img src="${src}" ${conjunto} alt="" class="ativa" ${c ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
-      }).join('')}</div>`).join('')}
-      <div class="capa-texto">
-        <h1>Bad <span class="contorno">Vibes</span></h1>
-        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
-        <a href="#colecao" class="botao curto">Ver a coleção</a>
-      </div>
-    </section>
+    ${capaDaHome()}
     <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
     <div class="faixa-ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
@@ -376,7 +369,6 @@ function paginaInicial() {
   };
   mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
-  animarCapa();
   carregarInstagram();
 }
 
@@ -413,7 +405,25 @@ function carregarInstagram() {
   obs.observe(secao);
 }
 
-let timerCapa;
+// Capa da home: uma foto só, em preto e branco (já gravada assim no arquivo), em tela cheia (escolha do Guilherme). Sem vídeo e sem troca de fotos,
+// para abrir rápido no 4G: celular baixa a versão em pé (77 a 148 KB), computador a deitada (125 KB).
+function capaDaHome() {
+  return `
+    <section class="capa capa-cor">
+      <picture>
+        <source media="(min-width: 861px)" srcset="img/capa/capa-computador.webp">
+        <img src="img/capa/capa-celular.webp" srcset="img/capa/capa-celular-480.webp 480w, img/capa/capa-celular.webp 720w" sizes="100vw" alt="Camiseta Negative Mental Attitude, estampa do lobo em pele de cordeiro" width="720" height="1000" fetchpriority="high" decoding="async">
+      </picture>
+      <div class="capa-cor-texto">
+        <h1>Bad Vibes</h1>
+        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
+        <nav class="capa-cor-atalhos" aria-label="Atalhos">
+          <a href="#/c/camiseta">Camisetas</a><a href="#/c/moletom">Moletons</a><a href="#/c/acessorio">Acessórios</a>
+        </nav>
+      </div>
+    </section>`;
+}
+
 // Segunda foto do card: só baixa quando o mouse passa por cima (no celular nunca, porque não há hover).
 if (matchMedia('(hover: hover)').matches) {
   document.addEventListener('pointerover', (ev) => {
@@ -422,28 +432,6 @@ if (matchMedia('(hover: hover)').matches) {
   });
 }
 
-function animarCapa() {
-  clearInterval(timerCapa);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let passo = 0;
-  const carregarTrocas = () => document.querySelectorAll('.capa img[data-src]').forEach((img) => {
-    if (!img.offsetParent && !img.closest('.capa-coluna:first-child')) return; // coluna escondida no celular
-    img.sizes = img.dataset.sizes; img.srcset = img.dataset.srcset; img.src = img.dataset.src; img.removeAttribute('data-src');
-  });
-  if (document.readyState === 'complete') setTimeout(carregarTrocas, 600);
-  else window.addEventListener('load', () => setTimeout(carregarTrocas, 600), { once: true });
-  timerCapa = setInterval(() => {
-    const colunas = document.querySelectorAll('.capa-coluna');
-    if (!colunas.length) return clearInterval(timerCapa);
-    const coluna = colunas[passo % colunas.length]; // uma coluna por vez, corte seco
-    const fotos = coluna.querySelectorAll('img');
-    const atual = [...fotos].findIndex((f) => f.classList.contains('ativa'));
-    if (fotos[(atual + 1) % fotos.length].dataset.src || !fotos[(atual + 1) % fotos.length].complete) { passo += 1; return; } // só troca quando a próxima já carregou
-    fotos[atual].classList.remove('ativa');
-    fotos[(atual + 1) % fotos.length].classList.add('ativa');
-    passo += 1;
-  }, 1400);
-}
 
 // A Europe Collection é uma página oculta: não aparece no menu nem na vitrine, só abre pelo link /eu-collection.
 function marcarOculta(oculta) {
@@ -1135,6 +1123,12 @@ function rotear() {
   else paginaNaoEncontrada();
   registrar('pagina', caminho || '/');
   ligarEscolhaRapida($conteudo);
+  // Menu: marca onde a pessoa está.
+  document.querySelectorAll('#gaveta a, .topo-menu a').forEach((l) => {
+    const alvo = l.getAttribute('href') || '';
+    const aqui = alvo === `#${caminho || '/'}` || (alvo === '#/' && !caminho);
+    if (aqui) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
+  });
 }
 
 // Menu sanduíche: abre por cima da página e fecha no X, no fundo escuro, no Esc ou ao escolher um item.
@@ -1153,6 +1147,7 @@ function ligarMenu() {
   document.getElementById('gaveta-fechar').addEventListener('click', () => abrir(false));
   gaveta.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => abrir(false)));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gaveta.hidden) abrir(false); });
+  window.addEventListener('hashchange', () => { if (!gaveta.hidden) abrir(false); }); // ex.: botão voltar do celular
 }
 
 function mascaraCep(input) {
@@ -1292,6 +1287,7 @@ const PRIVACIDADE = `
   <p class="nota">Texto provisório: confira antes de publicar.</p>`;
 
 async function iniciar() {
+  vigiarAcentos();
   if (/\/eu-collection\/?$/.test(location.pathname) && !location.hash) history.replaceState(null, '', `${location.pathname.replace(/eu-collection\/?$/, '')}#/eu-collection`);
   document.getElementById('ano').textContent = new Date().getFullYear();
   avisoDePrivacidade();
@@ -1308,6 +1304,11 @@ async function iniciar() {
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
   ligarMenu();
+  // Cabeçalho encolhe um pouco ao rolar a página.
+  const topo = document.querySelector('.topo');
+  const marcarRolagem = () => topo.classList.toggle('rolou', window.scrollY > 40);
+  window.addEventListener('scroll', marcarRolagem, { passive: true });
+  marcarRolagem();
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
   window.addEventListener('hashchange', rotear);
   rotear();
