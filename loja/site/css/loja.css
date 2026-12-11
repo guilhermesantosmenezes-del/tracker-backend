@@ -586,5 +586,15 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .capa-texto h1, .secao-titulo h2, .secao-titulo h1, .produto-info h1, .pagina > h1, .drop h2, .europa h2, .destaque-texto h1, .capa-cor-texto h1, .pagina-estilo h1 {
   -webkit-mask-image: url('../img/carimbo.png'); mask-image: url('../img/carimbo.png');
   -webkit-mask-size: 300px; mask-size: 300px;
-  word-spacing: -.3em;
+  word-spacing: -.12em;
 }
+
+/* Celular: modelos um embaixo do outro, sem quebrar palavra; cabeçalho com o logo no centro (o "Entrar" fica na gaveta). */
+@media (max-width: 860px) {
+  .modelos-grade { grid-template-columns: minmax(0, 1fr); }
+  .modelos-grade h3 { overflow-wrap: normal; font-size: clamp(30px, 9vw, 40px); }
+  .modelos-grade .qualidade { grid-column: auto; }
+  .topo-conta { display: none; }
+}
+.aviso-flutuante:not(.visivel) { visibility: hidden; }
+.modelos-malha { white-space: nowrap; }

@@ -343,8 +343,8 @@ function paginaInicial() {
     <section class="secao modelos">
       <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
       <div class="modelos-grade">
-        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '')}</p><p>Mais encorpada, corte largo.</p></div>
-        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '')}</p><p>Mais leve, corte tradicional.</p></div>
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', '\u00a0')}</p><p>Mais encorpada, corte largo.</p></div>
+        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', '\u00a0')}</p><p>Mais leve, corte tradicional.</p></div>
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
     </section>
