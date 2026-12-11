@@ -39,7 +39,7 @@ Rode de novo sempre que mudar algo na Nuvemshop, enquanto ela estiver no ar:
 python3 loja/ferramentas/importar_nuvemshop.py
 ```
 
-Ficam de fora: produtos esgotados e os 11 da Europe Collection (vendidos por outro fornecedor).
+Ficam de fora só os produtos esgotados. A Europe Collection entra com preço em euro e só pode ser entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido (o preço em euro usa um câmbio aproximado: confira).
 
 ## O que ainda é suposição (troque antes de publicar)
 
