@@ -1,0 +1,9 @@
+# Cache no navegador (Cloudflare Pages). Quem volta à loja não baixa tudo de novo.
+/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+/img/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+/css/*
+  Cache-Control: public, max-age=0, must-revalidate

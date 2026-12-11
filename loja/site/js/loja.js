@@ -178,13 +178,122 @@ function card(p) {
   const { nome } = partesDoNome(p);
   const variaPreco = p.variantes.some((v) => v.preco !== p.preco);
   return `
+    <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
-      <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img src="${p.imagens[1].replace('.webp', '-p.webp')}" alt="" loading="lazy">` : ''}
+      <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
       ${blocoPreco(p.preco, false, p)}
-    </a>`;
+    </a>
+    ${escolhaRapida(p)}
+    </div>`;
+}
+
+// Adicionar ao carrinho direto da vitrine: no computador aparece ao passar o mouse na foto,
+// no celular pelo botão + no canto da foto.
+function escolhaRapida(p) {
+  if (!p.variantes.some((v) => v.disponivel)) return '';
+  const linhas = p.opcoes.map((o, i) => (o.valores.length < 2 ? '' : `
+      <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="false">${esc(val)}</button>`).join('')}</div>`)).join('');
+  return `
+    <div class="card-rapido">
+      <button type="button" class="rapido-abrir" aria-label="Adicionar ${esc(partesDoNome(p).nome)} ao carrinho" aria-expanded="false">+</button>
+      <div class="rapido-painel">${linhas}
+        <p class="rapido-erro" role="alert" hidden></p>
+        <button type="button" class="rapido-adicionar">Adicionar ao carrinho</button>
+      </div>
+    </div>`;
+}
+
+function ligarEscolhaRapida(raiz) {
+  raiz.querySelectorAll('.card-caixa:not([data-ligado])').forEach((caixa) => {
+    caixa.dataset.ligado = '1';
+    const p = produtoPorId(caixa.dataset.id);
+    const painel = caixa.querySelector('.card-rapido');
+    if (!p || !painel) return;
+    const escolha = p.opcoes.map((o) => (o.valores.length === 1 ? o.valores[0] : ''));
+    const erro = painel.querySelector('.rapido-erro');
+    const atualizar = () => painel.querySelectorAll('[data-op]').forEach((b) => {
+      const i = Number(b.dataset.op);
+      b.setAttribute('aria-pressed', String(escolha[i] === b.dataset.valor));
+      const outra = [...escolha]; outra[i] = b.dataset.valor;
+      b.disabled = !p.variantes.some((v) => v.disponivel && v.valores.every((val, j) => !outra[j] || val === outra[j]));
+    });
+    atualizar();
+    painel.addEventListener('click', (ev) => {
+      const b = ev.target.closest('button');
+      if (!b) return;
+      ev.preventDefault();
+      if (b.classList.contains('rapido-abrir')) {
+        const aberto = painel.classList.toggle('aberto');
+        b.setAttribute('aria-expanded', String(aberto));
+        b.textContent = aberto ? '×' : '+';
+        return;
+      }
+      if (b.dataset.op) { escolha[Number(b.dataset.op)] = escolha[Number(b.dataset.op)] === b.dataset.valor ? '' : b.dataset.valor; erro.hidden = true; return atualizar(); }
+      const falta = p.opcoes.find((o, i) => !escolha[i]);
+      if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return; }
+      const v = p.opcoes.length ? p.variantes.find((x) => x.valores.every((val, i) => val === escolha[i])) : p.variantes[0];
+      if (!v || !v.disponivel) { erro.textContent = 'Essa combinação esgotou.'; erro.hidden = false; return; }
+      adicionarItem(p, v);
+      b.textContent = 'Adicionado';
+      setTimeout(() => { b.textContent = 'Adicionar ao carrinho'; }, 1600);
+    });
+  });
+}
+
+function adicionarItem(p, v) {
+  const existente = estado.carrinho.find((i) => i.id === p.id && i.variante === v.id);
+  if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
+  else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
+  salvarCarrinho();
+  registrar('carrinho', `/p/${p.id}`);
+  avisar(`${partesDoNome(p).nome}${v.valores.length ? ` (${v.valores.join(', ')})` : ''} está no carrinho.`);
+  const contador = document.getElementById('contador');
+  contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
+}
+
+// Vitrine por estilo, com páginas numeradas (sem rolagem infinita).
+const POR_PAGINA = 12;
+const ESTILOS = [['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios']];
+const produtosDoEstilo = (cat) => estado.produtos.filter((p) => !ehEuropa(p) && p.categoria === cat);
+
+function paginacao(total, atual, link) {
+  const paginas = Math.ceil(total / POR_PAGINA);
+  if (paginas < 2) return '';
+  const itens = Array.from({ length: paginas }, (_, i) => i + 1).map((n) => (n === atual
+    ? `<span aria-current="page">${n}</span>`
+    : `<a href="${link(n)}" data-pagina="${n}" aria-label="Página ${n}">${n}</a>`)).join('');
+  return `<nav class="paginacao" aria-label="Páginas">
+    ${atual > 1 ? `<a href="${link(atual - 1)}" data-pagina="${atual - 1}" aria-label="Página anterior">‹</a>` : ''}${itens}${atual < paginas ? `<a href="${link(atual + 1)}" data-pagina="${atual + 1}" aria-label="Próxima página">›</a>` : ''}</nav>`;
+}
+
+function gradeDaPagina(cat, pagina) {
+  const lista = produtosDoEstilo(cat);
+  const total = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
+  const atual = Math.min(Math.max(1, pagina), total);
+  return { lista, atual, itens: lista.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA) };
+}
+
+function paginaEstilo(cat) {
+  const nomeEstilo = ESTILOS.find(([c]) => c === cat)?.[1];
+  if (!nomeEstilo || !produtosDoEstilo(cat).length) return paginaNaoEncontrada();
+  const { lista, atual, itens } = gradeDaPagina(cat, Number(parametrosDaUrl().get('pagina')) || 1);
+  document.title = `${nomeEstilo} | PARANOIA`;
+  $conteudo.innerHTML = `
+    <section class="secao pagina-estilo">
+      <div class="secao-titulo"><h1>${esc(nomeEstilo)}</h1><span>${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div>
+      ${abasEstilo(cat, (c) => `#/c/${c}`)}
+      <div class="grade paginada">${itens.map(card).join('')}</div>
+      ${paginacao(lista.length, atual, (n) => `#/c/${cat}${n > 1 ? `?pagina=${n}` : ''}`)}
+    </section>`;
+  ligarEscolhaRapida($conteudo);
+}
+
+function abasEstilo(atual, link, soRoupas = false) {
+  const abas = ESTILOS.filter(([c]) => (!soRoupas || c !== 'acessorio') && produtosDoEstilo(c).length);
+  return `<nav class="filtros" aria-label="Estilos">${abas.map(([c, n]) => `<a href="${link(c)}" data-estilo="${c}" ${c === atual ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
 }
 
 function paginaInicial() {
@@ -194,13 +303,16 @@ function paginaInicial() {
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
-  const filtros = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa']]
-    .filter(([c]) => c === 'todos' || roupas.some((p) => p.categoria === c));
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
     <section class="capa">
-      ${colunas.map((lista) => `<div class="capa-coluna">${lista.map((src, i) => `<img src="${src}" alt="" class="${i === 0 ? 'ativa' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>`).join('')}
+      ${colunas.map((lista, c) => `<div class="capa-coluna">${lista.map((src, i) => {
+        const conjunto = `srcset="${src.replace('.webp', '-480.webp')} 480w, ${src} 720w" sizes="(max-width: 860px) 100vw, 33vw"`;
+        // Só a primeira foto aparece de cara; as trocas carregam depois que a página abriu.
+        if (i) return `<img data-src="${src}" data-${conjunto.replace('" sizes', '" data-sizes')} alt="">`;
+        return `<img src="${src}" ${conjunto} alt="" class="ativa" ${c ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
+      }).join('')}</div>`).join('')}
       <div class="capa-texto">
         <h1>Bad <span class="contorno">Vibes</span></h1>
         <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
@@ -215,15 +327,13 @@ function paginaInicial() {
     </div>
     <section class="secao" id="colecao">
       <div class="secao-titulo"><h2>Roupas</h2><span>${roupas.length} peças</span></div>
-      <div class="filtros" role="group" aria-label="Filtrar por tipo">
-        ${filtros.map(([c, n], i) => `<button type="button" data-filtro="${c}" aria-pressed="${i === 0}">${n}</button>`).join('')}
-      </div>
-      <div class="grade" id="grade">${roupas.map(card).join('')}</div>
+      <div id="vitrine-roupas"></div>
     </section>
     ${acessorios.length ? `
     <section class="secao acessorios" id="acessorios">
       <div class="secao-titulo"><h2>Acessórios</h2><span>${acessorios.length} peças</span></div>
-      <div class="grade">${acessorios.map(card).join('')}</div>
+      <div class="grade paginada">${acessorios.slice(0, POR_PAGINA).map(card).join('')}</div>
+      ${acessorios.length > POR_PAGINA ? '<a class="nota" href="#/c/acessorio">Ver todos os acessórios</a>' : ''}
     </section>` : ''}
     <section class="secao modelos">
       <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
@@ -240,27 +350,93 @@ function paginaInicial() {
       </div>
       <a class="botao curto" href="${linkZap('Quero entrar na lista do próximo drop da PARANOIA.')}" target="_blank" rel="noopener">Me avise no WhatsApp</a>
     </section>
+    <section class="secao insta" id="insta" aria-labelledby="insta-titulo">
+      <div class="secao-titulo"><h2 id="insta-titulo">No Instagram</h2><a class="nota" href="${INSTAGRAM}" target="_blank" rel="noopener">Seguir @sua.paranoia</a></div>
+      <div class="insta-grade" id="insta-grade"></div>
+    </section>
 `;
 
-  const filtrar = (f) => {
-    $conteudo.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filtro === f)));
-    $conteudo.querySelectorAll('#grade .card').forEach((c) => { c.hidden = f !== 'todos' && c.dataset.categoria !== f; });
+  // Roupas: uma aba por estilo (começa em Camisetas) e páginas numeradas, trocando no lugar.
+  const vitrine = document.getElementById('vitrine-roupas');
+  const mostrar = (cat, pagina, rolar) => {
+    const { lista, atual, itens } = gradeDaPagina(cat, pagina);
+    vitrine.innerHTML = `${abasEstilo(cat, (c) => `#/c/${c}`, true)}
+      <div class="grade paginada">${itens.map(card).join('')}</div>
+      ${paginacao(lista.length, atual, (n) => `#/c/${cat}${n > 1 ? `?pagina=${n}` : ''}`)}`;
+    ligarEscolhaRapida(vitrine);
+    if (rolar) document.getElementById('colecao').scrollIntoView({ behavior: 'smooth' });
+    vitrine.onclick = (ev) => {
+      const aba = ev.target.closest('.filtros [data-estilo]');
+      const pag = ev.target.closest('.paginacao [data-pagina]'); // o body também tem data-pagina
+      if (aba) { ev.preventDefault(); mostrar(aba.dataset.estilo, 1, false); }
+      else if (pag) { ev.preventDefault(); mostrar(cat, Number(pag.dataset.pagina), true); }
+    };
   };
-  $conteudo.querySelectorAll('.filtros button').forEach((b) => b.addEventListener('click', () => filtrar(b.dataset.filtro)));
+  mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
+  ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   animarCapa();
+  carregarInstagram();
+}
+
+// Feed do @sua.paranoia: só busca quando a pessoa chega perto da seção, para não pesar a abertura.
+const INSTAGRAM = 'https://www.instagram.com/sua.paranoia/';
+function carregarInstagram() {
+  const secao = document.getElementById('insta');
+  if (!secao) return;
+  const desenhar = (posts, previa) => {
+    const grade = document.getElementById('insta-grade');
+    if (!grade) return;
+    if (!posts.length) { secao.classList.add('so-link'); return; }
+    grade.innerHTML = posts.map((post) => `
+      <a href="${esc(post.link)}" target="_blank" rel="noopener" class="insta-post${post.video ? ' video' : ''}" aria-label="${esc(post.legenda || 'Post no Instagram')}">
+        <img src="${esc(post.imagem)}" alt="" loading="lazy" decoding="async" width="320" height="320"></a>`).join('')
+      + (previa ? '<p class="nota insta-previa">Prévia: na loja no ar, aqui aparecem os 6 posts mais recentes do @sua.paranoia.</p>' : '');
+  };
+  const buscar = async () => {
+    if (MODO_DEMO) {
+      const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'];
+      return desenhar(fotos.map((n) => ({ imagem: `img/capa/${n}-480.webp`, link: INSTAGRAM, legenda: '' })), true);
+    }
+    try {
+      const r = await fetch(`${API}/api/instagram`);
+      desenhar(r.ok ? (await r.json()).posts || [] : [], false);
+    } catch { desenhar([], false); }
+  };
+  if (!('IntersectionObserver' in window)) return buscar();
+  const obs = new IntersectionObserver((entradas) => {
+    if (!entradas.some((e) => e.isIntersecting)) return;
+    obs.disconnect();
+    buscar();
+  }, { rootMargin: '400px' });
+  obs.observe(secao);
 }
 
 let timerCapa;
+// Segunda foto do card: só baixa quando o mouse passa por cima (no celular nunca, porque não há hover).
+if (matchMedia('(hover: hover)').matches) {
+  document.addEventListener('pointerover', (ev) => {
+    const img = ev.target.closest?.('.card')?.querySelector('img[data-hover]');
+    if (img) { img.src = img.dataset.hover; img.removeAttribute('data-hover'); }
+  });
+}
+
 function animarCapa() {
   clearInterval(timerCapa);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   let passo = 0;
+  const carregarTrocas = () => document.querySelectorAll('.capa img[data-src]').forEach((img) => {
+    if (!img.offsetParent && !img.closest('.capa-coluna:first-child')) return; // coluna escondida no celular
+    img.sizes = img.dataset.sizes; img.srcset = img.dataset.srcset; img.src = img.dataset.src; img.removeAttribute('data-src');
+  });
+  if (document.readyState === 'complete') setTimeout(carregarTrocas, 600);
+  else window.addEventListener('load', () => setTimeout(carregarTrocas, 600), { once: true });
   timerCapa = setInterval(() => {
     const colunas = document.querySelectorAll('.capa-coluna');
     if (!colunas.length) return clearInterval(timerCapa);
     const coluna = colunas[passo % colunas.length]; // uma coluna por vez, corte seco
     const fotos = coluna.querySelectorAll('img');
     const atual = [...fotos].findIndex((f) => f.classList.contains('ativa'));
+    if (fotos[(atual + 1) % fotos.length].dataset.src || !fotos[(atual + 1) % fotos.length].complete) { passo += 1; return; } // só troca quando a próxima já carregou
     fotos[atual].classList.remove('ativa');
     fotos[(atual + 1) % fotos.length].classList.add('ativa');
     passo += 1;
@@ -308,13 +484,14 @@ function paginaProduto(id) {
   $conteudo.innerHTML = `
     <section class="produto">
       <div class="produto-fotos">
-        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
+        ${p.imagens.map((src, i) => `<img src="${src}" srcset="${src.replace('.webp', '-p.webp')} 480w, ${src} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('')}
       </div>
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
         <div id="bloco-preco">${blocoPreco(p.preco, true, p)}</div>
         <div id="opcoes"></div>
+        <div id="aviso-estoque"></div>
         <p class="erro" id="erro-escolha" hidden></p>
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
         ${europa
@@ -346,7 +523,7 @@ function paginaProduto(id) {
       <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !tamanho ? `: <b>${esc(escolha[i])}</b>` : ''}</span>
         ${tamanho ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
-        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : 'disabled title="Esgotado"'}>${esc(val)}</button>`).join('')}
+        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(val)}, esgotado"`}>${esc(val)}</button>`).join('')}
       </div>`;
     }).join('');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
@@ -367,6 +544,7 @@ function paginaProduto(id) {
       $malha.innerHTML = estado.malha[modelo] ? `<strong>Malha ${esc(estado.malha[modelo])}</strong>${modelo === 'Oversized' ? 'encorpada, corte largo' : 'mais leve, corte tradicional'}` : '';
     }
     document.getElementById('pix-barra').textContent = !europa && pctPix() ? `${brl(precoPix(preco))} no Pix` : '';
+    desenharAvisoEstoque(p, p.opcoes.some((o, i) => !escolha[i]) ? null : varianteEscolhida());
   };
   desenharOpcoes();
 
@@ -377,14 +555,7 @@ function paginaProduto(id) {
     if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return false; }
     const v = varianteEscolhida();
     if (!v || !v.disponivel) { erro.textContent = 'Essa combinação esgotou. Escolha outra.'; erro.hidden = false; return false; }
-    const existente = estado.carrinho.find((i) => i.id === p.id && i.variante === v.id);
-    if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
-    else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
-    salvarCarrinho();
-    registrar('carrinho', `/p/${p.id}`);
-    avisar(`${nome}${v.valores.length ? ` (${v.valores.join(', ')})` : ''} está no carrinho.`);
-    const contador = document.getElementById('contador');
-    contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
+    adicionarItem(p, v);
     return true;
   };
   document.getElementById('comprar').addEventListener('click', adicionar);
@@ -681,6 +852,44 @@ function paginaCheckout() {
   if ($cupom.value) aplicarCupom();
 }
 
+// "Avise quando voltar": aparece quando a combinação escolhida está esgotada.
+const CONSENTIMENTO_ESTOQUE = 'Aceito receber um e-mail da PARANOIA quando esta peça voltar ao estoque.';
+function desenharAvisoEstoque(p, v) {
+  const alvo = document.getElementById('aviso-estoque');
+  if (!alvo) return;
+  const esgotado = v && !v.disponivel;
+  document.getElementById('comprar').disabled = !!esgotado;
+  document.getElementById('comprar').textContent = esgotado ? 'Esgotado' : 'Adicionar ao carrinho';
+  if (!esgotado) { alvo.innerHTML = ''; return; }
+  if (alvo.dataset.variante === v.id && alvo.innerHTML) return;
+  alvo.dataset.variante = v.id;
+  alvo.innerHTML = `
+    <form class="aviso-estoque" novalidate>
+      <p><strong>${esc(v.valores.join(', '))} esgotou.</strong> Deixe seu e-mail e avisamos quando voltar.</p>
+      <label><span class="sr">E-mail</span><input class="campo" type="email" name="email" placeholder="seu@email.com" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
+      <label class="aceite"><input type="checkbox" name="aceite"> <span>${CONSENTIMENTO_ESTOQUE}</span></label>
+      <p class="erro" hidden></p>
+      <button class="botao">Me avise</button>
+    </form>`;
+  const form = alvo.querySelector('form');
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const erro = form.querySelector('.erro');
+    erro.hidden = true;
+    const email = form.email.value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { erro.textContent = 'Digite um e-mail válido.'; erro.hidden = false; return; }
+    if (!form.aceite.checked) { erro.textContent = 'Marque a caixa para receber o aviso.'; erro.hidden = false; return; }
+    const botao = form.querySelector('button');
+    botao.disabled = true;
+    try {
+      if (!MODO_DEMO) await chamarApi('/api/aviso-estoque', { email, produto: p.id, variante: v.id, consentimento: true });
+      alvo.innerHTML = `<p class="aviso-estoque ok">Pronto. Quando ${esc(v.valores.join(', '))} voltar, mandamos um e-mail para ${esc(email)}.</p>`;
+    } catch (e) {
+      erro.textContent = e.message; erro.hidden = false; botao.disabled = false;
+    }
+  });
+}
+
 function validarFormulario(d) {
   if (!d.nome || d.nome.trim().length < 3) return 'Informe seu nome completo.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return 'Confira seu e-mail.';
@@ -874,13 +1083,8 @@ function rotear() {
   document.title = 'PARANOIA: bad days, todos os dias';
   marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
-  if (caminho.startsWith('/c/')) {
-    // Atalho do menu: abre a página inicial já na categoria.
-    paginaInicial();
-    const cat = caminho.slice(3);
-    if (cat === 'acessorio') document.getElementById('acessorios')?.scrollIntoView();
-    else { $conteudo.querySelector(`.filtros [data-filtro="${CSS.escape(cat)}"]`)?.click(); document.getElementById('colecao')?.scrollIntoView(); }
-  } else if (!caminho || caminho === '/') paginaInicial();
+  if (caminho.startsWith('/c/')) paginaEstilo(caminho.slice(3));
+  else if (!caminho || caminho === '/') paginaInicial();
   else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
   else if (caminho === '/eu-collection') paginaEuropa();
   else if (caminho === '/carrinho') paginaCarrinho();
@@ -905,6 +1109,7 @@ function rotear() {
   else if (caminho.startsWith('/materias/')) paginaMateria(decodeURIComponent(caminho.slice(10)));
   else paginaNaoEncontrada();
   registrar('pagina', caminho || '/');
+  ligarEscolhaRapida($conteudo);
 }
 
 // Menu sanduíche: abre por cima da página e fecha no X, no fundo escuro, no Esc ou ao escolher um item.

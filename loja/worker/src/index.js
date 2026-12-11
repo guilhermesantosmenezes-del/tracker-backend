@@ -25,6 +25,7 @@ import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 import { rotaAvisoEstoque } from './estoque.js';
+import { rotaInstagram } from './instagram.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -53,6 +54,7 @@ export default {
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else if (rota === 'GET /api/instagram') resposta = await rotaInstagram(env);
       else return json({ erro: 'Rota não encontrada.' }, 404, cors);
       return json(resposta, 200, cors);
     } catch (erro) {
