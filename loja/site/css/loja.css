@@ -103,7 +103,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .descricao { color: #cfccc4; margin-top: 24px; }
 
 .botao { display: inline-flex; justify-content: center; align-items: center; gap: 8px; width: 100%; min-height: 54px; padding: 0 22px; border: 0; background: var(--branco); color: var(--preto); font: 900 15px var(--titulo); font-stretch: 125%; text-transform: uppercase; letter-spacing: .02em; text-decoration: none; cursor: pointer; transition: background .15s, transform .1s; }
-.botao:hover { background: var(--destaque); }
+.botao:not(:disabled):hover { background: var(--destaque); }
 .botao:active { transform: translateY(1px); }
 .botao:disabled { opacity: .5; cursor: wait; }
 .botao.vazado { background: transparent; color: var(--branco); border: 1px solid var(--branco); }
@@ -484,3 +484,11 @@ body.com-barra .zap { bottom: 62px; }
 .pagina-estilo h1 { font-family: var(--marca); font-weight: 400; font-stretch: normal; letter-spacing: 0; }
 .pagina-estilo .secao-titulo { align-items: flex-end; gap: 12px; }
 .pagina-estilo .secao-titulo span { flex: none; white-space: nowrap; }
+
+/* Botões: branco parado, amarelo no hover (computador). No celular o hover "gruda" depois do toque,
+   então lá o amarelo aparece só enquanto o dedo está no botão. */
+.botao, .rapido-adicionar, .capa-cor-atalhos a { transition: background-color .18s ease, color .18s ease, transform .08s ease; }
+@media (hover: none) {
+  .botao:hover, .botao:not(:disabled):hover, .rapido-adicionar:hover, .capa-cor-atalhos a:hover { background: var(--branco); }
+  .botao:not(:disabled):active, .rapido-adicionar:active, .capa-cor-atalhos a:active { background: var(--destaque); transform: scale(.98); }
+}
