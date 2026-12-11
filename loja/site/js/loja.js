@@ -1005,6 +1005,11 @@ async function iniciar() {
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
   ligarMenu();
+  // Cabeçalho encolhe um pouco ao rolar a página.
+  const topo = document.querySelector('.topo');
+  const marcarRolagem = () => topo.classList.toggle('rolou', window.scrollY > 40);
+  window.addEventListener('scroll', marcarRolagem, { passive: true });
+  marcarRolagem();
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
   window.addEventListener('hashchange', rotear);
   rotear();

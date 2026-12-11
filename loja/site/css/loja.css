@@ -495,3 +495,29 @@ body.com-barra .zap { bottom: 62px; }
 
 /* hover das abas e opções: linha amarela, não branca */
 .filtros a:not([aria-current]):hover, .filtros button:hover { color: var(--destaque); }
+
+/* Cabeçalho novo: mesmo #222222 da página (sem bloco destoante), logo grande, encolhe ao rolar.
+   Opção 1 .topo-centro: logo no centro. Opção 2 .topo-esquerda: logo à esquerda com os links ao lado. */
+.topo.topo-centro, .topo.topo-esquerda { background: var(--preto); backdrop-filter: none; border-bottom: 0; padding: 14px 32px; transition: padding .2s, box-shadow .2s; }
+.topo.rolou { padding-top: 8px; padding-bottom: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.topo-centro .topo-logo img, .topo-esquerda .topo-logo img { height: 76px; width: auto; transition: height .2s; }
+.topo.rolou .topo-logo img { height: 48px; }
+.topo-centro .topo-menu a, .topo-esquerda .topo-menu a, .topo-centro .topo-carrinho, .topo-esquerda .topo-carrinho { font-size: 14px; }
+
+.topo.topo-esquerda { grid-template-columns: auto auto 1fr auto; gap: 28px; }
+.topo-esquerda .menu-botao { grid-column: 1; }
+.topo-esquerda .topo-logo { grid-column: 2; }
+.topo-esquerda .topo-menu { grid-column: 3; grid-row: 1; padding-left: 8px; }
+.topo-esquerda .topo-carrinho { grid-column: 4; }
+
+@media (max-width: 860px) {
+  .topo.topo-centro, .topo.topo-esquerda { padding: 10px 14px; gap: 8px; }
+  .topo.topo-centro { grid-template-columns: 1fr auto 1fr; }
+  .topo-centro .topo-logo { grid-column: 2; justify-self: center; }
+  .topo-centro .topo-logo img, .topo-esquerda .topo-logo img { height: 54px; }
+  .topo.rolou .topo-logo img { height: 40px; }
+  .topo.topo-esquerda { grid-template-columns: auto 1fr auto; }
+  .topo-esquerda .topo-logo { grid-column: 1; justify-self: start; }
+  .topo-esquerda .menu-botao { grid-column: 3; grid-row: 1; justify-self: end; }
+  .topo-esquerda .topo-carrinho { grid-column: 2; grid-row: 1; justify-self: end; }
+}
