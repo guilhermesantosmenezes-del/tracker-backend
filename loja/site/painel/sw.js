@@ -1,6 +1,6 @@
 // Deixa o app abrir rápido e funcionar com internet ruim.
 // Telas do app: guarda uma cópia. Dados da loja (/api): sempre busca na hora.
-const VERSAO = 'painel-v1-2';
+const VERSAO = 'painel-v1-3';
 const ARQUIVOS = ['./', 'index.html', 'painel.css', 'painel.js', 'api.js', 'manifest.webmanifest', 'icones/icone-192.png', '../fonts/archivo-variable-latin.woff2', '../fonts/courier-prime-latin-700-normal.woff2'];
 
 self.addEventListener('install', (e) => {

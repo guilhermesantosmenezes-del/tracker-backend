@@ -598,10 +598,31 @@ function aplicarPrecos(p, tabela) {
   }
 }
 
+// Ao adicionar, primeiro escolhe o tipo: cada um abre o formulário com as opções certas.
+function telaEscolherTipo() {
+  const icone = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  $app.innerHTML = `${cabecalho('Novo produto', { voltar: '#/produtos' })}
+  <div class="tela">
+    <p class="nota" style="margin:0 2px 14px">O que você vai adicionar?</p>
+    <div class="tipos">
+      <a class="tipo" href="#/produtos/novo?categoria=camiseta">
+        ${icone('M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z')}
+        <span><b>Camisa</b><small>Camiseta, manga longa ou moletom. Já vem com tamanhos P a GG e os modelos Básica e Oversized.</small></span>
+      </a>
+      <a class="tipo" href="#/produtos/novo?categoria=acessorio">
+        ${icone('M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2')}
+        <span><b>Acessório</b><small>Boné, bolsa, chaveiro e outros. Vem com um preço só e sem tamanhos. Dá para adicionar opções depois.</small></span>
+      </a>
+    </div>
+  </div>`;
+}
+
 async function telaProduto(id, parametros = new URLSearchParams()) {
+  if (id === 'novo' && !parametros.get('categoria')) return telaEscolherTipo();
   const viva = presa();
   const ehNovo = id === 'novo';
-  $app.innerHTML = cabecalho(ehNovo ? 'Novo produto' : 'Produto', { voltar: '#/produtos' }) + carregando(4);
+  const voltarPara = ehNovo ? '#/produtos/novo' : '#/produtos';
+  $app.innerHTML = cabecalho(ehNovo ? 'Novo produto' : 'Produto', { voltar: voltarPara }) + carregando(4);
   const [catalogo, esperas] = await Promise.all([tentar(() => garantirCatalogo()), api.esperas().catch(() => ({}))]);
   estado.esperas = esperas;
   if (!catalogo) return;
@@ -619,7 +640,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   const desenhar = () => {
     if (!viva()) return;
     const rolagem = window.scrollY;
-    $app.innerHTML = `${cabecalho(ehNovo ? 'Novo produto' : esc(p.nome), { voltar: '#/produtos', direita: ehNovo ? '' : `<a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a>` })}
+    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a>` })}
     <form id="form-produto" class="tela" novalidate>
       <div class="fotos" id="fotos">
         ${p.imagens.map((src, i) => `<div class="foto ${src.startsWith('enviando:') ? 'enviando' : ''}">
