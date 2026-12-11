@@ -958,6 +958,12 @@ function rotear() {
   else if (caminho === '/admin') paginaAdmin();
   else paginaNaoEncontrada();
   ligarEscolhaRapida($conteudo);
+  // Menu: marca onde a pessoa está.
+  document.querySelectorAll('#gaveta a, .topo-menu a').forEach((l) => {
+    const alvo = l.getAttribute('href') || '';
+    const aqui = alvo === `#${caminho || '/'}` || (alvo === '#/' && !caminho);
+    if (aqui) l.setAttribute('aria-current', 'page'); else l.removeAttribute('aria-current');
+  });
 }
 
 // Menu sanduíche: abre por cima da página e fecha no X, no fundo escuro, no Esc ou ao escolher um item.
@@ -976,6 +982,7 @@ function ligarMenu() {
   document.getElementById('gaveta-fechar').addEventListener('click', () => abrir(false));
   gaveta.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => abrir(false)));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gaveta.hidden) abrir(false); });
+  window.addEventListener('hashchange', () => { if (!gaveta.hidden) abrir(false); }); // ex.: botão voltar do celular
 }
 
 function mascaraCep(input) {

@@ -475,3 +475,12 @@ body.com-barra .zap { bottom: 62px; }
 .capa-cor-atalhos a:hover { background: var(--destaque); }
 @media (max-width: 860px) { .capa-cor-atalhos a { flex: 1; text-align: center; padding: 12px 8px; font-size: 11px; } }
 .capa-cor-texto h1 { color: var(--destaque); }
+
+/* item ativo em amarelo: abas de estilo, páginas, escolhas e menu */
+.filtros a[aria-current="page"], .filtros button[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--preto); }
+.paginacao span[aria-current] { background: var(--destaque); color: var(--preto); }
+.tamanhos button[aria-pressed="true"], .rapido-linha button[aria-pressed="true"] { background: var(--destaque); border-color: var(--destaque); color: var(--preto); }
+#gaveta a[aria-current="page"], .topo-menu a[aria-current="page"] { color: var(--destaque); }
+.pagina-estilo h1 { font-family: var(--marca); font-weight: 400; font-stretch: normal; letter-spacing: 0; }
+.pagina-estilo .secao-titulo { align-items: flex-end; gap: 12px; }
+.pagina-estilo .secao-titulo span { flex: none; white-space: nowrap; }
