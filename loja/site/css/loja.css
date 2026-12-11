@@ -526,3 +526,32 @@ body.com-barra .zap { bottom: 62px; }
 x-ac.ac { position: relative; display: inline-block; }
 x-ac.ac::after { content: attr(data-ac); position: absolute; left: 50%; top: -.06em; transform: translate(-50%, -50%) scale(1.5, 1.2); font: 900 .7em/1 'Archivo', sans-serif; font-stretch: 125%; color: currentColor; pointer-events: none; }
 x-ac.ac.ac-baixo::after { top: auto; bottom: .3em; transform: translate(-50%, 0) scale(1.4); }
+
+/* Cabeçalho v3: sem tarja. A classe no <header> escolhe a opção (cab-transparente, cab-emblema, cab-vidro). */
+.topo.cab-transparente, .topo.cab-emblema, .topo.cab-vidro { transition: background .25s, padding .2s, box-shadow .25s, transform .3s; }
+/* 1. Transparente sobre a foto da capa; ganha fundo só ao rolar */
+body[data-pagina="inicio"] .topo.cab-transparente:not(.rolou) { background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.25) 70%, transparent); box-shadow: none; }
+body[data-pagina="inicio"]:has(.topo.cab-transparente) #conteudo > :first-child,
+body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margin-top: calc(-1 * var(--altura-topo, 104px)); }
+.topo.cab-transparente.rolou { background: rgba(34,34,34,.96); }
+/* 2. Barra fina com o logo em emblema, saindo da barra */
+.topo.cab-emblema { padding-top: 0; padding-bottom: 0; height: 56px; overflow: visible; }
+.topo.cab-emblema .topo-logo { align-self: start; padding-top: 6px; }
+.topo.cab-emblema .topo-logo img { height: 84px; filter: drop-shadow(0 6px 14px rgba(0,0,0,.6)); }
+.topo.cab-emblema.rolou .topo-logo { padding-top: 8px; }
+.topo.cab-emblema.rolou .topo-logo img { height: 40px; filter: none; }
+.topo.cab-emblema.rolou { padding-top: 0; padding-bottom: 0; }
+/* 3. Vidro: barra solta da borda, translúcida, some ao descer e volta ao subir */
+.topo.cab-vidro { margin: 10px 12px 0; padding: 10px 22px; background: rgba(34,34,34,.55); backdrop-filter: blur(14px) saturate(1.2); -webkit-backdrop-filter: blur(14px) saturate(1.2); box-shadow: none; top: 10px; }
+.topo.cab-vidro .topo-logo img { height: 64px; }
+.topo.cab-vidro.rolou { padding-top: 6px; padding-bottom: 6px; background: rgba(34,34,34,.8); }
+.topo.cab-vidro.rolou .topo-logo img { height: 42px; }
+.topo.cab-vidro.escondido { transform: translateY(calc(-100% - 20px)); }
+@media (max-width: 860px) {
+  .topo.cab-emblema { height: 50px; }
+  .topo.cab-emblema .topo-logo img { height: 62px; }
+  .topo.cab-emblema.rolou .topo-logo img { height: 34px; }
+  .topo.cab-vidro { margin: 8px 8px 0; padding: 8px 12px; top: 8px; }
+  .topo.cab-vidro .topo-logo img { height: 46px; }
+  .topo.cab-vidro.rolou .topo-logo img { height: 36px; }
+}
