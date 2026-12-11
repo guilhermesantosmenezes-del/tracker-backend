@@ -88,24 +88,62 @@ async function tentar(acao, botao) {
 }
 
 // Reduz a foto no próprio celular antes de enviar (mais rápido e não gasta espaço).
-async function reduzirFoto(arquivo, maior = 1600) {
-  const imagem = await createImageBitmap(arquivo, { imageOrientation: 'from-image' }).catch(() => null);
-  if (!imagem) throw new Error('Não consegui abrir essa foto. Tente outra.');
-  const escala = Math.min(1, maior / Math.max(imagem.width, imagem.height));
-  const tela = document.createElement('canvas');
-  tela.width = Math.round(imagem.width * escala);
-  tela.height = Math.round(imagem.height * escala);
-  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
-  return new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.84));
+// No iPhone, createImageBitmap com opções falha em versões antigas do Safari, e a foto da câmera
+// pode vir grande demais para o canvas: por isso há um segundo caminho com <img>.
+async function abrirImagem(arquivo) {
+  try { return await createImageBitmap(arquivo, { imageOrientation: 'from-image' }); } catch { /* tenta do outro jeito */ }
+  try { return await createImageBitmap(arquivo); } catch { /* tenta do outro jeito */ }
+  const endereco = URL.createObjectURL(arquivo);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = endereco;
+    await (img.decode ? img.decode() : new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; }));
+    return img;
+  } catch { return null; } finally { setTimeout(() => URL.revokeObjectURL(endereco), 5000); }
 }
 
+async function reduzirFoto(arquivo, maior = 1600) {
+  const imagem = await abrirImagem(arquivo);
+  const largura = imagem?.naturalWidth || imagem?.width;
+  const altura = imagem?.naturalHeight || imagem?.height;
+  if (!imagem || !largura) {
+    // Não deu para abrir aqui (ex.: HEIC em navegador sem suporte). Se for JPG/PNG/WebP pequeno, manda como está.
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type) && arquivo.size <= 5 * 1024 * 1024) return arquivo;
+    throw new Error('Não consegui abrir essa foto. No iPhone, vá em Ajustes > Câmera > Formatos e escolha "Mais compatível", ou tente outra foto.');
+  }
+  const escala = Math.min(1, maior / Math.max(largura, altura));
+  const tela = document.createElement('canvas');
+  tela.width = Math.max(1, Math.round(largura * escala));
+  tela.height = Math.max(1, Math.round(altura * escala));
+  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  imagem.close?.();
+  const blob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.84));
+  if (blob) return blob;
+  const dados = tela.toDataURL('image/jpeg', 0.84);
+  return (await fetch(dados)).blob();
+}
+
+// O campo de arquivo precisa estar na página: no iPhone, se não estiver, a foto tirada pela câmera
+// volta e o aviso de "foto escolhida" nunca chega (o Safari descarta o campo enquanto a câmera está aberta).
 function escolherFotos(multiplas = true) {
   return new Promise((ok) => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
     input.multiple = multiplas;
-    input.onchange = () => ok([...input.files]);
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.append(input);
+    let entregue = false;
+    const entregar = () => {
+      if (entregue) return;
+      entregue = true;
+      ok([...(input.files || [])]);
+      setTimeout(() => input.remove(), 1000);
+    };
+    input.addEventListener('change', entregar);
+    input.addEventListener('input', () => { if (input.files?.length) entregar(); });
+    input.addEventListener('cancel', entregar);
     input.click();
   });
 }
