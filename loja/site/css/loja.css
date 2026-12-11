@@ -98,7 +98,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .rotulo { display: block; font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; margin: 20px 0 8px; color: var(--cinza); }
 .tamanhos { display: flex; flex-wrap: wrap; gap: 8px; }
 .tamanhos button { min-width: 52px; height: 46px; background: transparent; border: 1px solid var(--linha); cursor: pointer; font: 700 14px var(--mono); }
-.tamanhos button:hover { border-color: var(--branco); }
+.tamanhos button:hover { border-color: var(--destaque); }
 .tamanhos button[aria-pressed="true"] { background: var(--branco); color: var(--preto); border-color: var(--branco); }
 .descricao { color: #cfccc4; margin-top: 24px; }
 
@@ -147,7 +147,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .checkout label:not(.escolha) > span { display: block; font: 700 12px var(--mono); color: var(--cinza); text-transform: uppercase; margin-bottom: 6px; }
 .escolhas { display: grid; gap: 8px; }
 .checkout .escolha, .escolha { display: flex; align-items: center; gap: 12px; padding: 14px; border: 1px solid var(--linha); cursor: pointer; font: 700 14px var(--mono); }
-.escolha:has(input:checked) { border-color: var(--branco); background: var(--preto-2); }
+.escolha:has(input:checked) { border-color: var(--destaque); background: var(--preto-2); }
 .escolha input { accent-color: var(--destaque); }
 .escolha .valor { margin-left: auto; }
 .escolha small { display: block; color: var(--cinza); }
@@ -288,7 +288,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 /* menu sanduíche */
 .menu-botao { grid-column: 1; grid-row: 1; justify-self: start; z-index: 1; display: grid; gap: 5px; place-content: center; width: 44px; height: 44px; padding: 0; background: none; border: 1px solid var(--linha); cursor: pointer; }
 .menu-botao span { display: block; width: 20px; height: 2px; background: var(--branco); }
-.menu-botao:hover { border-color: var(--branco); }
+.menu-botao:hover { border-color: var(--destaque); }
 .gaveta-fundo { position: fixed; inset: 0; z-index: 80; background: rgba(0,0,0,.6); }
 .gaveta { position: fixed; top: 0; bottom: 0; left: 0; z-index: 81; width: min(360px, 86vw); display: flex; flex-direction: column; padding: 64px 24px 24px; background: var(--preto); border-right: 1px solid var(--linha); overflow-y: auto; animation: gaveta-entra .22s cubic-bezier(.2,.8,.2,1); }
 .gaveta[hidden], .gaveta-fundo[hidden] { display: none; }
@@ -356,7 +356,7 @@ body.com-barra .zap { bottom: 62px; }
 .cupom-linha label { flex: 1; margin: 0; }
 .cupom-linha .campo { text-transform: uppercase; }
 .cupom-linha button { flex: none; padding: 0 18px; border: 1px solid var(--cinza); background: none; color: var(--branco); font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
-.cupom-linha button:hover { border-color: var(--branco); }
+.cupom-linha button:hover { border-color: var(--destaque); }
 #msg-cupom:empty { display: none; }
 
 /* tamanho esgotado: dá para tocar e pedir aviso quando voltar */
@@ -381,7 +381,7 @@ body.com-barra .zap { bottom: 62px; }
 
 /* vitrine por estilo: abas e páginas numeradas */
 .filtros a { display: inline-flex; align-items: center; height: 40px; padding: 0 16px; border: 1px solid var(--linha); text-decoration: none; font: 700 13px var(--mono); text-transform: uppercase; }
-.filtros a:hover { border-color: var(--branco); }
+.filtros a:hover { border-color: var(--destaque); }
 .filtros a[aria-current="page"] { background: var(--branco); color: var(--preto); border-color: var(--branco); }
 .pagina-estilo h1 { font-size: clamp(40px, 7vw, 88px); }
 .grade.paginada { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -399,7 +399,7 @@ body.com-barra .zap { bottom: 62px; }
 .card-caixa:hover .rapido-painel, .card-caixa:focus-within .rapido-painel, .card-rapido.aberto .rapido-painel { opacity: 1; transform: none; visibility: visible; }
 .rapido-linha { display: flex; flex-wrap: wrap; gap: 4px; }
 .rapido-linha button { min-width: 34px; height: 30px; padding: 0 8px; border: 1px solid var(--linha); background: none; color: var(--branco); font: 700 11px var(--mono); text-transform: uppercase; cursor: pointer; }
-.rapido-linha button:hover { border-color: var(--branco); }
+.rapido-linha button:hover { border-color: var(--destaque); }
 .rapido-linha button[aria-pressed="true"] { background: var(--branco); color: var(--preto); border-color: var(--branco); }
 .rapido-linha button:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
 .rapido-erro { margin: 0; font-size: 12px; color: var(--erro); }
@@ -417,7 +417,7 @@ body.com-barra .zap { bottom: 62px; }
 
 /* pagamento dentro da página */
 .botao-sec { display: inline-flex; justify-content: center; align-items: center; width: 100%; min-height: 48px; margin-top: 10px; padding: 0 18px; border: 1px solid var(--cinza); background: none; color: var(--branco); font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .04em; text-decoration: none; cursor: pointer; }
-.botao-sec:hover { border-color: var(--branco); }
+.botao-sec:hover { border-color: var(--destaque); }
 .checkout fieldset:disabled { opacity: .55; }
 .area-pagamento { margin-top: 8px; padding: 22px 20px; background: var(--preto-2); scroll-margin-top: 90px; }
 .area-pagamento h3 { font-size: 22px; font-stretch: 110%; }
@@ -492,3 +492,6 @@ body.com-barra .zap { bottom: 62px; }
   .botao:hover, .botao:not(:disabled):hover, .rapido-adicionar:hover, .capa-cor-atalhos a:hover { background: var(--branco); }
   .botao:not(:disabled):active, .rapido-adicionar:active, .capa-cor-atalhos a:active { background: var(--destaque); transform: scale(.98); }
 }
+
+/* hover das abas e opções: linha amarela, não branca */
+.filtros a:not([aria-current]):hover, .filtros button:hover { color: var(--destaque); }
