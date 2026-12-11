@@ -44,9 +44,6 @@ const real = {
   apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
-  materias: async () => (await chamar('/api/painel/materias')).materias,
-  salvarMateria: async (slugAntigo, materia) => (await chamar(`/api/painel/materias/${encodeURIComponent(slugAntigo)}`, { metodo: 'PUT', corpo: materia })).materia,
-  apagarMateria: (slug) => chamar(`/api/painel/materias/${encodeURIComponent(slug)}`, { metodo: 'DELETE' }),
   acessos: (dias) => chamar(`/api/painel/acessos?dias=${dias}`),
   caminhos: (horas = 24) => chamar(`/api/painel/caminhos?horas=${horas}`),
   visitante: (numero) => chamar(`/api/painel/visitante/${numero}`),
@@ -68,7 +65,7 @@ async function estadoDemo() {
   try { demo = JSON.parse(localStorage.getItem(CHAVE_DEMO)); } catch { demo = null; }
   if (demo) return demo;
   const catalogo = await fetch('../produtos.json').then((r) => r.json());
-  demo = { catalogo, pedidos: pedidosDeExemplo(catalogo), materias: materiasDeExemplo(catalogo) };
+  demo = { catalogo, pedidos: pedidosDeExemplo(catalogo) };
   guardarDemo();
   return demo;
 }
@@ -110,19 +107,6 @@ function pedidosDeExemplo(catalogo) {
       demonstracao: true,
     };
   });
-}
-
-function materiasDeExemplo(catalogo) {
-  const foto = catalogo.produtos[0]?.imagens?.[0] || '';
-  return [{
-    slug: 'como-nasce-uma-estampa',
-    titulo: 'Como nasce uma estampa',
-    resumo: 'Do rascunho no caderno até a camiseta pronta: o processo por trás de cada peça.',
-    capa: foto,
-    texto: 'Toda estampa começa num caderno.\n\n## Do papel para a tela\n\nDepois do rascunho, o desenho é refeito no computador e testado em tamanho real.\n\n- Rascunho\n- Arte final\n- Prova de cor\n\n**Exemplo de matéria.** Apague ou edite à vontade.',
-    publicada: true,
-    data: hojeBr(Date.now() - 3 * DIA_MS),
-  }];
 }
 
 function visitasDeExemplo(dias) {
@@ -189,7 +173,7 @@ function caminhosDeExemplo(catalogo) {
     ['instagram', 'BR', 'celular', ['/', p(0), p(3), 'carrinho:' + p(3), '/carrinho', 'checkout:/checkout', 'compra:/obrigado'], 1, 'Marina Lopes', 4],
     ['instagram', 'BR', 'celular', [p(5), '/', p(1)], 7, null, 2],
     ['google', 'BR', 'computador', ['/', p(2), p(7), p(2), 'carrinho:' + p(2), '/carrinho'], 3, 'Rafael Dias', 3],
-    ['direto', 'PT', 'celular', ['/eu-collection', '/', '/materias', '/materias/como-nasce-uma-estampa'], 12, null, 1],
+    ['direto', 'PT', 'celular', ['/eu-collection', '/', '/sobre', '/trocas'], 12, null, 1],
     ['whatsapp', 'BR', 'celular', [p(4), 'carrinho:' + p(4), '/carrinho', 'checkout:/checkout'], 9, null, 1],
     ['tiktok', 'BR', 'celular', ['/', p(6)], null, null, null],
     ['instagram', 'US', 'celular', ['/', p(8), p(9), '/trocas'], 15, null, 1],
@@ -268,19 +252,6 @@ const demonstracao = {
     await espera(400);
     return url;
   },
-  async materias() { const d = await estadoDemo(); await espera(); return structuredClone(d.materias).sort((a, b) => b.data.localeCompare(a.data)); },
-  async salvarMateria(slugAntigo, m) {
-    const d = await estadoDemo();
-    if (!m.titulo || m.titulo.trim().length < 3) throw new Error('Dê um título à matéria.');
-    const novoSlug = slug(m.titulo);
-    if (novoSlug !== slugAntigo && d.materias.some((x) => x.slug === novoSlug)) throw new Error('Já existe uma matéria com esse título.');
-    const antiga = d.materias.find((x) => x.slug === slugAntigo);
-    const materia = { ...m, slug: novoSlug, data: m.data || antiga?.data || hojeBr() };
-    d.materias = [materia, ...d.materias.filter((x) => x.slug !== slugAntigo)];
-    guardarDemo(); await espera(300);
-    return materia;
-  },
-  async apagarMateria(s) { const d = await estadoDemo(); d.materias = d.materias.filter((x) => x.slug !== s); guardarDemo(); await espera(); },
   async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
   async inscritos() {
     await espera();
@@ -320,7 +291,7 @@ const demonstracao = {
     const prods = d.catalogo.produtos.filter((p) => !p.colecao);
     const antigas = Array.from({ length: Math.max(0, quem.visitas - (atual ? 1 : 0)) }, (_, k) => visitaDeExemplo({
       id: `a${numero}${k}`, fim: (atual?.inicio || quem.ultima) - (k + 1) * 2.3 * 86400000, origem: ['instagram', 'direto', 'google'][k % 3], pais: 'BR', aparelho: 'celular',
-      passos: ['/', `/p/${prods[(numero + k) % prods.length].id}`, `/p/${prods[(numero + k + 4) % prods.length].id}`, ...(k === 0 ? ['/materias'] : [])], numero, nome: quem.nome, voltas: quem.visitas, agora,
+      passos: ['/', `/p/${prods[(numero + k) % prods.length].id}`, `/p/${prods[(numero + k + 4) % prods.length].id}`, ...(k === 0 ? ['/sobre'] : [])], numero, nome: quem.nome, voltas: quem.visitas, agora,
     }));
     const visitas = [...(atual ? [atual] : []), ...antigas];
     return {
