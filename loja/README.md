@@ -50,6 +50,12 @@ Ficam de fora só os produtos esgotados. A Europe Collection entra com preço em
 - Estoque: a Nuvemshop não mostra a quantidade, só se está disponível. A loja nova não controla estoque ainda.
 - Tabela de medidas: falta receber as medidas reais.
 
+## Fonte da marca (CS Modula Stamp): precisa de licença antes de publicar
+
+Os títulos usam a CS Modula Stamp, a fonte que o Guilherme escolheu. O arquivo em `site/fonts/cs-modula-stamp-demo.woff2` é a **versão demo**: só tem letras A–Z sem acento e a licença é para uso pessoal. Números, acentos e pontuação aparecem na Archivo.
+
+Antes de colocar a loja no ar: compre a licença comercial (com uso em site/webfont) com o autor da fonte, gere o `.woff2` da versão completa e troque o arquivo. Sem isso, não publique.
+
 ## Passo a passo para colocar no ar (quando você aprovar)
 
 1. Criar conta grátis no Cloudflare.
