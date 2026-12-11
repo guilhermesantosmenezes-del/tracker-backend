@@ -1013,8 +1013,6 @@ async function iniciar() {
   const marcarRolagem = () => {
     const y = window.scrollY;
     topo.classList.toggle('rolou', y > 40);
-    // Opção vidro: some ao descer, volta ao subir.
-    topo.classList.toggle('escondido', topo.classList.contains('cab-vidro') && y > 300 && y > ultimoY && !document.body.classList.contains('gaveta-aberta'));
     ultimoY = y;
   };
   const medirTopo = () => document.documentElement.style.setProperty('--altura-topo', `${topo.offsetHeight + (topo.classList.contains('cab-vidro') ? 10 : 0)}px`);
