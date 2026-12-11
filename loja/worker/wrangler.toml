@@ -5,6 +5,7 @@
 #   npx wrangler secret put PAYPAL_CLIENT_ID
 #   npx wrangler secret put PAYPAL_SECRET
 #   npx wrangler secret put ADMIN_SENHA
+#   npx wrangler secret put INSTAGRAM_TOKEN   (feed do @sua.paranoia na vitrine; token gratuito do Instagram)
 name = "loja-paranoia-api"
 main = "src/index.js"
 compatibility_date = "2026-11-01"

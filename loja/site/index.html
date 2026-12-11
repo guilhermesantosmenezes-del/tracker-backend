@@ -12,6 +12,22 @@
   <link rel="preload" href="fonts/cs-modula-stamp-demo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/loja.css">
+  <link rel="modulepreload" href="js/loja.js">
+  <link rel="modulepreload" href="js/frete-calc.js">
+  <link rel="modulepreload" href="js/captura.js">
+  <link rel="preload" href="produtos.json" as="fetch" crossorigin>
+  <link rel="preload" href="frete-tabela.json" as="fetch" crossorigin>
+  <script>
+    // Carrega já a foto principal da página aberta, sem esperar o catálogo.
+    (function () {
+      var h = location.hash, m = h.match(/^#\/p\/([a-z0-9-]+)/), src = '', srcset = '', sizes = '';
+      if (!h || h === '#/' || h === '#') { src = 'img/capa/nma.webp'; srcset = 'img/capa/nma-480.webp 480w, img/capa/nma.webp 720w'; sizes = '(max-width: 860px) 100vw, 33vw'; }
+      else if (m) { src = 'img/produtos/' + m[1] + '-1.webp'; srcset = 'img/produtos/' + m[1] + '-1-p.webp 480w, ' + src + ' 960w'; sizes = '(max-width: 860px) 100vw, 50vw'; }
+      if (!src) return;
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('imagesrcset', srcset); l.setAttribute('imagesizes', sizes); l.setAttribute('fetchpriority', 'high');
+      document.head.appendChild(l);
+    })();
+  </script>
   <script>
     // Endereço do servidor da loja (Cloudflare Worker). Vazio = modo demonstração.
     window.LOJA_API = '';
@@ -21,7 +37,7 @@
   <div class="aviso-topo" id="aviso-topo">Frete grátis acima de R$ 290<span class="so-largo"> · 11% off levando 3 camisetas · Enviamos para o exterior</span></div>
 
   <header class="topo">
-    <a href="#/" class="topo-logo" aria-label="PARANOIA, página inicial"><img src="img/logo.png" alt="PARANOIA" width="160" height="76"></a>
+    <a href="#/" class="topo-logo" aria-label="PARANOIA, página inicial"><img src="img/logo.webp" alt="PARANOIA" width="160" height="76"></a>
 <button type="button" class="menu-botao" id="menu-botao" aria-expanded="false" aria-controls="gaveta" aria-label="Abrir menu"><span></span><span></span><span></span></button>
     <nav class="topo-menu" aria-label="Atalhos">
       <a href="#/">Loja</a>
@@ -50,7 +66,7 @@
   <main id="conteudo" tabindex="-1"></main>
 
   <footer class="rodape">
-    <img src="img/logo.png" alt="PARANOIA" width="120" height="57">
+    <img src="img/logo.webp" alt="PARANOIA" width="120" height="57" loading="lazy">
     <div class="rodape-colunas">
       <div>
         <h3>Ajuda</h3>
@@ -60,7 +76,7 @@
       </div>
       <div>
         <h3>Pagamento</h3>
-        <p>Pix · Cartão em até 12x · Boleto<br>Mercado Pago no Brasil<br>PayPal fora do Brasil (euro e dólar)</p>
+        <p>Pix · Cartão em até 4x sem juros · Boleto<br>Mercado Pago no Brasil<br>PayPal fora do Brasil (euro e dólar)</p>
       </div>
       <div>
         <h3>Siga</h3>

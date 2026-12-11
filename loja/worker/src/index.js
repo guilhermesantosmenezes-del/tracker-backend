@@ -16,6 +16,7 @@ import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
   calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
 } from '../../site/js/frete-calc.js';
+import { rotaInstagram } from './instagram.js';
 
 const PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
 const REGRAS = catalogo.regras;
@@ -35,6 +36,7 @@ export default {
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else if (rota === 'GET /api/instagram') resposta = await rotaInstagram(env);
       else return json({ erro: 'Rota não encontrada.' }, 404, cors);
       return json(resposta, 200, cors);
     } catch (erro) {

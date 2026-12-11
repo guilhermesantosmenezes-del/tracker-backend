@@ -26,7 +26,7 @@ inteira, mas o frete vem de uma tabela de exemplo (`site/frete-tabela.json`) e n
 
 - Frete grátis acima de R$ 290 (na opção mais barata).
 - 11% de desconto levando 3 camisetas, 12% levando 4 ou mais.
-- 2x sem juros, até 12x no cartão.
+- 4x sem juros, até 12x no cartão. O "sem juros" é ligado no painel do Mercado Pago (Seu negócio > Custos > Parcelamento sem acréscimo, até 4x): a loja paga a taxa de parcelamento, por volta de 6,7% da venda em 4x (tabela do Mercado Pago, conferir na conta).
 - Pix com 5% de desconto. **Ainda não decidido**: hoje a loja dá 0%; 5% é a sugestão da pesquisa de público.
 
 ## Catálogo
@@ -80,3 +80,8 @@ As vendas também aparecem nos painéis do Mercado Pago e do PayPal.
 cd loja/site && python3 -m http.server 8080      # abre a loja em http://localhost:8080
 cd loja/worker && npm install && npm run teste    # testes do frete e dos pagamentos (sem internet)
 ```
+
+## Instagram na vitrine
+
+A home mostra os 6 posts mais recentes do @sua.paranoia, buscados pelo Worker em `GET /api/instagram` (guardados 1 hora no KV, token renovado sozinho).
+Para ligar: crie um app no Meta for Developers com "API do Instagram com login do Instagram", gere o token de longa duração da conta @sua.paranoia (conta profissional) e cadastre com `npx wrangler secret put INSTAGRAM_TOKEN`. Não tem custo.
