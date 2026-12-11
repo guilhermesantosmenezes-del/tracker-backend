@@ -6195,7 +6195,14 @@
     "parcelas_max": 12,
     "whatsapp": "5531998717209",
     "slogan": "bad days, todos os dias",
-    "dias_producao": 5
+    "dias_producao": 5,
+    "cupons": [
+      {
+        "codigo": "BEMVINDO10",
+        "percentual": 10,
+        "descricao": "10% na primeira compra (cadastro de e-mail), uma vez por e-mail"
+      }
+    ]
   },
   "qualidade": [
     [
