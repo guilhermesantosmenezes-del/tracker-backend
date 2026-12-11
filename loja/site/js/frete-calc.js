@@ -106,13 +106,13 @@ export function freteInternacionalTabela(tabela, pais, itens) {
   return [{ id: `int-${idZona}`, nome: 'Envio internacional (Correios)', preco: arredondar(zona.preco + extras), moeda: zona.moeda, prazo: zona.prazo }];
 }
 
-// "chega entre 15/12 e 18/12", contando só dias úteis a partir de hoje + dias de postagem.
-export function janelaDeEntrega(diasUteis, postagem = 2, hoje = new Date()) {
+// "chega entre 15/12 e 18/12", contando só dias úteis: produção da peça (até `producao` dias) + prazo do frete.
+export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date()) {
   const somarUteis = (data, n) => {
     const d = new Date(data);
     while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n -= 1; }
     return d;
   };
   const fmt = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasUteis + postagem))}`;
+  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasUteis + producao))}`;
 }
