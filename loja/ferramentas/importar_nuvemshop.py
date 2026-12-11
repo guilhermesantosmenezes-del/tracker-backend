@@ -202,6 +202,12 @@ def main():
     atual['produtos'] = produtos
     atual['_aviso'] = ('Catálogo copiado do site atual por loja/ferramentas/importar_nuvemshop.py. '
                        'SUPOSIÇÃO: preços em dólar e euro, peso e caixa de envio.')
+    # Apaga fotos de produtos que saíram do catálogo (esgotados, por exemplo).
+    em_uso = {Path(c).name for p in produtos for c in p['imagens']}
+    em_uso |= {n.replace('.webp', '-p.webp') for n in em_uso}
+    for arquivo in PASTA_IMG.glob('*.webp'):
+        if arquivo.name not in em_uso:
+            arquivo.unlink()
     ARQ_PRODUTOS.write_text(json.dumps(atual, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
     print(f'{len(produtos)} produtos gravados em {ARQ_PRODUTOS}')
 
