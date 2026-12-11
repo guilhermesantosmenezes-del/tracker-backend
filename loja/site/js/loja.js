@@ -850,6 +850,8 @@ function paginaCheckout() {
     const erroEl = document.getElementById('erro-checkout');
     erroEl.hidden = true;
     const dados = Object.fromEntries(new FormData(form));
+    // Tira vírgulas e espaços sobrando do endereço preenchido pelo CEP ("Rua X, Bairro, ").
+    if (dados.endereco) dados.endereco = dados.endereco.replace(/[\s,]+$/, '').replace(/,\s*,/g, ',').trim();
     const problema = validarFormulario(dados);
     if (problema) { erroEl.textContent = problema; erroEl.hidden = false; return; }
     const botao = document.getElementById('pagar');
@@ -923,6 +925,7 @@ function validarFormulario(d) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return 'Confira seu e-mail.';
   if (d.pais === 'BR' && limparCep(d.cep).length !== 8) return 'Confira o CEP.';
   if (!d.endereco || !d.cidade) return 'Preencha o endereço de entrega.';
+  if (d.pais === 'BR' && !/\d|s\/?n\b|sem n[uú]mero/i.test(d.endereco)) return 'Falta o número no endereço. Se não tiver número, escreva "s/n".';
   if (temEuropaNoCarrinho() && !PAISES_EUROPA.includes(d.pais)) return 'A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Tire essa peça do carrinho ou escolha um desses países.';
   if (!estado.freteCheckout) return 'Escolha uma opção de frete.';
   if (d.pagamento === 'boleto' && String(d.documento || '').replace(/\D/g, '').length < 11) return 'Para pagar com boleto, informe o CPF.';
