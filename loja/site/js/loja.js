@@ -348,7 +348,7 @@ function carregarInstagram() {
   obs.observe(secao);
 }
 
-// Capa da home: uma foto só, colorida, em tela cheia (escolha do Guilherme). Sem vídeo e sem troca de fotos,
+// Capa da home: uma foto só, em preto e branco (já gravada assim no arquivo), em tela cheia (escolha do Guilherme). Sem vídeo e sem troca de fotos,
 // para abrir rápido no 4G: celular baixa a versão em pé (77 a 148 KB), computador a deitada (125 KB).
 function capaDaHome() {
   return `
