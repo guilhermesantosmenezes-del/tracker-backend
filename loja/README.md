@@ -50,11 +50,9 @@ Ficam de fora só os produtos esgotados. A Europe Collection entra com preço em
 - Estoque: a Nuvemshop não mostra a quantidade, só se está disponível. A loja nova não controla estoque ainda.
 - Tabela de medidas: falta receber as medidas reais.
 
-## Fonte da marca (CS Modula Stamp): precisa de licença antes de publicar
+## Fonte da marca: Manufacturing Consent (gratuita, uso comercial liberado)
 
-Os títulos usam a CS Modula Stamp, a fonte que o Guilherme escolheu. O arquivo em `site/fonts/cs-modula-stamp-demo.woff2` é a **versão demo**: só tem letras A–Z sem acento e a licença é para uso pessoal. Números, acentos e pontuação aparecem na Archivo.
-
-Antes de colocar a loja no ar: compre a licença comercial (com uso em site/webfont) com o autor da fonte, gere o `.woff2` da versão completa e troque o arquivo. Sem isso, não publique.
+Os títulos usam a Manufacturing Consent, uma fonte gótica que o Guilherme escolheu no lugar da CS Modula Stamp (essa era paga, e a versão demo não tinha acentos). A licença é a SIL Open Font License 1.1, que permite uso comercial e em site; o texto da licença está em `site/fonts/manufacturing-consent-OFL.txt` e deve ficar junto com a fonte. O efeito de carimbo nos títulos é uma textura (`site/img/carimbo.png`) aplicada por CSS: a fonte não foi alterada.
 
 ## Passo a passo para colocar no ar (quando você aprovar)
 

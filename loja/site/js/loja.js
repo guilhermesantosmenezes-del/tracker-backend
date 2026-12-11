@@ -9,7 +9,6 @@ import { textoParaHtml, dataPorExtenso } from './texto.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
-import { vigiarAcentos } from './acentos.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -1340,7 +1339,6 @@ const PRIVACIDADE = `
   <p class="nota">Texto provisório: confira antes de publicar.</p>`;
 
 async function iniciar() {
-  vigiarAcentos();
   try {
     const rota = sessionStorage.getItem('paranoia-rota');
     if (!location.hash && rota && !rota.startsWith('#/obrigado')) history.replaceState(null, '', rota);
