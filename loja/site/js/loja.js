@@ -25,6 +25,8 @@ const $conteudo = document.getElementById('conteudo');
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const dinheiro = (v, moeda = 'BRL') => (moeda === 'BRL' ? brl(v) : v.toLocaleString(moeda === 'EUR' ? 'pt-PT' : 'en-US', { style: 'currency', currency: moeda }));
 const parcelas = () => estado.regras.parcelas_sem_juros || 1;
+const diasProducao = () => estado.regras.dias_producao || 5;
+const avisoProducao = () => `Cada peça é produzida em até ${diasProducao()} dias úteis e só depois vai para o envio. O prazo abaixo já conta a produção.`;
 const pctPix = () => estado.regras.desconto_pix_percentual || 0;
 const precoPix = (v) => v * (1 - pctPix() / 100);
 const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
@@ -79,7 +81,7 @@ function itensComProduto(itens) {
 }
 
 function prazoTexto(o) {
-  return o.dias ? `${janelaDeEntrega(o.dias).replace(/^chega/, 'Chega')}` : o.prazo;
+  return o.dias ? `${janelaDeEntrega(o.dias, diasProducao()).replace(/^chega/, 'Chega')}` : o.prazo;
 }
 
 const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];
@@ -261,7 +263,7 @@ function paginaProduto(id) {
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
         ${europa
           ? '<p class="aviso-europa">Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p>'
-          : `<ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de Ponte Nova, MG</li><li>Troca em 7 dias</li></ul>
+          : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Enviamos de Ponte Nova, MG</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
              ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
         ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${europa ? '' : `<div class="frete">
@@ -270,6 +272,7 @@ function paginaProduto(id) {
             <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
             <button class="botao">Calcular</button>
           </form>
+          <p class="nota">${avisoProducao()}</p>
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
@@ -453,6 +456,7 @@ function paginaCheckout() {
           </fieldset>
           <fieldset>
             <legend>3. Frete</legend>
+            <p class="nota aviso-producao">${avisoProducao()}</p>
             <div id="opcoes-frete" class="escolhas"><p class="nota">Preencha o CEP para ver as opções.</p></div>
           </fieldset>
           <fieldset>
@@ -676,7 +680,7 @@ const SOBRE = `
   <p>Fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>. Enviamos de Ponte Nova, Minas Gerais.</p>`;
 
 const TROCAS = `
-  <p><strong>Envio.</strong> Postamos em até 2 dias úteis depois da confirmação do pagamento. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
+  <p><strong>Envio.</strong> Cada peça é produzida em até 5 dias úteis depois da confirmação do pagamento e então vai para os Correios. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
   <p><strong>Exterior.</strong> Enviamos para fora do Brasil pelos Correios. Taxas de importação do país de destino ficam por conta de quem recebe.</p>
   <p><strong>Trocas.</strong> Você tem 7 dias depois de receber para pedir troca ou devolução, como manda o Código de Defesa do Consumidor. A peça precisa estar sem uso e com etiqueta.</p>
   <p class="nota">Texto provisório: confira com a política atual da loja.</p>`;
