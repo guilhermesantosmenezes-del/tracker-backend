@@ -1,0 +1,13 @@
+{
+  "name": "loja-paranoia-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "publicar": "wrangler deploy",
+    "teste": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

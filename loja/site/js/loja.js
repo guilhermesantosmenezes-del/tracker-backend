@@ -1,0 +1,525 @@
+// Loja PARANOIA: vitrine, produto, carrinho e checkout em uma página só.
+// Os dados vêm de produtos.json; o frete e o pagamento passam pelo servidor (window.LOJA_API).
+// Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
+
+import { limparCep, freteBrasilTabela, freteInternacionalTabela } from './frete-calc.js';
+
+const API = (window.LOJA_API || '').replace(/\/$/, '');
+const MODO_DEMO = !API;
+const PARCELAS = 6;
+const CHAVE_CARRINHO = 'paranoia-carrinho-v1';
+
+const PAISES = [
+  ['BR', 'Brasil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['UY', 'Uruguai'], ['PY', 'Paraguai'], ['CO', 'Colômbia'], ['PE', 'Peru'],
+  ['US', 'Estados Unidos'], ['CA', 'Canadá'], ['MX', 'México'], ['PT', 'Portugal'], ['ES', 'Espanha'], ['FR', 'França'],
+  ['DE', 'Alemanha'], ['IT', 'Itália'], ['GB', 'Reino Unido'], ['IE', 'Irlanda'], ['NL', 'Holanda'], ['BE', 'Bélgica'],
+  ['CH', 'Suíça'], ['SE', 'Suécia'], ['NO', 'Noruega'], ['DK', 'Dinamarca'], ['PL', 'Polônia'], ['JP', 'Japão'], ['AU', 'Austrália'],
+];
+
+const estado = { produtos: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
+const $conteudo = document.getElementById('conteudo');
+
+// ---------- utilidades ----------
+
+const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const usd = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const dinheiro = (v, moeda) => (moeda === 'USD' ? usd(v) : brl(v));
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
+
+function lerCarrinho() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_CARRINHO)) || []; } catch { return []; }
+}
+function salvarCarrinho() {
+  localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(estado.carrinho));
+  const total = estado.carrinho.reduce((s, i) => s + i.qtd, 0);
+  document.getElementById('contador').textContent = total;
+}
+function avisar(texto) {
+  const el = document.getElementById('aviso');
+  el.textContent = texto;
+  el.classList.add('visivel');
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => el.classList.remove('visivel'), 2600);
+}
+function parametrosDaUrl() {
+  // Mercado Pago e PayPal devolvem dados na URL, às vezes antes e às vezes depois do "#".
+  const p = new URLSearchParams(location.search);
+  const hashQuery = location.hash.split('?').slice(1).join('&');
+  new URLSearchParams(hashQuery).forEach((v, k) => p.set(k, v));
+  return p;
+}
+
+async function chamarApi(caminho, corpo) {
+  const r = await fetch(`${API}${caminho}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  const dados = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(dados.erro || 'Não foi possível falar com a loja. Tente de novo.');
+  return dados;
+}
+
+async function calcularFrete(destino, itens) {
+  if (MODO_DEMO) {
+    return destino.pais && destino.pais !== 'BR'
+      ? freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens)
+      : freteBrasilTabela(estado.tabelaFrete, destino.cep, itens);
+  }
+  return (await chamarApi('/api/frete', { itens, destino })).opcoes;
+}
+
+function itensDoCarrinho() {
+  return estado.carrinho.map(({ id, tamanho, qtd }) => ({ id, tamanho, qtd }));
+}
+
+// ---------- páginas ----------
+
+function paginaInicial() {
+  const destaque = ['nma', 'evil-walks-beside-me', 'reign-in-hell'].map(produtoPorId).filter(Boolean);
+  const ordem = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'];
+  const fotos = ordem.map(produtoPorId).filter(Boolean).map((p) => p.imagens[1]);
+  const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
+  const nomes = estado.produtos.map((p) => `<span>${esc(p.nome)}</span>`).join('');
+  $conteudo.innerHTML = `
+    <section class="capa">
+      ${colunas.map((lista) => `<div class="capa-coluna">${lista.map((src, i) => `<img src="${src}" alt="" class="${i === 0 ? 'ativa' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>`).join('')}
+      <div class="capa-texto">
+        <h1>Bad <span class="contorno">Vibes</span></h1>
+        <p>Nova coleção. Estampas autorais, camisetas pesadas, tiragem curta.</p>
+        <a href="#colecao" class="botao curto">Ver a coleção</a>
+      </div>
+    </section>
+    <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
+    <section class="secao" id="colecao">
+      <div class="secao-titulo"><h2>Coleção</h2><span>${estado.produtos.length} peças</span></div>
+      <div class="grade">
+        ${estado.produtos.map((p) => `
+          <a class="card" href="#/p/${p.id}">
+            <div class="card-foto"><img src="${p.miniatura}" alt="Camiseta ${esc(p.nome)}" loading="lazy" width="480" height="600"><img src="${p.imagens[1]}" alt="" loading="lazy"></div>
+            <h3>${esc(p.nome)}</h3>
+            <p>${brl(p.preco)}</p>
+            <small>ou ${PARCELAS}x de ${brl(p.preco / PARCELAS)}</small>
+          </a>`).join('')}
+      </div>
+    </section>`;
+  animarCapa();
+}
+
+let timerCapa;
+function animarCapa() {
+  clearInterval(timerCapa);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let passo = 0;
+  timerCapa = setInterval(() => {
+    const colunas = document.querySelectorAll('.capa-coluna');
+    if (!colunas.length) return clearInterval(timerCapa);
+    const coluna = colunas[passo % colunas.length]; // uma coluna por vez, corte seco
+    const fotos = coluna.querySelectorAll('img');
+    const atual = [...fotos].findIndex((f) => f.classList.contains('ativa'));
+    fotos[atual].classList.remove('ativa');
+    fotos[(atual + 1) % fotos.length].classList.add('ativa');
+    passo += 1;
+  }, 1400);
+}
+
+function paginaProduto(id) {
+  const p = produtoPorId(id);
+  if (!p) return paginaNaoEncontrada();
+  let tamanho = '';
+  document.title = `${p.nome} — PARANOIA`;
+  $conteudo.innerHTML = `
+    <section class="produto">
+      <div class="produto-fotos">
+        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(p.nome)}, foto ${i + 1}" ${i ? 'loading="lazy"' : ''}>`).join('')}
+      </div>
+      <div class="produto-info">
+        <small class="rotulo" style="margin-top:0">Coleção ${esc(p.colecao)}</small>
+        <h1>${esc(p.nome)}</h1>
+        <p class="preco">${brl(p.preco)}</p>
+        <p class="parcelas">ou ${PARCELAS}x de ${brl(p.preco / PARCELAS)} sem juros · Pix, cartão ou boleto</p>
+        <span class="rotulo" id="rotulo-tamanho">Tamanho</span>
+        <div class="tamanhos" role="group" aria-labelledby="rotulo-tamanho">
+          ${p.tamanhos.map((t) => `<button type="button" data-tamanho="${t}" aria-pressed="false">${t}</button>`).join('')}
+        </div>
+        <p class="erro" id="erro-tamanho" hidden>Escolha um tamanho.</p>
+        <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
+        <div class="frete">
+          <span class="rotulo" style="margin-top:0">Calcular frete</span>
+          <form id="form-frete">
+            <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
+            <button class="botao">Calcular</button>
+          </form>
+          <div id="resultado-frete"></div>
+          <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
+        </div>
+        <p class="descricao">${esc(p.descricao)}</p>
+      </div>
+    </section>
+    <div class="barra-compra" id="barra-compra"><strong>${brl(p.preco)}</strong><button class="botao" id="comprar-barra">Comprar</button></div>`;
+  const barra = document.getElementById('barra-compra');
+  const observador = new IntersectionObserver(([e]) => barra.classList.toggle('visivel', !e.isIntersecting && e.boundingClientRect.top < 0));
+  observador.observe(document.getElementById('comprar'));
+  document.getElementById('comprar-barra').addEventListener('click', () => {
+    document.getElementById('comprar').scrollIntoView({ block: 'center' });
+    if (tamanho) document.getElementById('comprar').click();
+    else document.getElementById('erro-tamanho').hidden = false;
+  });
+
+  $conteudo.querySelectorAll('.tamanhos button').forEach((b) => b.addEventListener('click', () => {
+    tamanho = b.dataset.tamanho;
+    $conteudo.querySelectorAll('.tamanhos button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    document.getElementById('erro-tamanho').hidden = true;
+  }));
+
+  document.getElementById('comprar').addEventListener('click', () => {
+    if (!tamanho) { document.getElementById('erro-tamanho').hidden = false; return; }
+    const existente = estado.carrinho.find((i) => i.id === p.id && i.tamanho === tamanho);
+    if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
+    else estado.carrinho.push({ id: p.id, tamanho, qtd: 1 });
+    salvarCarrinho();
+    avisar(`${p.nome} (${tamanho}) no carrinho`);
+  });
+
+  document.getElementById('form-frete').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cep = document.getElementById('cep-produto').value;
+    estado.cepProduto = cep;
+    const alvo = document.getElementById('resultado-frete');
+    alvo.innerHTML = '<p class="nota">Calculando…</p>';
+    try {
+      const opcoes = await calcularFrete({ pais: 'BR', cep }, [{ id: p.id, tamanho: tamanho || p.tamanhos[0], qtd: 1 }]);
+      alvo.innerHTML = listaFrete(opcoes);
+    } catch (erro) {
+      alvo.innerHTML = `<p class="erro">${esc(erro.message)}</p>`;
+    }
+  });
+  mascaraCep(document.getElementById('cep-produto'));
+}
+
+function listaFrete(opcoes) {
+  return `<ul class="opcoes-frete">${opcoes.map((o) => `<li><span>${esc(o.nome)}<br><small>${esc(o.prazo)}</small></span><span>${dinheiro(o.preco, o.moeda)}</span></li>`).join('')}</ul>
+    ${opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração. Na loja no ar o preço vem dos Correios pelo Melhor Envio.</p>' : ''}`;
+}
+
+function paginaCarrinho() {
+  document.title = 'Carrinho — PARANOIA';
+  const linhas = estado.carrinho.map((item, i) => ({ item, i, p: produtoPorId(item.id) })).filter((l) => l.p);
+  if (!linhas.length) {
+    $conteudo.innerHTML = `<section class="pagina"><h1>Carrinho</h1><p class="vazio">Seu carrinho está vazio.</p><p><a class="botao curto" href="#/">Ver a coleção</a></p></section>`;
+    return;
+  }
+  const subtotal = linhas.reduce((s, l) => s + l.p.preco * l.item.qtd, 0);
+  $conteudo.innerHTML = `
+    <section class="pagina">
+      <h1>Carrinho</h1>
+      ${linhas.map(({ item, i, p }) => `
+        <div class="carrinho-linha">
+          <a href="#/p/${p.id}"><img src="${p.miniatura}" alt="${esc(p.nome)}"></a>
+          <div>
+            <h3>${esc(p.nome)}</h3>
+            <p>Tamanho ${esc(item.tamanho)}</p>
+            <div class="qtd"><button data-menos="${i}" aria-label="Diminuir">−</button><span>${item.qtd}</span><button data-mais="${i}" aria-label="Aumentar">+</button></div>
+            <button class="remover" data-remover="${i}">Remover</button>
+          </div>
+          <strong>${brl(p.preco * item.qtd)}</strong>
+        </div>`).join('')}
+      <div class="resumo">
+        <div><span>Subtotal</span><span>${brl(subtotal)}</span></div>
+        <div><span>Frete</span><span>calculado no próximo passo</span></div>
+      </div>
+      <a class="botao" href="#/checkout">Finalizar compra</a>
+      <p style="margin-top:12px"><a class="nota" href="#/">Continuar comprando</a></p>
+    </section>`;
+
+  $conteudo.querySelectorAll('[data-mais],[data-menos],[data-remover]').forEach((b) => b.addEventListener('click', () => {
+    const { mais, menos, remover } = b.dataset;
+    if (mais) estado.carrinho[mais].qtd = Math.min(10, estado.carrinho[mais].qtd + 1);
+    if (menos) estado.carrinho[menos].qtd = Math.max(1, estado.carrinho[menos].qtd - 1);
+    if (remover) estado.carrinho.splice(Number(remover), 1);
+    salvarCarrinho();
+    paginaCarrinho();
+  }));
+}
+
+function paginaCheckout() {
+  document.title = 'Finalizar compra — PARANOIA';
+  if (!estado.carrinho.length) { location.hash = '#/carrinho'; return; }
+  const falhou = parametrosDaUrl().get('falhou');
+  estado.freteCheckout = null;
+  $conteudo.innerHTML = `
+    <section class="pagina">
+      <h1>Finalizar compra</h1>
+      ${falhou ? '<p class="erro">O pagamento não foi concluído. Você pode tentar de novo.</p>' : ''}
+      <div class="checkout">
+        <form id="form-checkout" novalidate>
+          <fieldset>
+            <legend>1. Seus dados</legend>
+            <label><span>Nome completo</span><input class="campo" name="nome" autocomplete="name" required></label>
+            <div class="linha-campos">
+              <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
+              <label><span>Celular / WhatsApp</span><input class="campo" name="telefone" type="tel" autocomplete="tel"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>2. Entrega</legend>
+            <label><span>País</span><select class="campo" name="pais" id="pais">${PAISES.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
+            <div class="linha-campos">
+              <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required></label>
+              <label class="so-brasil"><span>CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
+            </div>
+            <label><span>Endereço, número e complemento</span><input class="campo" name="endereco" id="endereco" autocomplete="street-address" required></label>
+            <div class="linha-campos">
+              <label><span>Cidade</span><input class="campo" name="cidade" id="cidade" autocomplete="address-level2" required></label>
+              <label><span>Estado</span><input class="campo" name="estado" id="uf" autocomplete="address-level1"></label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>3. Frete</legend>
+            <div id="opcoes-frete" class="escolhas"><p class="nota">Preencha o CEP para ver as opções.</p></div>
+          </fieldset>
+          <fieldset>
+            <legend>4. Pagamento</legend>
+            <div class="escolhas" id="forma-pagamento"></div>
+          </fieldset>
+          <p class="erro" id="erro-checkout" hidden></p>
+          <button class="botao" id="pagar">Ir para o pagamento</button>
+          <p class="nota">Você paga num ambiente seguro do Mercado Pago (Brasil) ou do PayPal (exterior). A loja não vê os dados do seu cartão.</p>
+        </form>
+        <aside class="caixa-resumo" id="resumo-checkout"></aside>
+      </div>
+    </section>`;
+
+  const form = document.getElementById('form-checkout');
+  const $pais = document.getElementById('pais');
+  const $cep = document.getElementById('cep');
+  mascaraCep($cep);
+
+  const atualizarPais = () => {
+    const br = $pais.value === 'BR';
+    document.getElementById('rotulo-cep').textContent = br ? 'CEP' : 'Código postal';
+    $cep.inputMode = br ? 'numeric' : 'text';
+    form.querySelectorAll('.so-brasil').forEach((el) => { el.hidden = !br; });
+    document.getElementById('forma-pagamento').innerHTML = br
+      ? `<label class="escolha"><input type="radio" name="pagamento" value="mercadopago" checked><span>Pix, cartão em até ${PARCELAS}x ou boleto<small>Pelo Mercado Pago</small></span></label>`
+      : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>International card or PayPal<small>Prices in US dollars · via PayPal</small></span></label>`;
+    estado.freteCheckout = null;
+    atualizarFrete();
+  };
+
+  const atualizarFrete = async () => {
+    const alvo = document.getElementById('opcoes-frete');
+    const br = $pais.value === 'BR';
+    if (br && limparCep($cep.value).length !== 8) {
+      alvo.innerHTML = '<p class="nota">Preencha o CEP para ver as opções.</p>';
+      return resumoCheckout();
+    }
+    alvo.innerHTML = '<p class="nota">Calculando frete…</p>';
+    try {
+      const opcoes = await calcularFrete({ pais: $pais.value, cep: $cep.value }, itensDoCarrinho());
+      alvo.innerHTML = opcoes.map((o, i) => `
+        <label class="escolha"><input type="radio" name="frete" value="${esc(o.id)}" ${i === 0 ? 'checked' : ''}>
+          <span>${esc(o.nome)}<small>${esc(o.prazo)}</small></span><span class="valor">${dinheiro(o.preco, o.moeda)}</span></label>`).join('')
+        + (opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração.</p>' : '');
+      const escolher = () => { estado.freteCheckout = opcoes.find((o) => o.id === form.frete.value) || opcoes[0]; resumoCheckout(); };
+      alvo.querySelectorAll('input').forEach((r) => r.addEventListener('change', escolher));
+      escolher();
+    } catch (erro) {
+      alvo.innerHTML = `<p class="erro">${esc(erro.message)}</p>`;
+      estado.freteCheckout = null;
+      resumoCheckout();
+    }
+  };
+
+  $pais.addEventListener('change', atualizarPais);
+  $cep.addEventListener('change', async () => {
+    if ($pais.value === 'BR') await preencherEndereco($cep.value);
+    atualizarFrete();
+  });
+  $cep.addEventListener('input', () => { if ($pais.value === 'BR' && limparCep($cep.value).length === 8) $cep.dispatchEvent(new Event('change')); });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erroEl = document.getElementById('erro-checkout');
+    erroEl.hidden = true;
+    const dados = Object.fromEntries(new FormData(form));
+    const problema = validarFormulario(dados);
+    if (problema) { erroEl.textContent = problema; erroEl.hidden = false; return; }
+    const botao = document.getElementById('pagar');
+    botao.disabled = true;
+    botao.textContent = 'Abrindo pagamento…';
+    try {
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados };
+      const resposta = MODO_DEMO ? pedidoDemonstracao() : await chamarApi('/api/checkout', corpo);
+      if (resposta.urlPagamento) { location.href = resposta.urlPagamento; return; }
+      sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(resposta));
+      location.hash = `#/obrigado?pedido=${resposta.numero}&demo=1`;
+    } catch (erro) {
+      erroEl.textContent = erro.message;
+      erroEl.hidden = false;
+      botao.disabled = false;
+      botao.textContent = 'Ir para o pagamento';
+    }
+  });
+
+  atualizarPais();
+}
+
+function validarFormulario(d) {
+  if (!d.nome || d.nome.trim().length < 3) return 'Informe seu nome completo.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return 'Confira seu e-mail.';
+  if (d.pais === 'BR' && limparCep(d.cep).length !== 8) return 'Confira o CEP.';
+  if (!d.endereco || !d.cidade) return 'Preencha o endereço de entrega.';
+  if (!estado.freteCheckout) return 'Escolha uma opção de frete.';
+  return '';
+}
+
+function pedidoDemonstracao() {
+  return { numero: `DEMO-${Date.now().toString(36).toUpperCase()}`, demonstracao: true };
+}
+
+function resumoCheckout() {
+  const el = document.getElementById('resumo-checkout');
+  if (!el) return;
+  const internacional = document.getElementById('pais')?.value !== 'BR';
+  const moeda = internacional ? 'USD' : 'BRL';
+  const linhas = estado.carrinho.map((i) => ({ ...i, p: produtoPorId(i.id) })).filter((l) => l.p);
+  const subtotal = linhas.reduce((s, l) => s + (internacional ? l.p.preco_usd : l.p.preco) * l.qtd, 0);
+  const frete = estado.freteCheckout?.preco;
+  el.innerHTML = `
+    <h2>Seu pedido</h2>
+    ${linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.p.nome)} (${esc(l.tamanho)})</span><span>${dinheiro((internacional ? l.p.preco_usd : l.p.preco) * l.qtd, moeda)}</span></div>`).join('')}
+    <div class="resumo">
+      <div><span>Subtotal</span><span>${dinheiro(subtotal, moeda)}</span></div>
+      <div><span>Frete</span><span>${frete == null ? '—' : dinheiro(frete, moeda)}</span></div>
+      <div class="total"><span>Total</span><span>${dinheiro(subtotal + (frete || 0), moeda)}</span></div>
+    </div>
+    <div class="selos">${internacional ? '<span>PayPal</span><span>Visa</span><span>Mastercard</span><span>Amex</span>' : '<span>Pix</span><span>Visa</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>'}</div>`;
+}
+
+async function preencherEndereco(cep) {
+  const limpo = limparCep(cep);
+  if (limpo.length !== 8) return;
+  try {
+    const r = await fetch(`https://viacep.com.br/ws/${limpo}/json/`);
+    const d = await r.json();
+    if (d.erro) return;
+    const end = document.getElementById('endereco');
+    if (!end.value) end.value = [d.logradouro, d.bairro].filter(Boolean).join(', ') + ', ';
+    document.getElementById('cidade').value = d.localidade || '';
+    document.getElementById('uf').value = d.uf || '';
+  } catch { /* sem internet ou ViaCEP fora: o cliente digita */ }
+}
+
+async function paginaObrigado() {
+  document.title = 'Pedido recebido — PARANOIA';
+  const p = parametrosDaUrl();
+  const numero = p.get('pedido') || '';
+  const demo = p.get('demo');
+  const pendente = p.get('pendente') || ['pending', 'in_process'].includes(p.get('collection_status') || p.get('status'));
+  let mensagem = pendente
+    ? 'Recebemos seu pedido. Assim que o pagamento for confirmado (boleto pode levar até 3 dias úteis), você recebe um e-mail.'
+    : 'Pagamento recebido. Você vai receber um e-mail com a confirmação e, depois, o código de rastreio.';
+  if (p.get('paypal') && p.get('token') && !MODO_DEMO) {
+    try {
+      const r = await chamarApi('/api/paypal/capturar', { ordem: p.get('token') });
+      if (r.status !== 'pago') mensagem = 'Recebemos seu pedido e estamos confirmando o pagamento com o PayPal.';
+    } catch { mensagem = 'Recebemos seu pedido. Se algo der errado com o pagamento, entramos em contato por e-mail.'; }
+  }
+  estado.carrinho = [];
+  salvarCarrinho();
+  $conteudo.innerHTML = `
+    <section class="pagina texto-pagina">
+      ${demo ? '<span class="selo-demo">Modo demonstração: nada foi cobrado</span>' : ''}
+      <h1>Valeu.</h1>
+      <p>${esc(mensagem)}</p>
+      ${numero ? `<p class="nota">Número do pedido: ${esc(numero)}</p>` : ''}
+      <p><a class="botao curto" href="#/">Voltar para a loja</a></p>
+    </section>`;
+}
+
+function paginaTexto(titulo, html) {
+  document.title = `${titulo} — PARANOIA`;
+  $conteudo.innerHTML = `<section class="pagina texto-pagina"><h1>${titulo}</h1>${html}</section>`;
+}
+
+function paginaNaoEncontrada() {
+  paginaTexto('Não achamos', '<p>Essa página não existe.</p><p><a class="botao curto" href="#/">Voltar para a loja</a></p>');
+}
+
+async function paginaAdmin() {
+  document.title = 'Pedidos — PARANOIA';
+  $conteudo.innerHTML = `
+    <section class="pagina">
+      <h1>Pedidos</h1>
+      <form id="form-admin" class="frete" style="max-width:420px">
+        <input class="campo" type="password" id="senha" placeholder="Senha da loja" autocomplete="current-password">
+        <button class="botao" style="margin-top:8px">Entrar</button>
+      </form>
+      <div id="lista-pedidos"></div>
+    </section>`;
+  document.getElementById('form-admin').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const alvo = document.getElementById('lista-pedidos');
+    if (MODO_DEMO) { alvo.innerHTML = '<p class="nota">A lista de pedidos aparece quando o servidor da loja estiver no ar.</p>'; return; }
+    const r = await fetch(`${API}/api/admin/pedidos`, { headers: { Authorization: `Bearer ${document.getElementById('senha').value}` } });
+    const d = await r.json();
+    if (!r.ok) { alvo.innerHTML = `<p class="erro">${esc(d.erro)}</p>`; return; }
+    alvo.innerHTML = d.pedidos.length ? d.pedidos.map((p) => `
+      <div class="carrinho-linha" style="grid-template-columns:1fr auto">
+        <div><h3>${esc(p.numero)} · ${esc(p.status)}</h3>
+          <p>${esc(new Date(p.criadoEm).toLocaleString('pt-BR'))} · ${esc(p.cliente.nome)} · ${esc(p.cliente.email)} · ${esc(p.cliente.telefone)}</p>
+          <p>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join(' · ')}</p>
+          <p>${esc(p.cliente.endereco)}, ${esc(p.cliente.cidade)} ${esc(p.cliente.estado)} · ${esc(p.cliente.cep)} · ${esc(p.cliente.pais)} · CPF ${esc(p.cliente.documento)}</p>
+          <p>Frete: ${esc(p.frete.nome)}</p></div>
+        <strong>${dinheiro(p.total, p.moeda)}</strong>
+      </div>`).join('') : '<p class="vazio">Nenhum pedido ainda.</p>';
+  });
+}
+
+const SOBRE = `
+  <p>PARANOIA é uma marca independente de camisetas com estampas autorais. <!-- SUPOSIÇÃO: texto provisório, troque pelo texto real --></p>
+  <p>Fale com a gente pelo Instagram <a href="https://instagram.com/suaparanoia" rel="noopener">@suaparanoia</a> ou pelo e-mail contato@suaparanoia.com.br.</p>`;
+
+const TROCAS = `
+  <p><strong>Envio.</strong> Postamos em até 2 dias úteis depois da confirmação do pagamento. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
+  <p><strong>Exterior.</strong> Enviamos para fora do Brasil pelos Correios. Taxas de importação do país de destino ficam por conta de quem recebe.</p>
+  <p><strong>Trocas.</strong> Você tem 7 dias depois de receber para pedir troca ou devolução, como manda o Código de Defesa do Consumidor. A peça precisa estar sem uso e com etiqueta.</p>
+  <p class="nota">Texto provisório: confira com a política atual da loja.</p>`;
+
+// ---------- rotas ----------
+
+function rotear() {
+  const [caminho] = location.hash.replace(/^#/, '').split('?');
+  if (caminho === 'colecao') return; // âncora da página inicial
+  window.scrollTo({ top: 0, behavior: 'instant' });
+  document.getElementById('aviso').classList.remove('visivel');
+  document.title = 'PARANOIA — Bad Vibes';
+  if (!caminho || caminho === '/') paginaInicial();
+  else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
+  else if (caminho === '/carrinho') paginaCarrinho();
+  else if (caminho === '/checkout') paginaCheckout();
+  else if (caminho === '/obrigado') paginaObrigado();
+  else if (caminho === '/sobre') paginaTexto('Sobre', SOBRE);
+  else if (caminho === '/trocas') paginaTexto('Trocas e envio', TROCAS);
+  else if (caminho === '/admin') paginaAdmin();
+  else paginaNaoEncontrada();
+}
+
+function mascaraCep(input) {
+  input.addEventListener('input', () => {
+    if (document.getElementById('pais') && document.getElementById('pais').value !== 'BR') return;
+    const n = limparCep(input.value).slice(0, 8);
+    input.value = n.length > 5 ? `${n.slice(0, 5)}-${n.slice(5)}` : n;
+  });
+}
+
+async function iniciar() {
+  document.getElementById('ano').textContent = new Date().getFullYear();
+  const [catalogo, tabela] = await Promise.all([fetch('produtos.json').then((r) => r.json()), fetch('frete-tabela.json').then((r) => r.json())]);
+  estado.produtos = catalogo.produtos;
+  estado.tabelaFrete = tabela;
+  estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
+  salvarCarrinho();
+  window.addEventListener('hashchange', rotear);
+  rotear();
+}
+
+iniciar();

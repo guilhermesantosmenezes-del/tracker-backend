@@ -1,0 +1,84 @@
+{
+  "_aviso": "SUPOSIÇÃO: preços, tamanhos, peso e textos são provisórios. Troque pelos dados reais da Nuvemshop antes de publicar.",
+  "moeda": "BRL",
+  "produtos": [
+    {
+      "id": "fears-grow-old",
+      "nome": "Fears Grow Old With The Heart",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/fears-grow-old.webp", "img/fears-grow-old-story.webp"],
+      "miniatura": "img/fears-grow-old-p.webp",
+      "descricao": "Camiseta preta oversized com estampa nas costas. Texto provisório: troque pela descrição real do produto."
+    },
+    {
+      "id": "cold-alone-alive",
+      "nome": "Cold Alone Alive",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/cold-alone-alive.webp", "img/cold-alone-alive-story.webp"],
+      "miniatura": "img/cold-alone-alive-p.webp",
+      "descricao": "Camiseta preta com estampa roxa no peito. Texto provisório: troque pela descrição real do produto."
+    },
+    {
+      "id": "evil-walks-beside-me",
+      "nome": "Evil Walks Beside Me",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/evil-walks-beside-me.webp", "img/evil-walks-beside-me-story.webp"],
+      "miniatura": "img/evil-walks-beside-me-p.webp",
+      "descricao": "Camiseta preta oversized com estampa amarela nas costas. Texto provisório: troque pela descrição real do produto."
+    },
+    {
+      "id": "blinding-faith",
+      "nome": "Blinding Faith",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/blinding-faith.webp", "img/blinding-faith-story.webp"],
+      "miniatura": "img/blinding-faith-p.webp",
+      "descricao": "Camiseta marrom oversized com estampa nas costas. Texto provisório: troque pela descrição real do produto."
+    },
+    {
+      "id": "reign-in-hell",
+      "nome": "Reign In Hell",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/reign-in-hell.webp", "img/reign-in-hell-story.webp"],
+      "miniatura": "img/reign-in-hell-p.webp",
+      "descricao": "Camiseta preta oversized com estampa amarela nas costas. Texto provisório: troque pela descrição real do produto."
+    },
+    {
+      "id": "nma",
+      "nome": "Negative Mental Attitude",
+      "colecao": "Bad Vibes",
+      "preco": 129.90,
+      "preco_usd": 32.00,
+      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "peso_kg": 0.35,
+      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
+      "imagens": ["img/nma.webp", "img/nma-story.webp"],
+      "miniatura": "img/nma-p.webp",
+      "descricao": "Camiseta preta oversized com estampa rosa e verde nas costas. Texto provisório: troque pela descrição real do produto."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "_aviso": "SUPOSIÇÃO: valores de exemplo. No Brasil a loja usa o Melhor Envio (preço real dos Correios e transportadoras) assim que o token estiver configurado. Esta tabela só vale para o modo de demonstração e para envios internacionais.",
+  "brasil_demo": {
+    "regioes": {
+      "sudeste": { "prefixos": ["0", "1", "2", "3"], "pac": [19.90, 7], "sedex": [34.90, 3] },
+      "sul": { "prefixos": ["8", "9"], "pac": [24.90, 8], "sedex": [42.90, 4] },
+      "centro_oeste": { "prefixos": ["7"], "pac": [27.90, 9], "sedex": [49.90, 4] },
+      "nordeste": { "prefixos": ["4", "5"], "pac": [29.90, 11], "sedex": [54.90, 5] },
+      "norte": { "prefixos": ["6"], "pac": [34.90, 14], "sedex": [64.90, 6] }
+    },
+    "por_item_extra": 3.00
+  },
+  "internacional": {
+    "moeda": "USD",
+    "zonas": {
+      "america_do_sul": { "paises": ["AR", "BO", "CL", "CO", "EC", "GY", "PY", "PE", "SR", "UY", "VE"], "preco": 18.00, "prazo": "10 a 20 dias úteis" },
+      "america_do_norte": { "paises": ["US", "CA", "MX"], "preco": 24.00, "prazo": "12 a 25 dias úteis" },
+      "europa": { "paises": ["PT", "ES", "FR", "DE", "IT", "GB", "IE", "NL", "BE", "CH", "AT", "SE", "NO", "DK", "FI", "PL"], "preco": 26.00, "prazo": "12 a 25 dias úteis" },
+      "resto_do_mundo": { "paises": ["*"], "preco": 32.00, "prazo": "15 a 35 dias úteis" }
+    },
+    "por_item_extra": 4.00
+  }
+}

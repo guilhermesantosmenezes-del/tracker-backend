@@ -1,0 +1,384 @@
+// Servidor da loja Paranoia (Cloudflare Workers, plano gratuito).
+// Faz só o que não pode ficar no navegador:
+//   POST /api/frete            calcula o frete (Melhor Envio no Brasil, tabela no exterior)
+//   POST /api/checkout         confere preços e frete e cria o pagamento
+//                              (Mercado Pago no Brasil: Pix, cartão, boleto; PayPal no exterior)
+//   POST /api/paypal/capturar  confirma o pagamento PayPal quando o cliente volta
+//   POST /api/webhook/mercadopago  aviso do Mercado Pago quando um pagamento muda
+//   GET  /api/admin/pedidos    lista de pedidos (precisa da senha ADMIN_SENHA)
+//
+// Sem as chaves configuradas, tudo roda em "modo demonstração": frete por tabela
+// e nenhum pagamento de verdade.
+
+import catalogo from '../../site/produtos.json' with { type: 'json' };
+import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
+import { limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar } from '../../site/js/frete-calc.js';
+
+const PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    const cors = cabecalhosCors(request, env);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
+
+    try {
+      const rota = `${request.method} ${url.pathname}`;
+      let resposta;
+      if (rota === 'POST /api/frete') resposta = await rotaFrete(await lerJson(request), env);
+      else if (rota === 'POST /api/checkout') resposta = await rotaCheckout(await lerJson(request), env);
+      else if (rota === 'POST /api/paypal/capturar') resposta = await rotaCapturarPaypal(await lerJson(request), env);
+      else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
+      else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
+      else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else return json({ erro: 'Rota não encontrada.' }, 404, cors);
+      return json(resposta, 200, cors);
+    } catch (erro) {
+      const status = erro instanceof ErroCliente ? 400 : 500;
+      if (status === 500) console.error(erro);
+      return json({ erro: status === 400 ? erro.message : 'Erro no servidor. Tente de novo em instantes.' }, status, cors);
+    }
+  },
+};
+
+class ErroCliente extends Error {}
+
+// ---------- Frete ----------
+
+async function rotaFrete(corpo, env) {
+  const itens = validarItens(corpo.itens);
+  return { opcoes: await calcularFrete(corpo.destino || {}, itens, env) };
+}
+
+async function calcularFrete(destino, itens, env) {
+  const pais = String(destino.pais || 'BR').toUpperCase();
+  if (pais !== 'BR') return comErroCliente(() => freteInternacionalTabela(tabelaFrete, pais, itens));
+  const cep = limparCep(destino.cep);
+  if (cep.length !== 8) throw new ErroCliente('CEP inválido. Use 8 números.');
+  if (!env.MELHOR_ENVIO_TOKEN) return freteBrasilTabela(tabelaFrete, cep, itens);
+  return freteMelhorEnvio(cep, itens, env);
+}
+
+async function freteMelhorEnvio(cep, itens, env) {
+  const base = env.MELHOR_ENVIO_SANDBOX === 'sim' ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br';
+  const resposta = await fetch(`${base}/api/v2/me/shipment/calculate`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${env.MELHOR_ENVIO_TOKEN}`,
+      // O Melhor Envio pede um nome de aplicação e um e-mail de contato aqui.
+      'User-Agent': `Loja Paranoia (${env.CONTATO_EMAIL || 'contato@suaparanoia.com.br'})`,
+    },
+    body: JSON.stringify({
+      from: { postal_code: limparCep(env.CEP_ORIGEM) },
+      to: { postal_code: cep },
+      products: itens.map(({ produto, qtd }) => ({
+        id: produto.id,
+        width: produto.caixa_cm.largura,
+        height: produto.caixa_cm.altura,
+        length: produto.caixa_cm.comprimento,
+        weight: produto.peso_kg,
+        insurance_value: produto.preco,
+        quantity: qtd,
+      })),
+      options: { receipt: false, own_hand: false },
+    }),
+  });
+  if (!resposta.ok) {
+    console.error('Melhor Envio respondeu', resposta.status, await resposta.text());
+    throw new Error('Falha no Melhor Envio');
+  }
+  const servicos = await resposta.json();
+  const opcoes = servicos
+    .filter((s) => !s.error && s.price)
+    .map((s) => ({
+      id: `me-${s.id}`,
+      nome: `${s.name} (${s.company?.name || 'transportadora'})`,
+      preco: arredondar(Number(s.custom_price || s.price)),
+      prazo: `${s.custom_delivery_time || s.delivery_time} dias úteis`,
+    }))
+    .sort((a, b) => a.preco - b.preco);
+  if (!opcoes.length) throw new ErroCliente('Não há entrega disponível para esse CEP.');
+  return opcoes;
+}
+
+// ---------- Checkout ----------
+
+async function rotaCheckout(corpo, env) {
+  const itens = validarItens(corpo.itens);
+  const cliente = validarCliente(corpo.cliente);
+  const internacional = cliente.pais !== 'BR';
+
+  // O preço e o frete são recalculados aqui, nunca aceitos do navegador.
+  const opcoes = await calcularFrete({ pais: cliente.pais, cep: cliente.cep }, itens, env);
+  const frete = opcoes.find((o) => o.id === corpo.freteId);
+  if (!frete) throw new ErroCliente('Escolha uma opção de frete.');
+
+  const moeda = internacional ? 'USD' : 'BRL';
+  const linhas = itens.map(({ produto, tamanho, qtd }) => ({
+    id: produto.id,
+    nome: `${produto.nome} (tam. ${tamanho})`,
+    qtd,
+    preco: internacional ? produto.preco_usd : produto.preco,
+  }));
+  const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
+  const pedido = {
+    numero: gerarNumeroPedido(),
+    criadoEm: new Date().toISOString(),
+    status: 'aguardando pagamento',
+    moeda,
+    itens: linhas,
+    frete: { nome: frete.nome, preco: frete.preco, prazo: frete.prazo },
+    subtotal,
+    total: arredondar(subtotal + frete.preco),
+    cliente,
+    pagamento: internacional ? 'paypal' : 'mercadopago',
+  };
+
+  if (internacional && !(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return pedidoDemonstracao(pedido, env);
+  if (!internacional && !env.MERCADOPAGO_ACCESS_TOKEN) return pedidoDemonstracao(pedido, env);
+
+  const urlPagamento = internacional ? await criarOrdemPaypal(pedido, env) : await criarPreferenciaMercadoPago(pedido, env);
+  await salvarPedido(env, pedido);
+  return { numero: pedido.numero, total: pedido.total, moeda, urlPagamento };
+}
+
+async function pedidoDemonstracao(pedido, env) {
+  pedido.status = 'demonstração (sem cobrança)';
+  await salvarPedido(env, pedido);
+  return { numero: pedido.numero, total: pedido.total, moeda: pedido.moeda, demonstracao: true };
+}
+
+async function criarPreferenciaMercadoPago(pedido, env) {
+  const site = env.SITE_URL;
+  const resposta = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      external_reference: pedido.numero,
+      items: pedido.itens.map((l) => ({ id: l.id, title: l.nome, quantity: l.qtd, unit_price: l.preco, currency_id: 'BRL' })),
+      shipments: { cost: pedido.frete.preco, mode: 'not_specified' },
+      payer: { name: pedido.cliente.nome, email: pedido.cliente.email },
+      payment_methods: { installments: Number(env.PARCELAS_MAX || 6) },
+      statement_descriptor: 'PARANOIA',
+      back_urls: {
+        success: `${site}/#/obrigado?pedido=${pedido.numero}`,
+        pending: `${site}/#/obrigado?pedido=${pedido.numero}&pendente=1`,
+        failure: `${site}/#/checkout?falhou=1`,
+      },
+      auto_return: 'approved',
+      notification_url: `${env.API_URL}/api/webhook/mercadopago`,
+    }),
+  });
+  if (!resposta.ok) {
+    console.error('Mercado Pago respondeu', resposta.status, await resposta.text());
+    throw new Error('Falha no Mercado Pago');
+  }
+  const preferencia = await resposta.json();
+  pedido.mercadopagoPreferencia = preferencia.id;
+  return preferencia.init_point;
+}
+
+async function rotaWebhookMercadoPago(request, url, env) {
+  // O Mercado Pago só avisa o número do pagamento. Buscamos o pagamento direto
+  // na API deles, então um aviso falso não muda nada.
+  const corpo = await request.json().catch(() => ({}));
+  const tipo = corpo.type || url.searchParams.get('type') || url.searchParams.get('topic');
+  const idPagamento = corpo.data?.id || url.searchParams.get('data.id') || url.searchParams.get('id');
+  if (tipo !== 'payment' || !idPagamento || !env.MERCADOPAGO_ACCESS_TOKEN) return { ok: true };
+  const resposta = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(idPagamento)}`, {
+    headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}` },
+  });
+  if (!resposta.ok) return { ok: true };
+  const pagamento = await resposta.json();
+  const traducao = { approved: 'pago', pending: 'aguardando pagamento', in_process: 'em análise', rejected: 'recusado', cancelled: 'cancelado', refunded: 'devolvido' };
+  await atualizarPedido(env, pagamento.external_reference, {
+    status: traducao[pagamento.status] || pagamento.status,
+    formaPagamento: pagamento.payment_type_id,
+  });
+  return { ok: true };
+}
+
+// ---------- PayPal (vendas internacionais) ----------
+
+function basePaypal(env) {
+  return env.PAYPAL_SANDBOX === 'sim' ? 'https://api-m.sandbox.paypal.com' : 'https://api-m.paypal.com';
+}
+
+async function tokenPaypal(env) {
+  const resposta = await fetch(`${basePaypal(env)}/v1/oauth2/token`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Basic ${btoa(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_SECRET}`)}`,
+      'Content-Type': 'application/x-www-form-urlencoded',
+    },
+    body: 'grant_type=client_credentials',
+  });
+  if (!resposta.ok) throw new Error('Falha ao entrar no PayPal');
+  return (await resposta.json()).access_token;
+}
+
+async function criarOrdemPaypal(pedido, env) {
+  const token = await tokenPaypal(env);
+  const valor = (n) => n.toFixed(2);
+  const c = pedido.cliente;
+  const resposta = await fetch(`${basePaypal(env)}/v2/checkout/orders`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      intent: 'CAPTURE',
+      purchase_units: [{
+        reference_id: pedido.numero,
+        custom_id: pedido.numero,
+        amount: {
+          currency_code: 'USD',
+          value: valor(pedido.total),
+          breakdown: { item_total: { currency_code: 'USD', value: valor(pedido.subtotal) }, shipping: { currency_code: 'USD', value: valor(pedido.frete.preco) } },
+        },
+        items: pedido.itens.map((l) => ({ name: l.nome.slice(0, 127), quantity: String(l.qtd), unit_amount: { currency_code: 'USD', value: valor(l.preco) } })),
+        shipping: {
+          name: { full_name: c.nome },
+          address: { address_line_1: c.endereco.slice(0, 300), admin_area_2: c.cidade, postal_code: c.cep, country_code: c.pais },
+        },
+      }],
+      application_context: {
+        brand_name: 'PARANOIA',
+        shipping_preference: 'SET_PROVIDED_ADDRESS',
+        user_action: 'PAY_NOW',
+        return_url: `${env.SITE_URL}/#/obrigado?pedido=${pedido.numero}&paypal=1`,
+        cancel_url: `${env.SITE_URL}/#/checkout?falhou=1`,
+      },
+    }),
+  });
+  if (!resposta.ok) {
+    console.error('PayPal respondeu', resposta.status, await resposta.text());
+    throw new Error('Falha no PayPal');
+  }
+  const ordem = await resposta.json();
+  pedido.paypalOrdem = ordem.id;
+  return ordem.links.find((l) => l.rel === 'approve' || l.rel === 'payer-action').href;
+}
+
+async function rotaCapturarPaypal(corpo, env) {
+  const ordemId = String(corpo.ordem || '');
+  if (!/^[A-Z0-9]{5,40}$/.test(ordemId)) throw new ErroCliente('Pagamento PayPal inválido.');
+  if (!(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return { status: 'demonstração' };
+  const token = await tokenPaypal(env);
+  const resposta = await fetch(`${basePaypal(env)}/v2/checkout/orders/${ordemId}/capture`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+  });
+  const ordem = await resposta.json();
+  const numero = ordem.purchase_units?.[0]?.reference_id;
+  const pago = ordem.status === 'COMPLETED';
+  if (numero) await atualizarPedido(env, numero, { status: pago ? 'pago' : 'aguardando pagamento', formaPagamento: 'paypal' });
+  return { status: pago ? 'pago' : 'pendente', numero };
+}
+
+// ---------- Pedidos (Cloudflare KV, gratuito) ----------
+
+async function salvarPedido(env, pedido) {
+  if (!env.PEDIDOS) return;
+  await env.PEDIDOS.put(`pedido:${pedido.numero}`, JSON.stringify(pedido));
+}
+
+async function atualizarPedido(env, numero, mudancas) {
+  if (!env.PEDIDOS || !numero) return;
+  const atual = await env.PEDIDOS.get(`pedido:${numero}`, 'json');
+  if (!atual) return;
+  await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify({ ...atual, ...mudancas, atualizadoEm: new Date().toISOString() }));
+}
+
+async function rotaAdminPedidos(request, env) {
+  const senha = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ADMIN_SENHA || !senhasIguais(senha, env.ADMIN_SENHA)) throw new ErroCliente('Senha errada.');
+  if (!env.PEDIDOS) return { pedidos: [] };
+  const lista = await env.PEDIDOS.list({ prefix: 'pedido:', limit: 200 });
+  const pedidos = await Promise.all(lista.keys.map((k) => env.PEDIDOS.get(k.name, 'json')));
+  return { pedidos: pedidos.filter(Boolean).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)) };
+}
+
+function senhasIguais(a, b) {
+  if (a.length !== b.length) return false;
+  let diferenca = 0;
+  for (let i = 0; i < a.length; i++) diferenca |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diferenca === 0;
+}
+
+// ---------- Validação ----------
+
+function validarItens(itens) {
+  if (!Array.isArray(itens) || !itens.length || itens.length > 30) throw new ErroCliente('Carrinho vazio.');
+  return itens.map((item) => {
+    const produto = PRODUTOS.get(item.id);
+    if (!produto) throw new ErroCliente('Produto não encontrado.');
+    const tamanho = String(item.tamanho || '');
+    if (!produto.tamanhos.includes(tamanho)) throw new ErroCliente(`Escolha um tamanho para ${produto.nome}.`);
+    const qtd = Math.trunc(Number(item.qtd));
+    if (!(qtd >= 1 && qtd <= 10)) throw new ErroCliente('Quantidade inválida.');
+    return { produto, tamanho, qtd };
+  });
+}
+
+function validarCliente(c) {
+  if (!c || typeof c !== 'object') throw new ErroCliente('Preencha seus dados.');
+  const texto = (v, max = 200) => String(v || '').trim().slice(0, max);
+  const cliente = {
+    nome: texto(c.nome, 120),
+    email: texto(c.email, 120),
+    telefone: texto(c.telefone, 30),
+    pais: texto(c.pais || 'BR', 2).toUpperCase(),
+    cep: texto(c.cep, 20),
+    endereco: texto(c.endereco, 300),
+    cidade: texto(c.cidade, 100),
+    estado: texto(c.estado, 60),
+    documento: texto(c.documento, 20),
+  };
+  if (cliente.nome.length < 3) throw new ErroCliente('Informe seu nome completo.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cliente.email)) throw new ErroCliente('E-mail inválido.');
+  if (!cliente.endereco || !cliente.cidade) throw new ErroCliente('Preencha o endereço de entrega.');
+  if (cliente.pais === 'BR' && limparCep(cliente.cep).length !== 8) throw new ErroCliente('CEP inválido.');
+  return cliente;
+}
+
+// ---------- Utilidades ----------
+
+function comErroCliente(fn) {
+  try { return fn(); } catch (e) { throw new ErroCliente(e.message); }
+}
+
+function gerarNumeroPedido() {
+  const data = new Date().toISOString().slice(2, 10).replace(/-/g, '');
+  const aleatorio = crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().slice(0, 5);
+  return `PN${data}-${aleatorio}`;
+}
+
+function statusConfiguracao(env) {
+  return {
+    freteReal: Boolean(env.MELHOR_ENVIO_TOKEN),
+    mercadoPago: Boolean(env.MERCADOPAGO_ACCESS_TOKEN),
+    paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET),
+    pedidosSalvos: Boolean(env.PEDIDOS),
+  };
+}
+
+async function lerJson(request) {
+  try { return await request.json(); } catch { throw new ErroCliente('Pedido mal formatado.'); }
+}
+
+function cabecalhosCors(request, env) {
+  const origem = request.headers.get('Origin') || '';
+  const permitidas = String(env.SITE_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const liberar = !permitidas.length || permitidas.includes(origem) || origem.startsWith('http://localhost');
+  return {
+    'Access-Control-Allow-Origin': liberar ? origem || '*' : permitidas[0],
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    Vary: 'Origin',
+  };
+}
+
+function json(dados, status, cabecalhos) {
+  return new Response(JSON.stringify(dados), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', ...cabecalhos } });
+}

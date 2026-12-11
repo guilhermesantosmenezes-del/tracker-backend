@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PARANOIA — Bad Vibes</title>
+  <meta name="description" content="Camisetas PARANOIA. Coleção Bad Vibes. Envio para todo o Brasil e para o exterior.">
+  <meta property="og:title" content="PARANOIA — Bad Vibes">
+  <meta property="og:image" content="img/nma.webp">
+  <link rel="icon" href="img/logo.png">
+  <link rel="preload" href="fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/loja.css">
+  <script>
+    // Endereço do servidor da loja (Cloudflare Worker). Vazio = modo demonstração.
+    window.LOJA_API = '';
+  </script>
+</head>
+<body>
+  <div class="aviso-topo" id="aviso-topo">Envio para todo o Brasil e para o exterior · Pix, cartão e boleto</div>
+
+  <header class="topo">
+    <a href="#/" class="topo-logo" aria-label="PARANOIA, página inicial"><img src="img/logo.png" alt="PARANOIA" width="160" height="76"></a>
+    <nav class="topo-menu" aria-label="Menu">
+      <a href="#/">Loja</a>
+      <a href="#/sobre">Sobre</a>
+      <a href="#/trocas">Trocas e envio</a>
+    </nav>
+    <a href="#/carrinho" class="topo-carrinho" aria-label="Carrinho">Carrinho <span id="contador" class="contador">0</span></a>
+  </header>
+
+  <main id="conteudo" tabindex="-1"></main>
+
+  <footer class="rodape">
+    <img src="img/logo.png" alt="PARANOIA" width="120" height="57">
+    <div class="rodape-colunas">
+      <div>
+        <h3>Ajuda</h3>
+        <a href="#/trocas">Trocas e devoluções</a>
+        <a href="#/trocas">Prazos de envio</a>
+        <a href="#/sobre">Contato</a>
+      </div>
+      <div>
+        <h3>Pagamento</h3>
+        <p>Pix · Cartão de crédito · Boleto<br>Mercado Pago no Brasil<br>PayPal para fora do Brasil</p>
+      </div>
+      <div>
+        <h3>Siga</h3>
+        <!-- SUPOSIÇÃO: confirme o @ do Instagram -->
+        <a href="https://instagram.com/suaparanoia" rel="noopener">Instagram</a>
+      </div>
+    </div>
+    <p class="rodape-legal">PARANOIA © <span id="ano"></span> · CNPJ a preencher</p>
+  </footer>
+
+  <div class="aviso-flutuante" id="aviso" role="status" aria-live="polite"></div>
+  <script type="module" src="js/loja.js"></script>
+</body>
+</html>

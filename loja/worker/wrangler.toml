@@ -1,0 +1,29 @@
+# Configuração do servidor da loja no Cloudflare Workers (plano gratuito).
+# As chaves secretas NÃO ficam aqui. Elas são cadastradas com:
+#   npx wrangler secret put MERCADOPAGO_ACCESS_TOKEN
+#   npx wrangler secret put MELHOR_ENVIO_TOKEN
+#   npx wrangler secret put PAYPAL_CLIENT_ID
+#   npx wrangler secret put PAYPAL_SECRET
+#   npx wrangler secret put ADMIN_SENHA
+name = "loja-paranoia-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Endereço da loja (onde o cliente volta depois de pagar). SUPOSIÇÃO até o domínio ser trocado.
+SITE_URL = "https://loja-paranoia.pages.dev"
+# Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
+API_URL = "https://loja-paranoia-api.workers.dev"
+# CEP de onde as camisetas saem. SUPOSIÇÃO: troque pelo CEP real.
+CEP_ORIGEM = "01001000"
+CONTATO_EMAIL = "contato@suaparanoia.com.br"
+PARCELAS_MAX = "6"
+# "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
+MELHOR_ENVIO_SANDBOX = "sim"
+PAYPAL_SANDBOX = "sim"
+
+# Onde os pedidos ficam guardados (Cloudflare KV, gratuito).
+# Crie com: npx wrangler kv namespace create PEDIDOS  e cole o id abaixo.
+# [[kv_namespaces]]
+# binding = "PEDIDOS"
+# id = "COLE_O_ID_AQUI"
