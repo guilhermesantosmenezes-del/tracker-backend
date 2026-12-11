@@ -99,18 +99,15 @@ function precoEuro(p, variante) {
 
 function blocoPreco(valor, grande, produto) {
   if (produto && ehEuropa(produto)) {
-    const eur = precoEuro(produto);
+    const eur = dinheiro(precoEuro(produto), 'EUR');
     return grande
-      ? `<p class="preco">${dinheiro(eur, 'EUR')}</p><p class="parcelas">Preço em euro, com envio de dentro da Europa.</p>`
-      : `<span>${dinheiro(eur, 'EUR')}</span>`;
+      ? `<p class="preco">${eur}</p><p class="parcelas">Preço em euro, com envio de dentro da Europa</p>`
+      : `<p>${eur}</p><small>enviado da Europa</small>`;
   }
-  const parcela = `${parcelas()}x de ${brl(valor / parcelas())} sem juros`;
-  if (grande) {
-    return `<p class="preco">${brl(valor)}</p>
-      ${pctPix() ? `<p class="parcelas"><span class="marca">${brl(precoPix(valor))} no Pix</span> (${pctPix()}% de desconto)</p>` : ''}
-      <p class="parcelas">ou ${parcela}, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`;
-  }
-  return `<span>${brl(valor)}</span>${pctPix() ? `<span class="marca">${brl(precoPix(valor))} no Pix</span>` : `<span>ou ${parcela}</span>`}`;
+  const pix = pctPix() ? `<span class="preco-pix">${brl(precoPix(valor))} no Pix</span>` : '';
+  return grande
+    ? `<p class="preco">${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou ${parcelas()}x de ${brl(valor / parcelas())} sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
+    : `<p>${brl(valor)}</p><small>${pix || `ou ${parcelas()}x de ${brl(valor / parcelas())}`}</small>`;
 }
 
 function itensDoCarrinho() {
@@ -120,70 +117,72 @@ function itensDoCarrinho() {
 // ---------- páginas ----------
 
 function card(p) {
-  const { tipo, nome } = partesDoNome(p);
+  const { nome } = partesDoNome(p);
   const variaPreco = p.variantes.some((v) => v.preco !== p.preco);
   return `
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
-      <div class="card-foto">
-        <img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">
-        ${p.imagens[1] ? `<img src="${p.imagens[1].replace('.webp', '-p.webp')}" alt="" loading="lazy">` : ''}
-        ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}
-      </div>
+      <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img src="${p.imagens[1].replace('.webp', '-p.webp')}" alt="" loading="lazy">` : ''}
+        ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(nome)}</h3>
-      <p class="tipo">${esc(tipo || 'Paranoia')}</p>
-      <p class="valores">${variaPreco && !ehEuropa(p) ? '<small>a partir de</small>' : ''}${blocoPreco(p.preco, false, p)}</p>
+      ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
+      ${blocoPreco(p.preco, false, p)}
     </a>`;
 }
 
 function paginaInicial() {
+  // Fotos de campanha (ensaio Bad Vibes) em img/capa/.
+  const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'].map((n) => `img/capa/${n}.webp`);
+  const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
   const filtros = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios'], ['europa', 'Europe Collection']]
     .filter(([c]) => c === 'todos' || estado.produtos.some((p) => (c === 'europa' ? ehEuropa(p) : !ehEuropa(p) && p.categoria === c)));
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const daEuropa = estado.produtos.filter(ehEuropa);
-  const tresCamisetas = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
+  const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
+  const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
     <section class="capa">
-      <figure><img src="img/capa/fears-grow-old.webp" alt="Costas da camiseta Fears Grow Old, numa rua de casarões coloridos" fetchpriority="high"></figure>
-      <figure class="principal"><img src="img/capa/evil-walks-beside-me.webp" alt="Camiseta Evil walks beside me, vestida na porta de uma mercearia" fetchpriority="high"></figure>
-      <figure><img src="img/capa/reign-in-hell.webp" alt="Camiseta Reign in Hell, vestida na calçada" loading="lazy"></figure>
+      ${colunas.map((lista) => `<div class="capa-coluna">${lista.map((src, i) => `<img src="${src}" alt="" class="${i === 0 ? 'ativa' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>`).join('')}
       <div class="capa-texto">
-        <h1><span>Bad days,</span> <span>todos os dias.</span></h1>
-        <p>Estampas autorais, feitas em Minas.</p>
+        <h1>Bad <span class="contorno">Vibes</span></h1>
+        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
         <a href="#colecao" class="botao curto">Ver a coleção</a>
       </div>
     </section>
-
+    <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
+    <div class="faixa-ofertas">
+      <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
+      <span>Leve 3 camisetas: ${tres}% off</span>
+      ${pctPix() ? `<span>${pctPix()}% off no Pix</span>` : ''}
+    </div>
     <section class="secao" id="colecao">
-      <div class="secao-titulo">
-        <h2>A coleção</h2>
-        <p>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}. Levando 3 camisetas, você paga ${tresCamisetas}% menos.</p>
-      </div>
+      <div class="secao-titulo"><h2>Coleção</h2><span>${estado.produtos.length} peças</span></div>
       <div class="filtros" role="group" aria-label="Filtrar por tipo">
         ${filtros.map(([c, n], i) => `<button type="button" data-filtro="${c}" aria-pressed="${i === 0}">${n}</button>`).join('')}
       </div>
       <div class="grade" id="grade">${doBrasil.map(card).join('')}${daEuropa.map(card).join('')}</div>
     </section>
-
-    <section class="porque">
-      <figure><img src="img/capa/blinding-faith.webp" alt="Camiseta Blinding Faith, marrom, vestida" loading="lazy"></figure>
-      <div class="porque-texto">
-        <h2>Básica ou oversized</h2>
-        <ul class="porque-lista">
-          <li><strong>Oversized, malha ${esc(estado.malha.Oversized || '')}</strong><span>Mais encorpada, com corte largo.</span></li>
-          <li><strong>Básica, malha ${esc(estado.malha['Básica'] || '')}</strong><span>Mais leve, com corte tradicional.</span></li>
-          ${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}.</span></li>`).join('')}
-        </ul>
+    <section class="secao modelos">
+      <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
+      <div class="modelos-grade">
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '')}</p><p>Mais encorpada, corte largo.</p></div>
+        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '')}</p><p>Mais leve, corte tradicional.</p></div>
+        <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
     </section>
-
+    <section class="secao drop">
+      <div>
+        <h2>Próximo drop</h2>
+        <p>Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.</p>
+      </div>
+      <a class="botao curto" href="${linkZap('Quero entrar na lista do próximo drop da PARANOIA.')}" target="_blank" rel="noopener">Me avise no WhatsApp</a>
+    </section>
     ${daEuropa.length ? `
     <section class="secao europa">
       <div>
-        <h2>Mora na Europa?</h2>
-        <p>A Europe Collection é feita sob encomenda e enviada de dentro da Europa para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Preço em euro, sem taxa de importação.</p>
-        <button type="button" class="botao curto secundario" data-ir-filtro="europa">Ver a Europe Collection</button>
+        <h2>Europe Collection</h2>
+        <p>Feita sob encomenda e enviada de dentro da Europa para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Preço em euro, sem taxa de importação.</p>
+        <button type="button" class="botao curto vazado" data-ir-filtro="europa">Ver a Europe Collection</button>
       </div>
-      <div class="europa-fotos">${daEuropa.slice(0, 2).map((p) => `<img src="${p.miniatura}" alt="${esc(p.nome)}" loading="lazy">`).join('')}</div>
     </section>` : ''}`;
 
   const filtrar = (f) => {
@@ -196,8 +195,26 @@ function paginaInicial() {
   $conteudo.querySelectorAll('.filtros button').forEach((b) => b.addEventListener('click', () => filtrar(b.dataset.filtro)));
   $conteudo.querySelector('[data-ir-filtro]')?.addEventListener('click', () => {
     filtrar('europa');
-    document.getElementById('colecao').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    document.getElementById('colecao').scrollIntoView();
   });
+  animarCapa();
+}
+
+let timerCapa;
+function animarCapa() {
+  clearInterval(timerCapa);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let passo = 0;
+  timerCapa = setInterval(() => {
+    const colunas = document.querySelectorAll('.capa-coluna');
+    if (!colunas.length) return clearInterval(timerCapa);
+    const coluna = colunas[passo % colunas.length]; // uma coluna por vez, corte seco
+    const fotos = coluna.querySelectorAll('img');
+    const atual = [...fotos].findIndex((f) => f.classList.contains('ativa'));
+    fotos[atual].classList.remove('ativa');
+    fotos[(atual + 1) % fotos.length].classList.add('ativa');
+    passo += 1;
+  }, 1400);
 }
 
 function paginaProduto(id) {
@@ -217,46 +234,49 @@ function paginaProduto(id) {
   const { tipo, nome } = partesDoNome(p);
   const europa = ehEuropa(p);
   const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
+  const relacionados = estado.produtos.filter((x) => x.id !== p.id && ehEuropa(x) === europa && x.categoria !== p.categoria).slice(0, 4);
   $conteudo.innerHTML = `
     <section class="produto">
       <div class="produto-fotos">
-        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(nome)}, foto ${i + 1} de ${p.imagens.length}" width="960" height="1200" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
+        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
       </div>
       <div class="produto-info">
-        <p class="migalha"><a href="#/">Loja</a> / ${esc(europa ? 'Europe Collection' : tipo || 'Paranoia')}</p>
+        <small class="rotulo" style="margin-top:0">${esc(europa ? 'Europe Collection' : tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
         <div id="bloco-preco">${blocoPreco(p.preco, true, p)}</div>
         <div id="opcoes"></div>
         <p class="erro" id="erro-escolha" hidden></p>
-        <div class="comprar"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
+        <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
         ${europa
           ? '<p class="aviso-europa">Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p>'
-          : `<ul class="confianca"><li>Postamos de Ponte Nova (MG) em até 2 dias úteis</li><li>Troca em até 7 dias depois de receber</li><li>Pagamento pelo Mercado Pago, com Pix na hora</li></ul>`}
+          : `<ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de Ponte Nova, MG</li><li>Troca em 7 dias</li></ul>
+             ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
+        ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${europa ? '' : `<div class="frete">
-          <label for="cep-produto">Quanto custa e quando chega</label>
+          <span class="rotulo" style="margin-top:0">Calcular frete e prazo</span>
           <form id="form-frete">
-            <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}">
+            <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
             <button class="botao">Calcular</button>
           </form>
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
-        ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${p.descricao ? `<p class="descricao">${esc(p.descricao)}</p>` : ''}
         ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
     </section>
+    ${relacionados.length ? `<section class="secao relacionados"><div class="secao-titulo"><h2>Complete o look</h2></div><div class="grade">${relacionados.map(card).join('')}</div></section>` : ''}
     <div class="barra-compra" id="barra-compra"><div><strong id="preco-barra"></strong><small id="pix-barra"></small></div><button class="botao" id="comprar-barra">Comprar</button></div>`;
 
   const desenharOpcoes = () => {
     document.getElementById('opcoes').innerHTML = p.opcoes.map((o, i) => {
       const tamanho = /tamanho/i.test(o.nome);
-      return `<div class="opcao">
-        <div class="opcao-cabeca"><span id="rotulo-op-${i}">${esc(o.nome)}</span>
-          ${tamanho ? `<a href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no WhatsApp</a>` : ''}</div>
-        <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
-          ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : 'disabled title="Esgotado"'}>${esc(val)}</button>`).join('')}
-        </div></div>`;
+      return `
+      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !tamanho ? `: <b>${esc(escolha[i])}</b>` : ''}</span>
+        ${tamanho ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
+      <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
+        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : 'disabled title="Esgotado"'}>${esc(val)}</button>`).join('')}
+      </div>`;
     }).join('');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
       escolha[Number(b.dataset.op)] = b.dataset.valor;
