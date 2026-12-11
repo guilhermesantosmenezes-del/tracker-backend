@@ -313,3 +313,7 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .avisos-email li::before { content: ''; position: absolute; left: 0; top: 7px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
 .avisos-email li.falhou::before { background: var(--alerta); }
 .avisos-email small { display: block; color: var(--suave); }
+
+.linha-link { display: flex; align-items: center; justify-content: space-between; gap: 12px; text-decoration: none; color: inherit; }
+.linha-link span:first-child { display: grid; gap: 4px; }
+.linha-link small { color: var(--suave); font-size: 13px; }

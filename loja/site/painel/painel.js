@@ -207,9 +207,42 @@ async function telaInicio() {
     </section>
 
     <section class="secao" id="carrinhos"></section>
+    <section class="secao" id="inscritos-resumo"></section>
   </div>`;
   ligarInstalar();
   desenharCarrinhos(viva);
+  desenharResumoInscritos(viva);
+}
+
+async function desenharResumoInscritos(viva) {
+  const r = await api.inscritos().catch(() => null);
+  const alvo = $('#inscritos-resumo');
+  if (!viva() || !alvo || !r) return;
+  const semana = r.inscritos.filter((i) => Date.now() - new Date(i.criadoEm) < 7 * 86400e3).length;
+  alvo.innerHTML = `<a class="cartao linha-link" href="#/inscritos"><span><strong>Lista de e-mails</strong><small>${numeroBr(r.inscritos.length)} ${r.inscritos.length === 1 ? 'pessoa' : 'pessoas'} · ${semana} nos últimos 7 dias</small></span><span class="seta"></span></a>`;
+}
+
+async function telaInscritos() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Lista de e-mails', { voltar: '#/' }) + carregando(4);
+  const r = await tentar(() => api.inscritos());
+  if (!viva() || !r) return;
+  const nomeOferta = { 'primeira-compra': 'cupom 1ª compra', 'proximo-drop': 'próximo drop' };
+  $app.innerHTML = `${cabecalho('Lista de e-mails', { voltar: '#/' })}
+  <div class="tela">
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Na lista</span><div class="valor">${numeroBr(r.inscritos.length)}</div></div>
+      <div class="kpi"><span class="etiqueta">Usaram o cupom</span><div class="valor">${numeroBr(r.inscritos.filter((i) => i.cupomUsado).length)}</div></div>
+    </div>
+    ${r.inscritos.length ? `<button class="botao claro largo secao" id="copiar-emails">Copiar todos os e-mails</button>
+    <div class="lista secao">${r.inscritos.map((i) => `<div class="item" style="cursor:default"><div class="meio"><div class="linha1"><span class="nome">${esc(i.email)}</span></div>
+      <div class="linha2"><span>${haQuanto(new Date(i.criadoEm).getTime())} · ${esc(i.origem === 'barra' ? 'barrinha' : i.origem || 'loja')} · ${i.ofertas.map((o) => esc(nomeOferta[o] || o)).join(', ')}</span>${i.cupomUsado ? '<span class="pilula enviado">usou cupom</span>' : ''}</div></div></div>`).join('')}</div>` : '<div class="cartao vazio secao"><strong>Ninguém na lista ainda</strong>Quem deixar o e-mail no aviso da loja aparece aqui.</div>'}
+    <p class="nota" style="margin-top:14px">Cada pessoa marcou que aceita receber e-mails. O texto que ela aceitou fica guardado junto com a data.</p>
+  </div>`;
+  $('#copiar-emails')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(r.inscritos.map((i) => i.email).join(', ')).catch(() => {});
+    vibrar(); avisar('E-mails copiados.');
+  });
 }
 
 // Carrinhos parados: quem marcou "pode me lembrar" no checkout e não comprou.
@@ -1252,6 +1285,7 @@ function rotear() {
   if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
   if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1]) : telaProdutos();
   if (partes[0] === 'materias') return partes[1] ? telaMateria(partes[1]) : telaMaterias();
+  if (partes[0] === 'inscritos') return telaInscritos();
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
   if (partes[0] === 'acessos') return telaAcessos();

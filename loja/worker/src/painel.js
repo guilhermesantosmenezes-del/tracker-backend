@@ -30,6 +30,7 @@
 
 import { avisarCliente } from './emails.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
+import { listaDeInscritos } from './inscricoes.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 
@@ -74,6 +75,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET visitante/:chave') r = await historicoDoVisitante(env, Number(chave));
     else if (rota === 'GET visitantes') r = await listaDeVisitantes(env);
     else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
+    else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {

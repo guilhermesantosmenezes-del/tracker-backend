@@ -255,3 +255,28 @@ test('carrinho abandonado: guarda com consentimento, lembra uma vez depois de 3 
     assert.equal((await chamar(env, `/api/carrinho/${link[1]}`)).status, 400);
   } finally { globalThis.fetch = fetchOriginal; }
 });
+
+test('inscrição na lista: exige consentimento, não duplica, cupom uma vez por e-mail', async () => {
+  const { conferirCupom, marcarCupomUsado } = await import('../src/inscricoes.js');
+  const env = novoEnv();
+  const token = await entrar(env);
+  const inscrever = (corpo) => chamar(env, '/api/inscricao', { metodo: 'POST', corpo });
+  assert.equal((await inscrever({ email: 'a@b.com', oferta: 'primeira-compra' })).status, 400);
+  assert.equal((await inscrever({ email: 'errado', oferta: 'primeira-compra', consentimento: true })).status, 400);
+  const r = await (await inscrever({ email: 'Ana@Exemplo.com', oferta: 'primeira-compra', consentimento: true, origem: 'popup', pagina: '/' })).json();
+  assert.deepEqual([r.ok, r.cupom, r.jaInscrito], [true, 'BEMVINDO10', false]);
+  const de_novo = await (await inscrever({ email: 'ana@exemplo.com', oferta: 'primeira-compra', consentimento: true })).json();
+  assert.equal(de_novo.jaInscrito, true);
+  assert.equal(de_novo.cupom, 'BEMVINDO10');
+  const drop = await (await inscrever({ email: 'bia@exemplo.com', oferta: 'proximo-drop', consentimento: true, origem: 'barra' })).json();
+  assert.equal(drop.cupom, undefined);
+  const guardado = JSON.parse(env.PEDIDOS.dados.get('inscrito:ana@exemplo.com').valor);
+  assert.match(guardado.consentimentos[0].texto, /10% de desconto/);
+  const lista = (await (await chamar(env, '/api/painel/inscritos', { token })).json()).inscritos;
+  assert.equal(lista.length, 2);
+  assert.equal(await conferirCupom(env, 'bemvindo10', 'ana@exemplo.com'), 10);
+  await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'bia@exemplo.com'));
+  await marcarCupomUsado(env, 'ana@exemplo.com', 'PN1');
+  await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'ana@exemplo.com'), /já usou/);
+  assert.match((await (await inscrever({ email: 'ana@exemplo.com', oferta: 'primeira-compra', consentimento: true })).json()).aviso, /já usou/);
+});

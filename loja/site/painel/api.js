@@ -51,6 +51,7 @@ const real = {
   visitante: (numero) => chamar(`/api/painel/visitante/${numero}`),
   visitantes: () => chamar('/api/painel/visitantes'),
   carrinhos: () => chamar('/api/painel/carrinhos'),
+  inscritos: () => chamar('/api/painel/inscritos'),
 };
 
 // ---------- demonstração (tudo neste aparelho) ----------
@@ -258,6 +259,12 @@ const demonstracao = {
   },
   async apagarMateria(s) { const d = await estadoDemo(); d.materias = d.materias.filter((x) => x.slug !== s); guardarDemo(); await espera(); },
   async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
+  async inscritos() {
+    await espera();
+    const agora = Date.now();
+    const nomes = ['joao.p', 'mari.alves', 'th.costa', 'bruna.s', 'rafa.lima', 'gui.n', 'lele', 'otavio.r', 'nina.f', 'pedro.h', 'carol.m', 'diego'];
+    return { demonstracao: true, inscritos: nomes.map((n, i) => ({ email: `${n}@exemplo.com`, criadoEm: new Date(agora - (i * i + 1) * 5 * 3600e3).toISOString(), ofertas: [i % 3 ? 'primeira-compra' : 'proximo-drop'], origem: i % 2 ? 'barra' : 'popup', cupomUsado: i % 4 === 1 })) };
+  },
   async carrinhos() {
     const d = await estadoDemo(); await espera();
     const prods = d.catalogo.produtos.filter((p) => !p.colecao && p.variantes.length);
