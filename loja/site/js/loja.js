@@ -6,6 +6,7 @@ import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante,
 } from './frete-calc.js';
 import { textoParaHtml, dataPorExtenso } from './texto.js';
+import { iniciarCaptura } from './captura.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -564,6 +565,11 @@ function paginaCheckout() {
           <fieldset>
             <legend>4. Pagamento</legend>
             <div class="escolhas" id="forma-pagamento"></div>
+            <div class="cupom-linha">
+              <label><span class="sr">Cupom de desconto</span><input class="campo" id="cupom" placeholder="Cupom de desconto" autocomplete="off" autocapitalize="characters"></label>
+              <button type="button" id="aplicar-cupom">Aplicar</button>
+            </div>
+            <p class="nota" id="msg-cupom" aria-live="polite"></p>
           </fieldset>
           <p class="erro" id="erro-checkout" hidden></p>
           <button class="botao" id="pagar">Ir para o pagamento</button>
@@ -618,6 +624,26 @@ function paginaCheckout() {
     }
   };
 
+  const $cupom = document.getElementById('cupom');
+  const aplicarCupom = () => {
+    const msg = document.getElementById('msg-cupom');
+    const codigo = $cupom.value.trim().toUpperCase();
+    estado.cupom = null;
+    if (!codigo) { msg.textContent = ''; return resumoCheckout(); }
+    const cupom = (estado.regras.cupons || []).find((c) => c.codigo === codigo);
+    if (!cupom) msg.textContent = 'Cupom não encontrado. Confira as letras e os números.';
+    else if (moedaDoPais(estado.tabelaFrete, $pais.value) !== 'BRL') msg.textContent = 'Este cupom vale só para compras com entrega no Brasil.';
+    else {
+      estado.cupom = cupom;
+      msg.textContent = `Cupom ${cupom.codigo} aplicado: ${cupom.percentual}% de desconto. Ele não soma com o desconto por quantidade.`;
+    }
+    resumoCheckout();
+  };
+  document.getElementById('aplicar-cupom').addEventListener('click', aplicarCupom);
+  $cupom.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); aplicarCupom(); } });
+  $pais.addEventListener('change', () => { if ($cupom.value) aplicarCupom(); });
+  try { $cupom.value = localStorage.getItem('paranoia-cupom') || ''; } catch { /* modo privado */ }
+
   if (temEuropaNoCarrinho()) $pais.value = 'PT';
   $pais.addEventListener('change', atualizarPais);
   $cep.addEventListener('change', async () => {
@@ -637,7 +663,7 @@ function paginaCheckout() {
     botao.disabled = true;
     botao.textContent = 'Abrindo pagamento…';
     try {
-      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento };
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null };
       registrar('checkout', '/checkout');
       const resposta = MODO_DEMO ? pedidoDemonstracao() : await chamarApi('/api/checkout', corpo);
       if (resposta.urlPagamento) { location.href = resposta.urlPagamento; return; }
@@ -652,6 +678,7 @@ function paginaCheckout() {
   });
 
   atualizarPais();
+  if ($cupom.value) aplicarCupom();
 }
 
 function validarFormulario(d) {
@@ -674,22 +701,25 @@ function resumoCheckout() {
   const pais = document.getElementById('pais')?.value || 'BR';
   const moeda = moedaDoPais(estado.tabelaFrete, pais);
   const pix = document.querySelector('[name=pagamento]:checked')?.value === 'pix';
+  const cupomPercentual = moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0;
   let conta;
   try {
-    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix });
+    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix, cupomPercentual });
   } catch (erro) {
     el.innerHTML = `<h2>Seu pedido</h2><p class="erro">${esc(erro.message)}</p>`;
     return;
   }
   const frete = estado.freteCheckout?.preco;
   const valorPix = document.getElementById('valor-pix');
-  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
+  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
     ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(l.detalhe)})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
+      ${conta.descontoCupom ? `<div class="desconto"><span>Cupom ${esc(estado.cupom.codigo)} (${conta.percentualCupom}%)</span><span>−${brl(conta.descontoCupom)}</span></div>` : ''}
+      ${conta.cupomIgnorado ? '<p class="nota">O desconto por quantidade é maior que o do cupom, então ele foi usado no lugar.</p>' : ''}
       ${conta.descontoPix ? `<div class="desconto"><span>${pctPix()}% off no Pix</span><span>−${brl(conta.descontoPix)}</span></div>` : ''}
       <div><span>Frete</span><span>${frete == null ? '—' : frete === 0 ? 'grátis' : dinheiro(frete, moeda)}</span></div>
       <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos + (frete || 0), moeda)}</span></div>
@@ -1050,6 +1080,7 @@ async function iniciar() {
   ligarMenu();
   window.addEventListener('hashchange', rotear);
   rotear();
+  iniciarCaptura();
 }
 
 iniciar();

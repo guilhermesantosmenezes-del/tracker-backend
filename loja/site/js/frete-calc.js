@@ -40,7 +40,7 @@ export function precoVariante(variante, moeda = 'BRL') {
 }
 
 // Recebe itens já validados: [{ produto, variante, qtd }].
-export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } = {}) {
+export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0 } = {}) {
   const linhas = itens.map(({ produto, variante, qtd }) => ({
     id: produto.id,
     variante: variante.id,
@@ -59,10 +59,18 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } =
   const qtdElegivel = elegiveis.reduce((s, l) => s + l.qtd, 0);
   const faixa = [...(regras.desconto_quantidade || [])].sort((a, b) => b.minimo - a.minimo).find((f) => qtdElegivel >= f.minimo);
   const baseElegivel = elegiveis.reduce((s, l) => s + l.preco * l.qtd, 0);
-  const descontoQuantidade = faixa ? arredondar(baseElegivel * faixa.percentual / 100) : 0;
+  let descontoQuantidade = faixa ? arredondar(baseElegivel * faixa.percentual / 100) : 0;
+
+  // Cupom (ex.: 10% na primeira compra): só em real, fora da Europe Collection,
+  // e não soma com o desconto por quantidade. Vale o que for maior para o cliente.
+  const baseCupom = linhas.filter((l) => !l.colecao).reduce((s, l) => s + l.preco * l.qtd, 0);
+  const pctCupom = moeda === 'BRL' ? cupomPercentual || 0 : 0;
+  let descontoCupom = arredondar(baseCupom * pctCupom / 100);
+  const cupomAplicado = descontoCupom > 0 && descontoCupom > descontoQuantidade;
+  if (cupomAplicado) descontoQuantidade = 0; else descontoCupom = 0;
 
   const pctPix = pix && moeda === 'BRL' ? regras.desconto_pix_percentual || 0 : 0;
-  const descontoPix = arredondar((subtotal - descontoQuantidade) * pctPix / 100);
+  const descontoPix = arredondar((subtotal - descontoQuantidade - descontoCupom) * pctPix / 100);
 
   // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%".
   const proximaFaixa = [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
@@ -72,9 +80,12 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } =
     linhas,
     subtotal,
     descontoQuantidade,
-    percentualQuantidade: faixa ? faixa.percentual : 0,
+    percentualQuantidade: faixa && !cupomAplicado ? faixa.percentual : 0,
+    descontoCupom,
+    percentualCupom: cupomAplicado ? pctCupom : 0,
+    cupomIgnorado: pctCupom > 0 && !cupomAplicado,
     descontoPix,
-    totalProdutos: arredondar(subtotal - descontoQuantidade - descontoPix),
+    totalProdutos: arredondar(subtotal - descontoQuantidade - descontoCupom - descontoPix),
     proximaFaixa: proximaFaixa ? { faltam: proximaFaixa.minimo - qtdElegivel, percentual: proximaFaixa.percentual } : null,
   };
 }

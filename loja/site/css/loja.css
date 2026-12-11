@@ -364,3 +364,41 @@ body.menu-aberto { overflow: hidden; }
 .gaveta a { border-bottom: 0; padding: 11px 0; font-size: 17px; }
 .gaveta-fechar { border: 0; font-size: 18px; color: var(--cinza); }
 .gaveta-fechar:hover { color: var(--branco); }
+
+/* captura de e-mail: popup pequeno (computador) e barrinha no rodapé (celular) */
+.captura { position: fixed; z-index: 60; background: var(--preto-2); color: var(--branco); box-shadow: 0 18px 50px rgba(0,0,0,.55); opacity: 0; transition: opacity .25s, transform .25s; }
+.captura.visivel { opacity: 1; transform: none; }
+.captura .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.captura-popup { left: 24px; bottom: 24px; width: 360px; padding: 26px 24px 22px; transform: translateY(16px); }
+.captura-popup h2 { font: 400 30px/1 var(--marca); text-transform: none; letter-spacing: 0; margin: 0 28px 10px 0; color: var(--destaque); }
+.captura-texto { margin: 0 0 16px; font-size: 14px; line-height: 1.45; color: var(--cinza); }
+.captura-fechar { position: absolute; top: 8px; right: 8px; width: 36px; height: 36px; border: 0; background: none; color: var(--cinza); font-size: 22px; line-height: 1; cursor: pointer; }
+.captura-fechar:hover { color: var(--branco); }
+.captura-form { display: grid; gap: 12px; }
+.captura-campo input { width: 100%; height: 48px; padding: 0 14px; border: 0; background: var(--preto); color: var(--branco); font-size: 16px; }
+.captura-campo input:focus { outline: 2px solid var(--destaque); outline-offset: 0; }
+.captura-aceite { display: flex; gap: 10px; align-items: flex-start; font-size: 12px; line-height: 1.4; color: var(--cinza); cursor: pointer; }
+.captura-aceite input { margin: 2px 0 0; width: 16px; height: 16px; accent-color: var(--destaque); flex: none; }
+.captura-erro { margin: 0; font-size: 13px; color: var(--erro); }
+.captura .botao { min-height: 48px; font-size: 14px; }
+.captura-ok { margin: 4px 0 12px; font: 700 15px var(--texto); }
+.captura-cupom { display: grid; gap: 4px; width: 100%; padding: 14px; border: 1px dashed var(--destaque); background: none; color: var(--destaque); font: 700 24px var(--mono); letter-spacing: .12em; cursor: pointer; }
+.captura-cupom small { font: 400 11px var(--mono); letter-spacing: .04em; color: var(--cinza); }
+.captura-nota { margin: 10px 0 0; font-size: 12px; color: var(--cinza); }
+
+.captura-barra { left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom); transform: translateY(100%); }
+.captura-linha { display: flex; align-items: center; }
+.captura-abrir { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 46px; padding: 0 4px 0 16px; border: 0; background: none; color: var(--destaque); font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .08em; text-align: left; cursor: pointer; }
+.captura-abrir span { padding: 6px 12px; background: var(--destaque); color: var(--preto); letter-spacing: .04em; }
+.captura-barra .captura-fechar { position: static; flex: none; width: 46px; height: 46px; }
+.captura-barra .captura-corpo { padding: 2px 16px 16px; }
+.captura-barra.expandida .captura-abrir span { display: none; }
+body.com-barra .zap { bottom: 62px; }
+@media (prefers-reduced-motion: reduce) { .captura { transition: none; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cupom-linha { display: flex; gap: 8px; margin-top: 14px; }
+.cupom-linha label { flex: 1; margin: 0; }
+.cupom-linha .campo { text-transform: uppercase; }
+.cupom-linha button { flex: none; padding: 0 18px; border: 1px solid var(--cinza); background: none; color: var(--branco); font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .06em; cursor: pointer; }
+.cupom-linha button:hover { border-color: var(--branco); }
+#msg-cupom:empty { display: none; }
