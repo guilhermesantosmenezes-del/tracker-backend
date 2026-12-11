@@ -1014,11 +1014,13 @@ async function preencherEndereco(cep) {
   if (limparCep(document.getElementById('cep')?.value || '') !== limpo) return; // o cliente já trocou o CEP
   if (d) {
     const rua = [d.rua, d.bairro].filter(Boolean).join(', ');
-    if (rua) { end.value = `${rua}, `; }
+    // Só troca o endereço se estiver vazio ou se ainda for o que o CEP preencheu antes (não apaga um endereço que o cliente digitou à mão).
+    const podeTrocar = !end.value.trim() || (end.dataset.auto && end.value.startsWith(end.dataset.auto));
+    if (rua && podeTrocar) { end.value = `${rua}, `; end.dataset.auto = end.value; }
     cidade.value = d.cidade || '';
     uf.value = d.uf || '';
     if (msg) msg.textContent = rua ? 'Endereço preenchido. Falta só o número e o complemento.' : 'Cidade preenchida. Digite a rua, o número e o complemento.';
-    if (rua) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else end.focus();
+    if (rua && podeTrocar) { end.focus(); end.setSelectionRange(end.value.length, end.value.length); } else if (!rua) end.focus();
   } else {
     uf.value = ufDoCep(limpo) || uf.value;
     if (msg) msg.textContent = MODO_DEMO
