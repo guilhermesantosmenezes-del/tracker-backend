@@ -5,7 +5,6 @@
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante, destaquesFrete,
 } from './frete-calc.js';
-import { textoParaHtml, dataPorExtenso } from './texto.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
@@ -1056,46 +1055,6 @@ function paginaNaoEncontrada() {
   paginaTexto('Não achamos', '<p>Essa página não existe.</p><p><a class="botao curto" href="#/">Voltar para a loja</a></p>');
 }
 
-// ---------- matérias (escritas no app de gestão) ----------
-
-async function carregarMaterias() {
-  if (estado.materias) return estado.materias;
-  if (MODO_DEMO) return [];
-  try { estado.materias = (await (await fetch(`${API}/api/materias`)).json()).materias || []; } catch { estado.materias = []; }
-  return estado.materias;
-}
-
-async function paginaMaterias() {
-  document.title = 'Matérias | PARANOIA';
-  $conteudo.innerHTML = '<section class="pagina"><h1>Matérias</h1></section>';
-  const materias = await carregarMaterias();
-  $conteudo.innerHTML = `
-    <section class="pagina">
-      <h1>Matérias</h1>
-      ${materias.length ? `<div class="materias-grade">${materias.map((m) => `
-        <a class="materia-card" href="#/materias/${encodeURIComponent(m.slug)}">
-          ${m.capa ? `<img src="${esc(m.capa)}" alt="" loading="lazy">` : ''}
-          <span class="materia-data">${dataPorExtenso(m.data)}</span>
-          <h2>${esc(m.titulo)}</h2>
-          ${m.resumo ? `<p>${esc(m.resumo)}</p>` : ''}
-        </a>`).join('')}</div>` : '<p class="vazio">Nenhuma matéria publicada ainda.</p>'}
-    </section>`;
-}
-
-async function paginaMateria(slugMateria) {
-  const m = (await carregarMaterias()).find((x) => x.slug === slugMateria);
-  if (!m) { paginaNaoEncontrada(); return; }
-  document.title = `${m.titulo} | PARANOIA`;
-  $conteudo.innerHTML = `
-    <article class="pagina texto-pagina materia">
-      <p class="materia-data"><a href="#/materias">Matérias</a> · ${dataPorExtenso(m.data)}</p>
-      <h1>${esc(m.titulo)}</h1>
-      ${m.resumo ? `<p class="materia-resumo">${esc(m.resumo)}</p>` : ''}
-      ${m.capa ? `<img class="materia-capa" src="${esc(m.capa)}" alt="">` : ''}
-      ${textoParaHtml(m.texto)}
-    </article>`;
-}
-
 async function paginaAdmin() {
   document.title = 'Pedidos | PARANOIA';
   $conteudo.innerHTML = `
@@ -1170,8 +1129,6 @@ function rotear() {
     });
   }
   else if (caminho === '/admin') location.replace('painel/');
-  else if (caminho === '/materias') paginaMaterias();
-  else if (caminho.startsWith('/materias/')) paginaMateria(decodeURIComponent(caminho.slice(10)));
   else paginaNaoEncontrada();
   registrar('pagina', caminho || '/');
   ligarEscolhaRapida($conteudo);
