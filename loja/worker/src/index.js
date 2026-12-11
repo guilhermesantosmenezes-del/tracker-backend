@@ -7,6 +7,7 @@
 //   POST /api/webhook/mercadopago  aviso do Mercado Pago quando um pagamento muda
 //   GET  /api/admin/pedidos    lista de pedidos (precisa da senha ADMIN_SENHA)
 //   /api/painel/..., /api/catalogo, /api/materias, /api/img, /api/visita
+//   /api/conta/...             conta do cliente (ver src/clientes.js)
 //                              app de gestão da loja (ver src/painel.js)
 //
 // Sem as chaves configuradas, tudo roda em "modo demonstração": frete por tabela
@@ -19,6 +20,7 @@ import {
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel } from './painel.js';
+import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -37,7 +39,7 @@ export default {
 
     try {
       await usarCatalogo(env);
-      const doPainel = await rotaPainel(request, url, env, cors);
+      const doPainel = (await rotaPainel(request, url, env, cors)) || (await rotaConta(request, url, env, cors));
       if (doPainel) return doPainel;
       const rota = `${request.method} ${url.pathname}`;
       let resposta;
@@ -314,6 +316,7 @@ async function rotaCapturarPaypal(corpo, env) {
 async function salvarPedido(env, pedido) {
   if (!env.PEDIDOS) return;
   await env.PEDIDOS.put(`pedido:${pedido.numero}`, JSON.stringify(pedido));
+  await indexarPedidoDoEmail(env, pedido); // para o cliente ver o pedido em "Minha conta"
 }
 
 async function atualizarPedido(env, numero, mudancas) {

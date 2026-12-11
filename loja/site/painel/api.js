@@ -47,6 +47,9 @@ const real = {
   salvarMateria: async (slugAntigo, materia) => (await chamar(`/api/painel/materias/${encodeURIComponent(slugAntigo)}`, { metodo: 'PUT', corpo: materia })).materia,
   apagarMateria: (slug) => chamar(`/api/painel/materias/${encodeURIComponent(slug)}`, { metodo: 'DELETE' }),
   acessos: (dias) => chamar(`/api/painel/acessos?dias=${dias}`),
+  caminhos: (horas = 24) => chamar(`/api/painel/caminhos?horas=${horas}`),
+  visitante: (numero) => chamar(`/api/painel/visitante/${numero}`),
+  visitantes: () => chamar('/api/painel/visitantes'),
 };
 
 // ---------- demonstração (tudo neste aparelho) ----------
@@ -159,6 +162,46 @@ function resumoDe(pedidos) {
   };
 }
 
+function visitaDeExemplo({ id, fim, origem, pais, aparelho, passos, numero = null, nome = null, voltas = null, agora }) {
+  const lista = passos.map((passo, k) => {
+    const [tipo, pagina] = passo.includes(':') ? passo.split(':') : ['pagina', passo];
+    return { quando: fim - (passos.length - 1 - k) * 47000 - (k % 3) * 9000, tipo, pagina, tempo: null };
+  });
+  const paginas = lista.filter((x) => x.tipo === 'pagina');
+  paginas.forEach((x, k) => { x.tempo = Math.max(0, (paginas[k + 1]?.quando ?? fim) - x.quando); });
+  const online = agora - fim < 60000;
+  return {
+    id, numero, nome, voltas, inicio: lista[0].quando, fim, online,
+    paginaAtual: online ? paginas[paginas.length - 1]?.pagina || null : null,
+    origem, pais, aparelho, comprou: lista.some((x) => x.tipo === 'compra'), passos: lista,
+  };
+}
+
+function caminhosDeExemplo(catalogo) {
+  // Visitas inventadas, só para mostrar a tela. Muda um pouco a cada minuto.
+  const prods = catalogo.produtos.filter((p) => !p.colecao);
+  const p = (i) => `/p/${prods[i % prods.length].id}`;
+  // [origem, país, aparelho, passos, número fixo, nome (só se tem conta), quantas visitas]
+  const roteiros = [
+    ['instagram', 'BR', 'celular', ['/', p(0), p(3), 'carrinho:' + p(3), '/carrinho', 'checkout:/checkout', 'compra:/obrigado'], 1, 'Marina Lopes', 4],
+    ['instagram', 'BR', 'celular', [p(5), '/', p(1)], 7, null, 2],
+    ['google', 'BR', 'computador', ['/', p(2), p(7), p(2), 'carrinho:' + p(2), '/carrinho'], 3, 'Rafael Dias', 3],
+    ['direto', 'PT', 'celular', ['/europa', '/', '/materias', '/materias/como-nasce-uma-estampa'], 12, null, 1],
+    ['whatsapp', 'BR', 'celular', [p(4), 'carrinho:' + p(4), '/carrinho', 'checkout:/checkout'], 9, null, 1],
+    ['tiktok', 'BR', 'celular', ['/', p(6)], null, null, null],
+    ['instagram', 'US', 'celular', ['/', p(8), p(9), '/trocas'], 15, null, 1],
+  ];
+  const agora = Date.now();
+  const deslocamento = new Date().getMinutes() % 3;
+  return {
+    ativo: true, demonstracao: true, agora,
+    visitas: roteiros.map(([origem, pais, aparelho, passos, numero, nome, voltas], i) => {
+      const fim = agora - (i * i * 4 + deslocamento) * 60000 - i * 17000 - 9000;
+      return visitaDeExemplo({ id: (91234 + i * 7919).toString(36), fim, origem, pais, aparelho, passos, numero, nome, voltas, agora });
+    }),
+  };
+}
+
 const demonstracao = {
   async entrar() { await espera(); localStorage.setItem(CHAVE_TOKEN, 'demo'); },
   async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
@@ -208,6 +251,35 @@ const demonstracao = {
     return materia;
   },
   async apagarMateria(s) { const d = await estadoDemo(); d.materias = d.materias.filter((x) => x.slug !== s); guardarDemo(); await espera(); },
+  async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
+  async visitantes() {
+    const d = await estadoDemo(); await espera();
+    const agora = Date.now();
+    const recentes = caminhosDeExemplo(d.catalogo).visitas.filter((v) => v.numero);
+    const extras = [[2, 'Júlia Andrade', 5, 1], [4, null, 2, 0], [5, null, 1, 0], [6, 'Caio Martins', 2, 1], [8, null, 1, 0], [10, null, 3, 0], [11, null, 1, 0], [13, null, 1, 0], [14, null, 2, 0]]
+      .map(([numero, nome, visitas, compras], i) => ({ numero, nome, visitas, compras, primeira: agora - (20 - i) * 86400000, ultima: agora - (i + 2) * 7200000 }));
+    const lista = [...recentes.map((v) => ({ numero: v.numero, nome: v.nome, visitas: v.voltas, compras: v.comprou ? 1 : 0, primeira: v.inicio - 12 * 86400000, ultima: v.fim })), ...extras];
+    return { ativo: true, demonstracao: true, agora, visitantes: lista.sort((a, b) => b.ultima - a.ultima) };
+  },
+  async visitante(numero) {
+    const d = await estadoDemo(); await espera();
+    const agora = Date.now();
+    const lista = (await demonstracao.visitantes()).visitantes;
+    const quem = lista.find((v) => v.numero === numero);
+    if (!quem) throw new Error('Visitante não encontrado.');
+    const atual = caminhosDeExemplo(d.catalogo).visitas.find((v) => v.numero === numero);
+    const prods = d.catalogo.produtos.filter((p) => !p.colecao);
+    const antigas = Array.from({ length: Math.max(0, quem.visitas - (atual ? 1 : 0)) }, (_, k) => visitaDeExemplo({
+      id: `a${numero}${k}`, fim: (atual?.inicio || quem.ultima) - (k + 1) * 2.3 * 86400000, origem: ['instagram', 'direto', 'google'][k % 3], pais: 'BR', aparelho: 'celular',
+      passos: ['/', `/p/${prods[(numero + k) % prods.length].id}`, `/p/${prods[(numero + k + 4) % prods.length].id}`, ...(k === 0 ? ['/materias'] : [])], numero, nome: quem.nome, voltas: quem.visitas, agora,
+    }));
+    const visitas = [...(atual ? [atual] : []), ...antigas];
+    return {
+      numero, nome: quem.nome, email: quem.nome ? `${quem.nome.split(' ')[0].toLowerCase()}@exemplo.com` : null,
+      primeira: visitas[visitas.length - 1]?.inicio || quem.primeira, ultima: visitas[0]?.fim || quem.ultima,
+      tempoTotal: visitas.reduce((s, v) => s + v.fim - v.inicio, 0), visitas, agora, demonstracao: true,
+    };
+  },
   async acessos(dias) {
     const d = await estadoDemo();
     await espera();

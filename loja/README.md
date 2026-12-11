@@ -79,7 +79,7 @@ sem Play Store e sem mensalidade. Entra com a senha `ADMIN_SENHA`, que vale por 
 | Pedidos | lista com filtros, dados do cliente, copiar endereço, WhatsApp do cliente, marcar como enviado com código de rastreio, anotação interna |
 | Produtos | criar, editar, esconder ou apagar; fotos tiradas no celular (o app reduz antes de enviar); preço por modelo em real, dólar e euro; estoque por tamanho/cor |
 | Matérias | escrever posts com capa, títulos, negrito, links e fotos; rascunho ou publicada (aparece na loja em `#/materias`) |
-| Acessos | visitantes, páginas, origem (Instagram, Google…), países, celular ou computador e o caminho até a compra |
+| Acessos | quem está na loja agora e em que página, visitantes com número fixo (0001, 0002…), tempo em cada página, histórico completo de cada um (com o nome, se tiver conta), origem, países, aparelho e o caminho até a compra |
 | Ajustes | frete grátis, desconto no Pix, parcelas, desconto por quantidade, WhatsApp |
 
 Sem servidor configurado, o app abre em **demonstração**, com dados de exemplo guardados só no aparelho.
@@ -91,8 +91,13 @@ No Android, abra no Chrome → *Instalar app*.
 
 1. O mesmo KV dos pedidos (`PEDIDOS`) guarda também o catálogo editado, as matérias e as fotos.
 2. Para os acessos: `npx wrangler d1 create paranoia-acessos` e cole o id no `wrangler.toml` (bloco `ACESSOS`).
-   A tabela é criada sozinha. O contador não guarda IP, nome nem e-mail.
-3. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
+   As tabelas são criadas sozinhas. O contador não guarda IP. Quem toca em "Ok" no aviso da loja ganha um número
+   fixo sorteado no navegador; quem toca em "Não contar" fica de fora. O histórico é apagado depois de 90 dias.
+3. Contas de cliente (página `#/conta` da loja): ficam no mesmo KV. Crie um segredo próprio para as senhas:
+   `npx wrangler secret put CLIENTE_SEGREDO` (qualquer texto longo; sem ele, o servidor usa a ADMIN_SENHA).
+   A senha é guardada só como resumo protegido (PBKDF2). Quando a pessoa entra, o nome dela passa a aparecer
+   no histórico de visitas daquele navegador. "Esqueci a senha" vai para o WhatsApp da loja.
+4. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
 
 Limites grátis que importam: KV aceita 1.000 gravações por dia (cada produto salvo, foto ou matéria é uma) e
 o D1 aceita 100 mil linhas por dia (uma visita = 2 linhas, por causa do índice): dá ~50 mil páginas vistas por dia.

@@ -145,3 +145,25 @@ test('visita sem banco de acessos não quebra', async () => {
   const r = await chamar(novoEnv(), '/api/visita', { metodo: 'POST', corpo: { p: '/', v: 'abcdefgh12' } });
   assert.equal(r.status, 204);
 });
+
+test('conta do cliente: criar, entrar, ver só os próprios pedidos', async () => {
+  const env = novoEnv();
+  const criar = await chamar(env, '/api/conta/criar', { metodo: 'POST', corpo: { nome: 'Maria Teste', email: 'Maria@Exemplo.com', senha: 'senha-boa-123' } });
+  assert.equal(criar.status, 200);
+  assert.equal((await chamar(env, '/api/conta/criar', { metodo: 'POST', corpo: { nome: 'Outra', email: 'maria@exemplo.com', senha: 'senha-boa-123' } })).status, 400);
+  assert.equal((await chamar(env, '/api/conta/entrar', { metodo: 'POST', corpo: { email: 'maria@exemplo.com', senha: 'errada-errada' } })).status, 401);
+  const { token } = await (await chamar(env, '/api/conta/entrar', { metodo: 'POST', corpo: { email: 'maria@exemplo.com', senha: 'senha-boa-123' } })).json();
+  const guardado = JSON.parse(env.PEDIDOS.dados.get('cliente:maria@exemplo.com').valor);
+  assert.ok(!JSON.stringify(guardado).includes('senha-boa-123'));
+  // um pedido feito no checkout com o mesmo e-mail aparece na conta; o de outra pessoa não
+  const itens = [{ id: NMA.id, variante: NMA.variantes[0].id, qtd: 1 }];
+  const base = { pais: 'BR', cep: '30140-071', endereco: 'Rua A, 10', cidade: 'BH', estado: 'MG' };
+  for (const email of ['maria@exemplo.com', 'joao@exemplo.com']) {
+    const frete = (await (await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens, destino: { pais: 'BR', cep: '30140071' } } })).json()).opcoes[0];
+    await chamar(env, '/api/checkout', { metodo: 'POST', corpo: { itens, freteId: frete.id, cliente: { ...base, nome: 'Fulano Teste', email } } });
+  }
+  const conta = await (await chamar(env, '/api/conta', { token })).json();
+  assert.equal(conta.nome, 'Maria Teste');
+  assert.equal(conta.pedidos.length, 1);
+  assert.equal((await chamar(env, '/api/conta', { token: token.slice(0, -1) + (token.endsWith('0') ? '1' : '0') })).status, 401);
+});

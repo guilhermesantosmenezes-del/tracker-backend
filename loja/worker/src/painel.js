@@ -20,6 +20,9 @@
 //   PUT    /api/painel/materias/:slug       cria ou altera uma matéria
 //   DELETE /api/painel/materias/:slug       apaga uma matéria
 //   GET    /api/painel/acessos?dias=7       visitas, páginas, origem, países, funil
+//   GET    /api/painel/caminhos?horas=24    últimas visitas, cada uma com o caminho que fez na loja
+//   GET    /api/painel/visitante/:numero    todas as visitas de um visitante (ex.: 0001)
+//   GET    /api/painel/visitantes           todos os visitantes com número, com nome de quem tem conta
 //
 // Onde fica cada coisa (tudo no plano grátis do Cloudflare):
 //   KV "PEDIDOS": pedidos, catálogo editado, matérias e fotos (1.000 gravações por dia de graça: sobra).
@@ -33,7 +36,7 @@ class ErroAcesso extends Error {}
 const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
 const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'enviado', 'entregue', 'cancelado', 'devolvido'];
 const STATUS_VENDA = ['pago', 'enviado', 'entregue'];
-const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra'];
+const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping'];
 const DIA_MS = 86400000;
 const FUSO_BRASIL_MS = -3 * 3600000;
 
@@ -64,6 +67,9 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'PUT materias/:chave') r = await salvarMateria(env, chave, await lerJson(request));
     else if (rota === 'DELETE materias/:chave') r = await apagarMateria(env, chave);
     else if (rota === 'GET acessos') r = await acessos(env, Number(url.searchParams.get('dias')) || 7);
+    else if (rota === 'GET caminhos') r = await caminhos(env, Number(url.searchParams.get('horas')) || 24);
+    else if (rota === 'GET visitante/:chave') r = await historicoDoVisitante(env, Number(chave));
+    else if (rota === 'GET visitantes') r = await listaDeVisitantes(env);
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {
@@ -383,13 +389,19 @@ async function resumo(env) {
 // ---------- Acessos (D1) ----------
 
 let bancoPronto = false;
-async function prepararBanco(env) {
+export async function prepararBanco(env) {
   if (bancoPronto) return;
   await env.ACESSOS.batch([
+    // Uma linha por página vista. "ate" é a última vez que a pessoa estava nessa página (o site avisa a cada 20 s).
     env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitas (
       quando INTEGER NOT NULL, dia TEXT NOT NULL, tipo TEXT NOT NULL, pagina TEXT,
-      origem TEXT, pais TEXT, aparelho TEXT, visitante TEXT)`),
+      origem TEXT, pais TEXT, aparelho TEXT, visitante TEXT, visita TEXT, ate INTEGER)`),
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_dia ON visitas (dia)'),
+    env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_visita ON visitas (visita, quando)'),
+    // Número fixo de cada navegador que aceitou o aviso de privacidade (0001, 0002...).
+    env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitantes (
+      id TEXT PRIMARY KEY, numero INTEGER UNIQUE NOT NULL, primeira INTEGER NOT NULL, ultima INTEGER NOT NULL,
+      nome TEXT, email TEXT)`),
   ]);
   bancoPronto = true;
 }
@@ -403,6 +415,21 @@ function origemDaVisita(referencia, utm) {
   return achado ? achado[1] : texto(host, 60) || 'direto';
 }
 
+const soLetrasENumeros = (v) => texto(v, 40).replace(/[^a-z0-9]/gi, '');
+
+export async function numeroDoVisitante(env, id, agora) {
+  for (let tentativa = 0; tentativa < 3; tentativa++) {
+    try {
+      await env.ACESSOS.prepare(
+        'INSERT INTO visitantes (id, numero, primeira, ultima) VALUES (?, (SELECT COALESCE(MAX(numero), 0) + 1 FROM visitantes), ?, ?) ON CONFLICT(id) DO UPDATE SET ultima = excluded.ultima',
+      ).bind(id, agora, agora).run();
+      return;
+    } catch (erro) {
+      if (!/UNIQUE/i.test(String(erro))) throw erro; // dois visitantes novos no mesmo instante: tenta de novo
+    }
+  }
+}
+
 async function registrarVisita(request, env, cors) {
   const vazio = new Response(null, { status: 204, headers: cors });
   if (!env.ACESSOS) return vazio;
@@ -412,13 +439,25 @@ async function registrarVisita(request, env, cors) {
   try { corpo = JSON.parse(await request.text()); } catch { return vazio; }
   const tipo = TIPOS_VISITA.includes(corpo.t) ? corpo.t : 'pagina';
   const pagina = texto(corpo.p, 120);
-  const visitante = texto(corpo.v, 40).replace(/[^a-z0-9]/gi, '');
-  if (!pagina.startsWith('/') || visitante.length < 8) return vazio;
+  const visita = soLetrasENumeros(corpo.s);
+  const fixo = soLetrasENumeros(corpo.v); // só vem de quem tocou em "Ok" no aviso
+  if (!pagina.startsWith('/') || visita.length < 8) return vazio;
   const agora = Date.now();
   await prepararBanco(env);
-  await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+  if (tipo === 'ping') {
+    // A pessoa continua na página: atualiza o "até quando" da última página dessa visita.
+    await env.ACESSOS.prepare(
+      "UPDATE visitas SET ate = ? WHERE rowid = (SELECT rowid FROM visitas WHERE visita = ? AND tipo = 'pagina' ORDER BY quando DESC LIMIT 1) AND quando > ?",
+    ).bind(agora, visita, agora - 2 * 3600000).run();
+    return vazio;
+  }
+  // Guarda só 90 dias de visitas. A limpeza roda de vez em quando, sem custo extra.
+  if (Math.random() < 0.01) await env.ACESSOS.prepare('DELETE FROM visitas WHERE quando < ?').bind(agora - 90 * DIA_MS).run();
+  if (fixo.length >= 8) await numeroDoVisitante(env, fixo, agora);
+  await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante, visita, ate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(agora, hojeNoBrasil(agora), tipo, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
-      /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador', visitante)
+      /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador',
+      fixo.length >= 8 ? fixo : visita, visita, agora)
     .run();
   return vazio;
 }
@@ -445,7 +484,7 @@ async function acessos(env, dias) {
         COUNT(DISTINCT CASE WHEN tipo = 'checkout' THEN visitante END) AS checkout,
         COUNT(DISTINCT CASE WHEN tipo = 'compra' THEN visitante END) AS compraram
       FROM visitas WHERE dia >= ?`),
-    env.ACESSOS.prepare('SELECT COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE quando >= ?').bind(Date.now() - 5 * 60000),
+    env.ACESSOS.prepare('SELECT COUNT(DISTINCT visita) AS pessoas FROM visitas WHERE COALESCE(ate, quando) >= ?').bind(Date.now() - ONLINE_MS),
   ]);
   const totais = {
     pessoas: funil.results[0]?.visitaram || 0, // pessoas diferentes no período todo
@@ -463,6 +502,109 @@ async function acessos(env, dias) {
     aparelhos: aparelhos.results,
     funil: funil.results[0] || {},
   };
+}
+
+// Últimas visitas com o caminho de cada uma. "visitante" é um número sorteado pelo navegador
+// a cada visita (some quando a aba fecha): dá para ver o caminho, não quem é a pessoa.
+const ONLINE_MS = 60000; // sem aviso há mais de 1 minuto = saiu
+
+// Junta as linhas de uma visita em passos, com o tempo em cada página.
+function montarVisita(linhas, numeros, voltas, agora) {
+  const primeiro = linhas[0];
+  const fim = Math.max(...linhas.map((l) => l.ate || l.quando));
+  const paginas = linhas.filter((l) => l.tipo === 'pagina');
+  const passos = linhas.map((l) => {
+    let tempo = null;
+    if (l.tipo === 'pagina') {
+      const proxima = paginas[paginas.indexOf(l) + 1];
+      tempo = Math.max(0, (proxima ? proxima.quando : (l.ate || l.quando)) - l.quando);
+    }
+    return { quando: l.quando, tipo: l.tipo, pagina: l.pagina, tempo };
+  });
+  const online = agora - fim < ONLINE_MS;
+  const quem = numeros.get(primeiro.visitante);
+  const numero = quem?.numero || null;
+  return {
+    id: primeiro.visita.slice(-8),
+    numero,
+    nome: quem?.nome || null,
+    voltas: numero ? voltas.get(primeiro.visitante) || 1 : null,
+    inicio: primeiro.quando,
+    fim,
+    online,
+    paginaAtual: online && paginas.length ? paginas[paginas.length - 1].pagina : null,
+    origem: primeiro.origem,
+    pais: primeiro.pais,
+    aparelho: primeiro.aparelho,
+    comprou: linhas.some((l) => l.tipo === 'compra'),
+    passos: passos.slice(-80),
+  };
+}
+
+async function numerosEVoltas(env, ids) {
+  const numeros = new Map();
+  const voltas = new Map();
+  if (!ids.length) return { numeros, voltas };
+  const marcas = ids.map(() => '?').join(',');
+  const [n, v] = await env.ACESSOS.batch([
+    env.ACESSOS.prepare(`SELECT id, numero, nome FROM visitantes WHERE id IN (${marcas})`).bind(...ids),
+    env.ACESSOS.prepare(`SELECT visitante, COUNT(DISTINCT visita) AS voltas FROM visitas WHERE visitante IN (${marcas}) GROUP BY visitante`).bind(...ids),
+  ]);
+  for (const r of n.results) numeros.set(r.id, r);
+  for (const r of v.results) voltas.set(r.visitante, r.voltas);
+  return { numeros, voltas };
+}
+
+// Últimas visitas com o caminho de cada uma.
+async function caminhos(env, horas) {
+  if (!env.ACESSOS) return { ativo: false, visitas: [] };
+  await prepararBanco(env);
+  const agora = Date.now();
+  const desde = agora - Math.min(Math.max(horas, 1), 72) * 3600000;
+  const recentes = await env.ACESSOS.prepare(
+    'SELECT visita, MAX(COALESCE(ate, quando)) AS fim FROM visitas WHERE quando >= ? GROUP BY visita ORDER BY fim DESC LIMIT 40',
+  ).bind(desde).all();
+  const ids = recentes.results.map((r) => r.visita);
+  if (!ids.length) return { ativo: true, agora, visitas: [] };
+  const linhas = await env.ACESSOS.prepare(
+    `SELECT * FROM visitas WHERE quando >= ? AND visita IN (${ids.map(() => '?').join(',')}) ORDER BY quando`,
+  ).bind(desde, ...ids).all();
+  const porVisita = new Map(ids.map((id) => [id, []]));
+  for (const l of linhas.results) porVisita.get(l.visita)?.push(l);
+  const { numeros, voltas } = await numerosEVoltas(env, [...new Set(linhas.results.map((l) => l.visitante))]);
+  const visitas = ids.filter((id) => porVisita.get(id).length).map((id) => montarVisita(porVisita.get(id), numeros, voltas, agora));
+  return { ativo: true, agora, visitas };
+}
+
+// Todas as visitas (últimos 90 dias) do visitante 0001, 0002...
+async function historicoDoVisitante(env, numero) {
+  if (!env.ACESSOS || !(numero > 0)) throw new ErroCliente('Visitante não encontrado.');
+  await prepararBanco(env);
+  const quem = await env.ACESSOS.prepare('SELECT id, numero, primeira, ultima, nome, email FROM visitantes WHERE numero = ?').bind(numero).first();
+  if (!quem) throw new ErroCliente('Visitante não encontrado.');
+  const linhas = await env.ACESSOS.prepare('SELECT * FROM visitas WHERE visitante = ? ORDER BY quando DESC LIMIT 2000').bind(quem.id).all();
+  const porVisita = new Map();
+  for (const l of linhas.results.reverse()) {
+    if (!porVisita.has(l.visita)) porVisita.set(l.visita, []);
+    porVisita.get(l.visita).push(l);
+  }
+  const agora = Date.now();
+  const numeros = new Map([[quem.id, quem]]);
+  const voltas = new Map([[quem.id, porVisita.size]]);
+  const visitas = [...porVisita.values()].map((l) => montarVisita(l, numeros, voltas, agora)).reverse();
+  const tempoTotal = visitas.reduce((soma, v) => soma + (v.fim - v.inicio), 0);
+  return { numero: quem.numero, nome: quem.nome, email: quem.email, primeira: quem.primeira, ultima: quem.ultima, tempoTotal, visitas, agora };
+}
+
+// Todos os visitantes com número fixo (os 300 mais recentes).
+async function listaDeVisitantes(env) {
+  if (!env.ACESSOS) return { ativo: false, visitantes: [] };
+  await prepararBanco(env);
+  const r = await env.ACESSOS.prepare(`SELECT v.numero, v.nome, v.primeira, v.ultima,
+      (SELECT COUNT(DISTINCT visita) FROM visitas WHERE visitante = v.id) AS visitas,
+      (SELECT COUNT(*) FROM visitas WHERE visitante = v.id AND tipo = 'compra') AS compras
+    FROM visitantes v ORDER BY v.ultima DESC LIMIT 300`).all();
+  return { ativo: true, agora: Date.now(), visitantes: r.results };
 }
 
 // ---------- Utilidades ----------

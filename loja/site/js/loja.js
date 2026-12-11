@@ -32,16 +32,58 @@ const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encod
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
 
-// Contador de acessos do app de gestão: só caminho da página, origem e um número aleatório
-// deste navegador (nada de IP, nome ou e-mail).
+// Contador de acessos do app de gestão: só a página, a origem e um número sorteado para esta
+// visita, que some quando a aba fecha (nada de IP, nome, e-mail ou cookie).
+// Quem toca em "Não contar" no aviso de privacidade não é contado.
+const CHAVE_PRIVACIDADE = 'paranoia-privacidade';
 function registrar(tipo, pagina) {
   if (MODO_DEMO || !navigator.sendBeacon) return;
-  let v = localStorage.getItem('paranoia-visitante');
-  if (!v) { v = Math.random().toString(36).slice(2) + Date.now().toString(36); localStorage.setItem('paranoia-visitante', v); }
+  let escolha = null;
+  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { /* navegador sem armazenamento */ }
+  if (escolha === 'nao') return;
+  // Enquanto o aviso de privacidade está aberto, segura as visitas por alguns segundos:
+  // se a pessoa tocar em "Não contar", nada é enviado.
+  if (!escolha && !registrar.liberado) {
+    registrar.fila = [...(registrar.fila || []), [tipo, pagina]];
+    clearTimeout(registrar.t);
+    registrar.t = setTimeout(() => liberarContador(true), 8000);
+    return;
+  }
+  const sorteio = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
+  // "s": número desta visita (some quando a aba fecha).
+  let s = sessionStorage.getItem('paranoia-visita');
+  if (!s) { s = sorteio(); sessionStorage.setItem('paranoia-visita', s); }
+  // "v": número fixo deste navegador, só para quem tocou em "Ok". Faz a pessoa aparecer
+  // como o mesmo visitante (0001) quando volta. Não é IP, nome nem e-mail.
+  let v = '';
+  if (escolha === 'sim') {
+    try {
+      v = localStorage.getItem('paranoia-visitante') || '';
+      if (!v) { v = sorteio(); localStorage.setItem('paranoia-visitante', v); }
+    } catch { v = ''; }
+  }
   const utm = new URLSearchParams(location.search).get('utm_source') || '';
-  const r = registrar.primeira ? '' : document.referrer;
-  registrar.primeira = true;
-  navigator.sendBeacon(`${API}/api/visita`, JSON.stringify({ t: tipo, p: pagina, r, u: utm, v }));
+  const r = registrar.primeira || tipo === 'ping' ? '' : document.referrer;
+  if (tipo !== 'ping') registrar.primeira = true;
+  navigator.sendBeacon(`${API}/api/visita`, JSON.stringify({ t: tipo, p: pagina, r, u: utm, v, s }));
+  if (tipo === 'pagina') { registrar.pagina = pagina; registrar.desde = Date.now(); }
+  manterPresenca();
+}
+
+// Enquanto a aba está aberta e visível, avisa a cada 20 s que a pessoa continua na página.
+// É assim que o app mostra o tempo em cada página e quem está na loja agora.
+// Para sozinho depois de 30 minutos parado na mesma página.
+function manterPresenca() {
+  if (manterPresenca.ligado) return;
+  manterPresenca.ligado = true;
+  setInterval(() => {
+    if (document.visibilityState !== 'visible' || !registrar.pagina) return;
+    if (Date.now() - registrar.desde > 30 * 60000) return;
+    registrar('ping', registrar.pagina);
+  }, 20000);
+  document.addEventListener('visibilitychange', () => {
+    if (registrar.pagina) registrar('ping', registrar.pagina);
+  });
 }
 
 function lerCarrinho() {
@@ -446,9 +488,9 @@ function paginaCheckout() {
         <form id="form-checkout" novalidate>
           <fieldset>
             <legend>1. Seus dados</legend>
-            <label><span>Nome completo</span><input class="campo" name="nome" autocomplete="name" required></label>
+            <label><span>Nome completo</span><input class="campo" name="nome" autocomplete="name" required value="${esc(contaSalva()?.nome || '')}"></label>
             <div class="linha-campos">
-              <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
+              <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
               <label><span>Celular / WhatsApp</span><input class="campo" name="telefone" type="tel" autocomplete="tel"></label>
             </div>
           </fieldset>
@@ -647,6 +689,7 @@ async function paginaObrigado() {
       <p class="nota">Pedido confirmado. Pelo menos uma coisa deu certo hoje.</p>
       <p>${esc(mensagem)}</p>
       ${numero ? `<p class="nota">Número do pedido: ${esc(numero)}</p>` : ''}
+      <p class="nota">Crie uma conta (ou entre) com o mesmo e-mail para acompanhar este pedido: <a href="#/conta">Minha conta</a>.</p>
       <p><a class="botao curto" href="#/">Voltar para a loja</a></p>
     </section>`;
 }
@@ -757,6 +800,18 @@ function rotear() {
   else if (caminho === '/obrigado') paginaObrigado();
   else if (caminho === '/sobre') paginaTexto('Sobre', SOBRE);
   else if (caminho === '/trocas') paginaTexto('Trocas e envio', TROCAS);
+  else if (caminho === '/conta') paginaConta();
+  else if (caminho === '/privacidade') {
+    paginaTexto('Privacidade', PRIVACIDADE);
+    document.getElementById('nao-contar').addEventListener('click', (e) => {
+      try { localStorage.setItem(CHAVE_PRIVACIDADE, 'nao'); localStorage.removeItem('paranoia-visitante'); } catch { /* sem armazenamento */ }
+      liberarContador(false);
+      registrar.pagina = null;
+      document.querySelector('.aviso-privacidade')?.remove?.();
+      e.currentTarget.textContent = 'Pronto: suas visitas não são mais contadas';
+      e.currentTarget.disabled = true;
+    });
+  }
   else if (caminho === '/admin') location.replace('painel/');
   else if (caminho === '/materias') paginaMaterias();
   else if (caminho.startsWith('/materias/')) paginaMateria(decodeURIComponent(caminho.slice(10)));
@@ -772,8 +827,135 @@ function mascaraCep(input) {
   });
 }
 
+// ---------- conta do cliente ----------
+
+const CHAVE_CONTA = 'paranoia-conta';
+function contaSalva() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_CONTA)) || null; } catch { return null; }
+}
+function mostrarConta() {
+  const conta = contaSalva();
+  const link = document.getElementById('topo-conta');
+  if (link) link.textContent = conta ? conta.nome.split(' ')[0] : 'Entrar';
+}
+
+// Ao entrar, manda o número desta visita (e o fixo, se a pessoa aceitou o contador)
+// para o histórico de visitas aparecer com o nome dela no app de gestão.
+function idsDoContador() {
+  let escolha = null;
+  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { return {}; }
+  if (escolha === 'nao') return {};
+  const v = escolha === 'sim' ? localStorage.getItem('paranoia-visitante') || '' : '';
+  return { v, s: sessionStorage.getItem('paranoia-visita') || '' };
+}
+
+async function paginaConta() {
+  document.title = 'Minha conta | PARANOIA';
+  const conta = contaSalva();
+  if (MODO_DEMO) {
+    $conteudo.innerHTML = '<section class="pagina texto-pagina"><h1>Minha conta</h1><p>As contas funcionam quando o servidor da loja estiver no ar.</p></section>';
+    return;
+  }
+  if (!conta) return formularioConta('entrar');
+  $conteudo.innerHTML = '<section class="pagina"><h1>Minha conta</h1><p class="nota">Carregando seus pedidos…</p></section>';
+  const r = await fetch(`${API}/api/conta`, { headers: { Authorization: `Bearer ${conta.token}` } });
+  const dados = await r.json().catch(() => ({}));
+  if (r.status === 401) { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); return formularioConta('entrar', 'Entre de novo na sua conta.'); }
+  if (!r.ok) { $conteudo.innerHTML = `<section class="pagina"><h1>Minha conta</h1><p class="erro">${esc(dados.erro || 'Não deu para carregar. Tente de novo.')}</p></section>`; return; }
+  const status = { 'aguardando pagamento': 'Aguardando pagamento', pago: 'Pago · preparando envio', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado', devolvido: 'Devolvido', 'demonstração (sem cobrança)': 'Teste (sem cobrança)' };
+  $conteudo.innerHTML = `
+    <section class="pagina conta">
+      <h1>Olá, ${esc(dados.nome.split(' ')[0])}</h1>
+      <p class="nota">${esc(dados.email)} · <button type="button" class="link-botao" id="sair-conta">Sair</button></p>
+      <h2 class="conta-titulo">Meus pedidos</h2>
+      ${dados.pedidos.length ? dados.pedidos.map((p) => `
+        <article class="conta-pedido">
+          <div class="conta-pedido-topo"><strong>${esc(p.numero)}</strong><span class="conta-status">${esc(status[p.status] || p.status)}</span></div>
+          <p class="nota">${new Date(p.criadoEm).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' })} · ${dinheiro(p.total, p.moeda)}</p>
+          <p>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join('<br>')}</p>
+          ${p.rastreio ? `<p>Rastreio: <strong>${esc(p.rastreio)}</strong> · <a href="https://rastreamento.correios.com.br" target="_blank" rel="noopener">acompanhar nos Correios</a></p>` : ''}
+          <p class="nota">Entrega: ${esc([p.entrega.endereco, p.entrega.cidade, p.entrega.estado, p.entrega.cep].filter(Boolean).join(', '))}</p>
+        </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}
+      <p class="nota">Aparecem aqui os pedidos feitos com o e-mail da sua conta. Dúvidas: <a href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" rel="noopener">WhatsApp</a>.</p>
+    </section>`;
+  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); paginaConta(); });
+}
+
+function formularioConta(modo, aviso = '') {
+  const criar = modo === 'criar';
+  $conteudo.innerHTML = `
+    <section class="pagina conta">
+      <h1>${criar ? 'Criar conta' : 'Entrar'}</h1>
+      <p class="nota">${criar ? 'Com a conta você acompanha seus pedidos e o rastreio.' : 'Entre para ver seus pedidos e o rastreio.'}</p>
+      <form id="form-conta" class="conta-form" novalidate>
+        ${criar ? '<label><span>Nome</span><input class="campo" name="nome" autocomplete="name" required></label>' : ''}
+        <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
+        <label><span>Senha${criar ? ' (pelo menos 8 caracteres)' : ''}</span><input class="campo" name="senha" type="password" autocomplete="${criar ? 'new-password' : 'current-password'}" required minlength="8"></label>
+        <p class="erro" id="erro-conta" ${aviso ? '' : 'hidden'}>${esc(aviso)}</p>
+        <button class="botao">${criar ? 'Criar conta' : 'Entrar'}</button>
+      </form>
+      <p>${criar ? 'Já tem conta? <a href="#/conta" id="trocar-modo">Entrar</a>' : 'Ainda não tem conta? <a href="#/conta" id="trocar-modo">Criar conta</a>'}</p>
+      ${criar ? '' : `<p class="nota">Esqueceu a senha? <a href="${linkZap('Oi! Esqueci a senha da minha conta na loja.')}" rel="noopener">Fale com a gente no WhatsApp</a>.</p>`}
+      <p class="nota">Use o mesmo e-mail das suas compras. Veja a <a href="#/privacidade">privacidade</a>.</p>
+    </section>`;
+  document.getElementById('trocar-modo').addEventListener('click', (e) => { e.preventDefault(); formularioConta(criar ? 'entrar' : 'criar'); });
+  document.getElementById('form-conta').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = e.submitter;
+    const erro = document.getElementById('erro-conta');
+    botao.disabled = true;
+    try {
+      const dados = { ...Object.fromEntries(new FormData(e.target)), ...idsDoContador() };
+      const r = await chamarApi(criar ? '/api/conta/criar' : '/api/conta/entrar', dados);
+      localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
+      mostrarConta();
+      avisar(criar ? 'Conta criada.' : `Oi, ${r.nome.split(' ')[0]}!`);
+      paginaConta();
+    } catch (falha) {
+      erro.textContent = falha.message;
+      erro.hidden = false;
+      botao.disabled = false;
+    }
+  });
+}
+
+function liberarContador(enviar) {
+  clearTimeout(registrar.t);
+  const fila = registrar.fila || [];
+  registrar.fila = [];
+  registrar.liberado = enviar;
+  if (enviar) fila.forEach(([tipo, pagina]) => registrar(tipo, pagina));
+}
+
+function avisoDePrivacidade() {
+  if (MODO_DEMO) return;
+  try { if (localStorage.getItem(CHAVE_PRIVACIDADE)) return; } catch { return; }
+  const aviso = document.createElement('div');
+  aviso.className = 'aviso-privacidade';
+  aviso.setAttribute('role', 'region');
+  aviso.setAttribute('aria-label', 'Privacidade');
+  aviso.innerHTML = `<p>A gente conta as visitas para melhorar a loja: só as páginas vistas e o tempo em cada uma, com um número anônimo. Sem nome, e-mail ou IP. <a href="#/privacidade">Saiba mais</a></p>
+    <div><button type="button" class="botao curto" data-escolha="sim">Ok</button><button type="button" class="botao curto claro" data-escolha="nao">Não contar</button></div>`;
+  document.body.append(aviso);
+  aviso.querySelectorAll('[data-escolha]').forEach((b) => b.addEventListener('click', () => {
+    try { localStorage.setItem(CHAVE_PRIVACIDADE, b.dataset.escolha); } catch { /* sem armazenamento */ }
+    liberarContador(b.dataset.escolha === 'sim');
+    aviso.parentNode?.removeChild(aviso);
+  }));
+}
+
+const PRIVACIDADE = `
+  <p><strong>Pedidos.</strong> Para entregar sua compra guardamos nome, e-mail, telefone, endereço e CPF. Esses dados só são usados para o envio, a nota e o contato sobre o pedido. O pagamento é feito no Mercado Pago ou no PayPal: a loja nunca vê o número do seu cartão.</p>
+  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Se você tocou em “Ok” no aviso, seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Sem “Ok”, o número vale só para esta visita e some quando a aba fecha. Não guardamos IP, nome ou e-mail e não sabemos quem você é. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
+  <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>
+  <p>Dúvidas ou pedidos sobre seus dados (LGPD): fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>.</p>
+  <p class="nota">Texto provisório: confira antes de publicar.</p>`;
+
 async function iniciar() {
   document.getElementById('ano').textContent = new Date().getFullYear();
+  avisoDePrivacidade();
+  mostrarConta();
   // O catálogo editado no app de gestão vem do servidor; sem servidor (ou se ele falhar), vale o produtos.json.
   const lerCatalogo = () => (MODO_DEMO ? Promise.reject() : fetch(`${API}/api/catalogo`).then((r) => (r.ok ? r.json() : Promise.reject())))
     .catch(() => fetch('produtos.json').then((r) => r.json()));

@@ -298,3 +298,25 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .materia figure { margin: 1.6em 0; }
 .materia figcaption { color: var(--cinza); font-size: 14px; margin-top: 6px; }
 .materia blockquote { margin: 1.4em 0; padding-left: 16px; border-left: 3px solid var(--destaque); }
+
+/* aviso de privacidade (contador anônimo de visitas) */
+.aviso-privacidade { position: fixed; z-index: 45; left: 16px; right: 16px; bottom: 16px; max-width: 560px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 14px 16px; background: var(--preto-2); border: 1px solid var(--linha); box-shadow: 0 12px 30px rgba(0,0,0,.45); font-size: 14px; }
+.aviso-privacidade p { margin: 0; flex: 1 1 260px; color: #d6d3cb; }
+.aviso-privacidade div { display: flex; gap: 8px; }
+.botao.claro { background: transparent; color: var(--branco); border: 1px solid var(--linha); }
+.aviso-privacidade { bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+.aviso-privacidade .botao { margin: 0; min-height: 0; height: 40px; padding: 0 16px; font-size: 13px; }
+
+/* conta do cliente */
+.topo-direita { grid-column: 3; justify-self: end; display: flex; align-items: center; gap: 18px; }
+.topo-conta { text-decoration: none; font: 700 13px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; }
+.topo-conta:hover { color: var(--destaque); }
+.conta { max-width: 640px; }
+.conta-form { display: grid; gap: 14px; margin: 24px 0; }
+.conta-form label span { display: block; margin-bottom: 6px; font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
+.conta-titulo { font-size: 24px; margin: 32px 0 14px; }
+.conta-pedido { padding: 16px; border: 1px solid var(--linha); background: var(--preto-2); margin-bottom: 12px; }
+.conta-pedido p { margin: 8px 0 0; }
+.conta-pedido-topo { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.conta-status { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--destaque); }
+.link-botao { border: 0; background: none; padding: 0; color: var(--destaque); text-decoration: underline; cursor: pointer; font: inherit; }

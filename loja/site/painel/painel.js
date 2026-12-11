@@ -911,7 +911,7 @@ function nomeDaPagina(caminho) {
     const p = estado.catalogo?.produtos.find((x) => x.id === caminho.slice(3));
     return p ? p.nome : caminho.slice(3);
   }
-  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/europa': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/materias': 'Matérias' };
+  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/europa': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/materias': 'Matérias', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
   if (caminho.startsWith('/materias/')) return `Matéria: ${caminho.slice(10)}`;
   return fixas[caminho] || caminho;
 }
@@ -919,6 +919,150 @@ function nomeDaPagina(caminho) {
 function ranking(lista, nome, valor = (x) => x.pessoas) {
   const maior = Math.max(...lista.map(valor), 1);
   return `<ul class="ranking">${lista.map((x) => `<li style="--p:${(valor(x) / maior) * 100}%"><span>${esc(nome(x))}</span><b>${numeroBr(valor(x))}</b></li>`).join('')}</ul>`;
+}
+
+// Caminho de cada visita: "Início → Reign in Hell → Carrinho → Comprou".
+const haQuanto = (ms, agora = Date.now()) => {
+  const min = Math.round((agora - ms) / 60000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+};
+const horaCurta = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+function rotuloDoPasso(passo) {
+  if (passo.tipo === 'carrinho') return `Pôs no carrinho: ${nomeDaPagina(passo.pagina)}`;
+  if (passo.tipo === 'checkout') return 'Foi pagar';
+  if (passo.tipo === 'compra') return 'Comprou';
+  return nomeDaPagina(passo.pagina);
+}
+
+const numeroVisitante = (n) => String(n).padStart(4, '0');
+const estaOnline = (v, agora) => v.online ?? agora - v.fim < 60000;
+function duracao(ms) {
+  const seg = Math.round(ms / 1000);
+  if (seg < 60) return `${seg} s`;
+  const min = Math.round(seg / 60);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim();
+}
+function quemE(v) {
+  if (!v.numero) return 'Visitante sem número';
+  return `Visitante ${numeroVisitante(v.numero)}${v.nome ? ` · ${esc(v.nome)}` : ''}`;
+}
+
+function linhaDoTempo(v) {
+  return `<ol class="linha-tempo">${v.passos.map((p) => `<li class="${p.tipo !== 'pagina' ? 'feito' : ''}">${esc(rotuloDoPasso(p))}<small>${horaCurta(p.quando)}${p.tempo != null ? ` · ficou ${duracao(p.tempo)}` : ''}</small></li>`).join('')}</ol>`;
+}
+
+function etapaDaVisita(v) {
+  return v.comprou ? '<span class="pilula enviado">comprou</span>'
+    : v.passos.some((p) => p.tipo === 'checkout') ? '<span class="pilula aguardando">foi pagar</span>'
+      : v.passos.some((p) => p.tipo === 'carrinho') ? '<span class="pilula pago">carrinho</span>' : '';
+}
+
+function cartaoVisita(v, agora) {
+  const online = estaOnline(v, agora);
+  return `<details class="visita ${online ? 'online' : ''}">
+    <summary>
+      <div class="visita-topo">
+        <span class="visita-quem">${online ? '<i class="ponto" aria-label="Na loja agora"></i>' : ''}${quemE(v)}</span>
+        <span class="visita-quando">${online ? 'na loja agora' : haQuanto(v.fim, agora)}</span>
+      </div>
+      ${online && v.paginaAtual ? `<div class="visita-agora">Vendo agora: <b>${esc(nomeDaPagina(v.paginaAtual))}</b></div>` : ''}
+      <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · ${esc(NOMES_PAIS[v.pais] || v.pais)} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
+      <div class="trilha">${v.passos.slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
+    </summary>
+    ${linhaDoTempo(v)}
+    ${v.numero ? `<a class="botao claro largo" href="#/acessos/visitante/${v.numero}">Ver todo o histórico${v.nome ? ` de ${esc(v.nome.split(' ')[0])}` : ''}</a>` : '<p class="nota">Esta pessoa não aceitou o contador fixo, então cada visita dela aparece separada.</p>'}
+  </details>`;
+}
+
+async function telaVisitante(numero) {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Visitante', { voltar: '#/acessos/visitantes' }) + carregando(3);
+  const h = await tentar(() => api.visitante(numero));
+  if (!viva()) return;
+  if (!h) { $app.innerHTML = `${cabecalho('Visitante', { voltar: '#/acessos/visitantes' })}<div class="vazio tela"><strong>Não encontrado</strong>Esse visitante não existe ou o histórico já foi apagado (guardamos 90 dias).</div>`; return; }
+  const agora = h.agora || Date.now();
+  const online = h.visitas.find((v) => estaOnline(v, agora));
+  const paginas = h.visitas.reduce((n, v) => n + v.passos.filter((p) => p.tipo === 'pagina').length, 0);
+  const compras = h.visitas.filter((v) => v.comprou).length;
+  const titulo = h.nome ? esc(h.nome) : `Visitante ${numeroVisitante(h.numero)}`;
+  $app.innerHTML = `${cabecalho(titulo, { voltar: '#/acessos/visitantes', direita: online ? '<span class="ao-vivo">na loja agora</span>' : '' })}
+  <div class="tela">
+    <p class="nota" style="margin:-4px 2px 14px">${h.nome ? `Visitante ${numeroVisitante(h.numero)} · ${esc(h.email || '')} · cliente cadastrado` : `Visitante ${numeroVisitante(h.numero)} · sem cadastro (o nome aparece se a pessoa criar conta na loja)`}</p>
+    ${online?.paginaAtual ? `<div class="cartao visita-agora grande">Vendo agora: <b>${esc(nomeDaPagina(online.paginaAtual))}</b></div>` : ''}
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Visitas</span><div class="valor">${numeroBr(h.visitas.length)}</div></div>
+      <div class="kpi"><span class="etiqueta">Tempo na loja</span><div class="valor">${duracao(h.tempoTotal)}</div></div>
+      <div class="kpi"><span class="etiqueta">Páginas</span><div class="valor">${numeroBr(paginas)}</div></div>
+      <div class="kpi"><span class="etiqueta">Compras</span><div class="valor">${numeroBr(compras)}</div></div>
+    </div>
+    <p class="nota" style="margin:2px 2px 18px">Primeira visita ${new Date(h.primeira).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} · última ${haQuanto(h.ultima, agora)}</p>
+    <section class="secao"><div class="titulo-secao"><h2>Passo a passo</h2></div>
+    ${h.visitas.map((v, i) => `<details class="visita ${estaOnline(v, agora) ? 'online' : ''}" ${i === 0 ? 'open' : ''}>
+      <summary>
+        <div class="visita-topo"><span class="visita-quem">${estaOnline(v, agora) ? '<i class="ponto"></i>' : ''}${new Date(v.inicio).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${horaCurta(v.inicio)}</span><span class="visita-quando">${duracao(Math.max(1000, v.fim - v.inicio))}</span></div>
+        <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
+      </summary>
+      ${linhaDoTempo(v)}
+    </details>`).join('')}
+    </section>
+  </div>`;
+}
+
+async function telaVisitantes() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Visitantes', { voltar: '#/acessos' }) + carregando(5);
+  const r = await tentar(() => api.visitantes());
+  if (!viva() || !r) return;
+  const agora = r.agora || Date.now();
+  const cadastrados = r.visitantes.filter((v) => v.nome).length;
+  $app.innerHTML = `${cabecalho('Visitantes', { voltar: '#/acessos' })}
+  <div class="tela">
+    <div class="periodo" role="group" aria-label="Filtro"><button data-filtro="todos" aria-pressed="true">Todos (${r.visitantes.length})</button><button data-filtro="cadastro" aria-pressed="false">Cadastrados (${cadastrados})</button></div>
+    ${r.visitantes.length ? `<ul class="lista-visitantes">${r.visitantes.map((v) => `<li data-cadastro="${v.nome ? 'sim' : 'nao'}"><a href="#/acessos/visitante/${v.numero}">
+      <span class="numero-visitante">${numeroVisitante(v.numero)}</span>
+      <span class="quem"><strong>${v.nome ? esc(v.nome) : 'Sem cadastro'}</strong><small>${v.visitas} ${v.visitas === 1 ? 'visita' : 'visitas'} · última ${haQuanto(v.ultima, agora)}</small></span>
+      ${agora - v.ultima < 60000 ? '<span class="ao-vivo">agora</span>' : v.compras ? `<span class="pilula enviado">${v.compras} ${v.compras === 1 ? 'compra' : 'compras'}</span>` : ''}
+    </a></li>`).join('')}</ul>` : '<div class="cartao vazio"><strong>Ninguém com número ainda</strong>O número fixo aparece para quem toca em “Ok” no aviso de privacidade da loja.</div>'}
+    <p class="nota" style="margin-top:16px">Cada navegador que aceitou o contador ganha um número fixo. O nome só aparece quando a pessoa cria conta ou entra na loja.</p>
+  </div>`;
+  $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+    $$('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $$('.lista-visitantes li').forEach((li) => { li.hidden = b.dataset.filtro === 'cadastro' && li.dataset.cadastro !== 'sim'; });
+  }));
+}
+
+async function desenharAoVivo(viva) {
+  const alvo = $('#ao-vivo');
+  if (!alvo) return;
+  const r = await api.caminhos(24).catch(() => null);
+  if (!viva() || !r || !$('#ao-vivo')) return;
+  if (!r.ativo) { alvo.innerHTML = '<p class="nota">O contador de acessos ainda não está ligado.</p>'; return; }
+  const agora = r.agora || Date.now();
+  const naLoja = r.visitas.filter((v) => estaOnline(v, agora)).length;
+  const abertos = new Set($$('#ao-vivo details[open]').map((d) => d.dataset.id));
+  alvo.innerHTML = `
+    <div class="titulo-secao"><h2>Agora na loja</h2><span class="ao-vivo">${naLoja} ${naLoja === 1 ? 'pessoa' : 'pessoas'}</span></div>
+    <a class="botao claro largo" href="#/acessos/visitantes" style="margin-bottom:12px">Todos os visitantes e históricos</a>
+    ${r.visitas.length ? r.visitas.map((v) => cartaoVisita(v, agora)).join('') : '<div class="cartao vazio"><strong>Ninguém nas últimas 24 horas</strong>Quando alguém entrar, aparece aqui na hora.</div>'}
+    <p class="nota">Últimas 24 horas. Toque numa visita para ver cada passo. Atualiza sozinho a cada 15 segundos.</p>`;
+  $$('#ao-vivo details').forEach((d, i) => { d.dataset.id = r.visitas[i].id; if (abertos.has(d.dataset.id)) d.open = true; });
+  $$('a[data-aba="acessos"]', $abas).forEach((a) => a.toggleAttribute('data-ao-vivo', naLoja > 0));
+}
+
+let relogioAoVivo = null;
+function acompanharAoVivo(viva) {
+  clearInterval(relogioAoVivo);
+  desenharAoVivo(viva);
+  relogioAoVivo = setInterval(() => {
+    if (!viva()) { clearInterval(relogioAoVivo); return; }
+    if (document.visibilityState === 'visible') desenharAoVivo(viva);
+  }, 15000);
 }
 
 async function telaAcessos() {
@@ -941,6 +1085,7 @@ async function telaAcessos() {
   <div class="tela">
     <div class="periodo" role="group" aria-label="Período">${[[1, 'Hoje'], [7, '7 dias'], [30, '30 dias']].map(([d, n]) => `<button data-dias="${d}" aria-pressed="${d === estado.diasAcessos}">${n}</button>`).join('')}</div>
     ${a.demonstracao ? '<p class="nota" style="margin:-4px 2px 12px">Números de exemplo. Os de verdade aparecem quando a loja estiver no ar.</p>' : ''}
+    <section id="ao-vivo" class="secao" style="margin:0 0 22px"><div class="carregando"></div></section>
     <div class="kpis">
       <div class="kpi"><span class="etiqueta">Visitantes</span><div class="valor">${numeroBr(a.totais.pessoas)}</div></div>
       <div class="kpi"><span class="etiqueta">Páginas vistas</span><div class="valor">${numeroBr(a.totais.paginas)}</div></div>
@@ -960,8 +1105,9 @@ async function telaAcessos() {
       <section><div class="titulo-secao"><h2>Países</h2></div><div class="cartao" style="padding:10px">${ranking(a.paises, (x) => NOMES_PAIS[x.nome] || x.nome)}</div></section>
       <section><div class="titulo-secao"><h2>Aparelho</h2></div><div class="cartao" style="padding:10px">${ranking(a.aparelhos, (x) => x.nome[0].toUpperCase() + x.nome.slice(1))}</div></section>
     </div>
-    <p class="nota" style="margin-top:18px">Contamos visitas sem guardar IP, nome ou qualquer dado pessoal.</p>
+    <p class="nota" style="margin-top:18px">Não guardamos IP. Quem toca em “Ok” no aviso da loja ganha um número fixo sorteado no navegador (0001, 0002…), e o nome só aparece se a pessoa criar conta. Quem toca em “Não contar” fica de fora. O histórico é apagado depois de 90 dias.</p>
   </div>`;
+  acompanharAoVivo(viva);
   $$('[data-dias]').forEach((b) => b.addEventListener('click', () => { estado.diasAcessos = Number(b.dataset.dias); vibrar(); telaAcessos(); }));
 }
 
@@ -1060,6 +1206,8 @@ function rotear() {
   if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
   if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1]) : telaProdutos();
   if (partes[0] === 'materias') return partes[1] ? telaMateria(partes[1]) : telaMaterias();
+  if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
+  if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
   if (partes[0] === 'acessos') return telaAcessos();
   location.hash = '#/';
   return undefined;
