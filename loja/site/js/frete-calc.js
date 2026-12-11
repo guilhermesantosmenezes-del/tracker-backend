@@ -1,14 +1,68 @@
-// Cálculo de frete por tabela. Usado em dois lugares:
-// 1) no servidor (worker), para envios internacionais e para o modo de demonstração;
-// 2) no navegador, quando o servidor ainda não está no ar (prévia).
-// No Brasil, com o token do Melhor Envio configurado, o servidor usa o preço real.
+// Regras de preço e frete da loja, usadas igualzinho no navegador e no servidor:
+// - desconto por quantidade (11% levando 3 camisetas, 12% levando 4 ou mais);
+// - desconto no Pix;
+// - frete grátis no Brasil acima de um valor;
+// - frete por tabela (exterior e modo de demonstração).
+// No Brasil, com o token do Melhor Envio, o servidor troca a tabela pelo preço real.
 
 export function limparCep(cep) {
   return String(cep || '').replace(/\D/g, '');
 }
 
-function totalItens(itens) {
-  return itens.reduce((soma, item) => soma + Math.max(1, Number(item.qtd) || 1), 0);
+export function arredondar(valor) {
+  return Math.round(valor * 100) / 100;
+}
+
+const totalItens = (itens) => itens.reduce((soma, item) => soma + Math.max(1, Number(item.qtd) || 1), 0);
+
+// Moeda usada para quem compra de fora, pelo país de entrega.
+export function moedaDoPais(tabela, pais) {
+  const codigo = String(pais || 'BR').toUpperCase();
+  if (codigo === 'BR') return 'BRL';
+  return zonaDoPais(tabela, codigo)[1].moeda;
+}
+
+function zonaDoPais(tabela, codigo) {
+  const zonas = Object.entries(tabela.internacional.zonas);
+  return zonas.find(([, z]) => z.paises.includes(codigo)) || zonas.find(([, z]) => z.paises.includes('*'));
+}
+
+// Recebe itens já validados: [{ produto, tamanho, qtd }].
+export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } = {}) {
+  const preco = (p) => (moeda === 'BRL' ? p.preco : p.precos_exterior[moeda]);
+  const linhas = itens.map(({ produto, tamanho, qtd }) => ({ id: produto.id, nome: produto.nome, tamanho, qtd, preco: preco(produto), categoria: produto.categoria }));
+  const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
+
+  const categorias = regras.desconto_quantidade_categorias || [];
+  const elegiveis = linhas.filter((l) => categorias.includes(l.categoria));
+  const qtdElegivel = elegiveis.reduce((s, l) => s + l.qtd, 0);
+  const faixa = [...(regras.desconto_quantidade || [])].sort((a, b) => b.minimo - a.minimo).find((f) => qtdElegivel >= f.minimo);
+  const baseElegivel = elegiveis.reduce((s, l) => s + l.preco * l.qtd, 0);
+  const descontoQuantidade = faixa ? arredondar(baseElegivel * faixa.percentual / 100) : 0;
+
+  const pctPix = pix && moeda === 'BRL' ? regras.desconto_pix_percentual || 0 : 0;
+  const descontoPix = arredondar((subtotal - descontoQuantidade) * pctPix / 100);
+
+  // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%".
+  const proximaFaixa = [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
+
+  return {
+    moeda,
+    linhas,
+    subtotal,
+    descontoQuantidade,
+    percentualQuantidade: faixa ? faixa.percentual : 0,
+    descontoPix,
+    totalProdutos: arredondar(subtotal - descontoQuantidade - descontoPix),
+    proximaFaixa: proximaFaixa ? { faltam: proximaFaixa.minimo - qtdElegivel, percentual: proximaFaixa.percentual } : null,
+  };
+}
+
+// Frete grátis no Brasil acima do valor das regras, na opção mais barata.
+export function aplicarFreteGratis(regras, opcoes, valorProdutos, pais) {
+  if (pais !== 'BR' || !regras.frete_gratis_acima || valorProdutos < regras.frete_gratis_acima) return opcoes;
+  const maisBarata = [...opcoes].sort((a, b) => a.preco - b.preco)[0];
+  return opcoes.map((o) => (o === maisBarata ? { ...o, preco: 0, gratis: true } : o));
 }
 
 export function freteBrasilTabela(tabela, cep, itens) {
@@ -18,23 +72,26 @@ export function freteBrasilTabela(tabela, cep, itens) {
   const regiao = Object.values(regras.regioes).find((r) => r.prefixos.includes(limpo[0]));
   const extras = Math.max(0, totalItens(itens) - 1) * regras.por_item_extra;
   return [
-    { id: 'pac', nome: 'PAC (Correios)', preco: arredondar(regiao.pac[0] + extras), prazo: `${regiao.pac[1]} dias úteis`, demonstracao: true },
-    { id: 'sedex', nome: 'SEDEX (Correios)', preco: arredondar(regiao.sedex[0] + extras), prazo: `${regiao.sedex[1]} dias úteis`, demonstracao: true },
+    { id: 'pac', nome: 'PAC (Correios)', preco: arredondar(regiao.pac[0] + extras), dias: regiao.pac[1], demonstracao: true },
+    { id: 'sedex', nome: 'SEDEX (Correios)', preco: arredondar(regiao.sedex[0] + extras), dias: regiao.sedex[1], demonstracao: true },
   ];
 }
 
 export function freteInternacionalTabela(tabela, pais, itens) {
   const codigo = String(pais || '').toUpperCase();
   if (!/^[A-Z]{2}$/.test(codigo) || codigo === 'BR') throw new Error('País inválido.');
-  const regras = tabela.internacional;
-  const zonas = Object.entries(regras.zonas);
-  const [idZona, zona] = zonas.find(([, z]) => z.paises.includes(codigo)) || zonas.find(([, z]) => z.paises.includes('*'));
-  const extras = Math.max(0, totalItens(itens) - 1) * regras.por_item_extra;
-  return [
-    { id: `int-${idZona}`, nome: 'Envio internacional (Correios)', preco: arredondar(zona.preco + extras), moeda: 'USD', prazo: zona.prazo },
-  ];
+  const [idZona, zona] = zonaDoPais(tabela, codigo);
+  const extras = Math.max(0, totalItens(itens) - 1) * tabela.internacional.por_item_extra[zona.moeda];
+  return [{ id: `int-${idZona}`, nome: 'Envio internacional (Correios)', preco: arredondar(zona.preco + extras), moeda: zona.moeda, prazo: zona.prazo }];
 }
 
-export function arredondar(valor) {
-  return Math.round(valor * 100) / 100;
+// "chega entre 15/12 e 18/12", contando só dias úteis a partir de hoje + dias de postagem.
+export function janelaDeEntrega(diasUteis, postagem = 2, hoje = new Date()) {
+  const somarUteis = (data, n) => {
+    const d = new Date(data);
+    while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n -= 1; }
+    return d;
+  };
+  const fmt = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasUteis + postagem))}`;
 }

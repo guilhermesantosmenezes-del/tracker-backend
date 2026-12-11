@@ -43,6 +43,15 @@ test('modo demonstração: frete por tabela no Brasil', async () => {
   assert.equal(r.status, 200);
   assert.deepEqual(opcoes.map((o) => o.id), ['pac', 'sedex']);
   assert.equal(opcoes[0].preco, 22.9); // sudeste 19,90 + 1 item extra 3,00
+  assert.equal(opcoes[0].dias, 7);
+});
+
+test('frete grátis acima de R$ 290 na opção mais barata', async () => {
+  // 3 camisetas de 119,90 = 359,70, com 11% de desconto = 320,13: passa de 290
+  const r = await chamar('/api/frete', { itens: [{ id: 'nma', tamanho: 'G', qtd: 3 }], destino: { cep: '30140071' } }, {});
+  const { opcoes } = await r.json();
+  assert.equal(opcoes.find((o) => o.id === 'pac').preco, 0);
+  assert.ok(opcoes.find((o) => o.id === 'sedex').preco > 0);
 });
 
 test('CEP errado dá mensagem clara', async () => {
@@ -57,11 +66,12 @@ test('produto sem tamanho é recusado', async () => {
   assert.match((await r.json()).erro, /tamanho/);
 });
 
-test('frete internacional por zona, em dólar', async () => {
-  const r = await chamar('/api/frete', { itens, destino: { pais: 'PT' } }, {});
-  const { opcoes } = await r.json();
-  assert.equal(opcoes[0].moeda, 'USD');
-  assert.equal(opcoes[0].preco, 30); // europa 26 + 1 extra 4
+test('frete internacional: euro na Europa, dólar no resto', async () => {
+  const pt = (await (await chamar('/api/frete', { itens, destino: { pais: 'PT' } }, {})).json()).opcoes[0];
+  assert.equal(pt.moeda, 'EUR');
+  assert.equal(pt.preco, 27.5); // europa 24 + 1 extra 3,50
+  const us = (await (await chamar('/api/frete', { itens, destino: { pais: 'US' } }, {})).json()).opcoes[0];
+  assert.equal(us.moeda, 'USD');
 });
 
 test('com token, frete vem do Melhor Envio', async () => {
@@ -75,7 +85,7 @@ test('com token, frete vem do Melhor Envio', async () => {
   const env = { MELHOR_ENVIO_TOKEN: 'tok', CEP_ORIGEM: '01001-000', MELHOR_ENVIO_SANDBOX: 'sim' };
   const r = await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '30140071' } }, env);
   const { opcoes } = await r.json();
-  assert.deepEqual(opcoes.map((o) => [o.id, o.preco]), [['me-1', 23.45], ['me-2', 41.1]]);
+  assert.deepEqual(opcoes.map((o) => [o.id, o.preco, o.dias]), [['me-1', 23.45, 8], ['me-2', 41.1, 3]]);
   const enviado = JSON.parse(chamadas[0].opcoes.body);
   assert.equal(enviado.from.postal_code, '01001000');
   assert.equal(enviado.products[0].quantity, 2);
@@ -92,13 +102,28 @@ test('checkout no Brasil cria pagamento no Mercado Pago com o preço do catálog
   assert.equal(r.status, 200, JSON.stringify(dados));
   assert.equal(dados.urlPagamento, 'https://mp.teste/pagar');
   const preferencia = JSON.parse(chamadas[0].opcoes.body);
-  assert.equal(preferencia.items[0].unit_price, 129.9);
-  assert.equal(preferencia.items[0].title, 'Negative Mental Attitude (tam. G)');
+  assert.equal(preferencia.items[0].unit_price, 239.8); // 2 × 119,90 do catálogo
+  assert.match(preferencia.items[0].title, /2x Negative Mental Attitude \(tam\. G\)/);
   assert.equal(preferencia.shipments.cost, 22.9);
-  assert.equal(dados.total, 282.7);
+  assert.equal(preferencia.payment_methods.installments, 12);
+  assert.equal(dados.total, 262.7);
   const salvo = JSON.parse([...PEDIDOS.dados.values()][0]);
   assert.equal(salvo.cliente.cidade, 'Belo Horizonte');
   assert.equal(salvo.status, 'aguardando pagamento');
+});
+
+test('Pix com desconto e só Pix na tela de pagamento; 4 camisetas ganham 12%', async () => {
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'pref-2', init_point: 'https://mp.teste/pix' } });
+  const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
+  const quatro = [{ id: 'nma', tamanho: 'G', qtd: 2 }, { id: 'blinding-faith', tamanho: 'M', qtd: 2 }];
+  const r = await chamar('/api/checkout', { itens: quatro, freteId: 'pac', cliente: clienteBR, pagamento: 'pix' }, env);
+  assert.equal(r.status, 200);
+  const preferencia = JSON.parse(chamadas[0].opcoes.body);
+  // (2×119,90 + 2×149,90) = 539,60; −12% = 474,85; −5% Pix = 451,11
+  assert.equal(preferencia.items[0].unit_price, 451.11);
+  assert.equal(preferencia.shipments.cost, 0); // frete grátis
+  const excluidos = preferencia.payment_methods.excluded_payment_types.map((t) => t.id);
+  assert.ok(excluidos.includes('credit_card') && excluidos.includes('ticket') && !excluidos.includes('bank_transfer'));
 });
 
 test('aviso do Mercado Pago marca o pedido como pago', async () => {
@@ -110,7 +135,7 @@ test('aviso do Mercado Pago marca o pedido como pago', async () => {
   assert.equal((await PEDIDOS.get('pedido:PN1', 'json')).status, 'pago');
 });
 
-test('checkout internacional cria ordem no PayPal em dólar', async () => {
+test('checkout internacional cria ordem no PayPal na moeda do país', async () => {
   simularApis({
     '/v1/oauth2/token': { access_token: 'pp' },
     '/v2/checkout/orders': { id: 'ORDEM123', links: [{ rel: 'approve', href: 'https://paypal.teste/aprovar' }] },
@@ -122,7 +147,8 @@ test('checkout internacional cria ordem no PayPal em dólar', async () => {
   assert.equal(dados.urlPagamento, 'https://paypal.teste/aprovar');
   assert.equal(dados.moeda, 'USD');
   const ordem = JSON.parse(chamadas[1].opcoes.body);
-  assert.equal(ordem.purchase_units[0].amount.value, '92.00'); // 2 × 32 + 24 + 4
+  assert.equal(ordem.purchase_units[0].amount.value, '96.00'); // 2 × 34 + 24 + 4
+  assert.equal(ordem.purchase_units[0].amount.currency_code, 'USD');
 });
 
 test('sem chaves, checkout fica em demonstração e não cobra', async () => {

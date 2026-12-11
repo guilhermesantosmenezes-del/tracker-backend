@@ -2,7 +2,7 @@
 // Faz só o que não pode ficar no navegador:
 //   POST /api/frete            calcula o frete (Melhor Envio no Brasil, tabela no exterior)
 //   POST /api/checkout         confere preços e frete e cria o pagamento
-//                              (Mercado Pago no Brasil: Pix, cartão, boleto; PayPal no exterior)
+//                              (Mercado Pago no Brasil: Pix, cartão, boleto; PayPal no exterior, em dólar ou euro)
 //   POST /api/paypal/capturar  confirma o pagamento PayPal quando o cliente volta
 //   POST /api/webhook/mercadopago  aviso do Mercado Pago quando um pagamento muda
 //   GET  /api/admin/pedidos    lista de pedidos (precisa da senha ADMIN_SENHA)
@@ -12,9 +12,13 @@
 
 import catalogo from '../../site/produtos.json' with { type: 'json' };
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
-import { limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar } from '../../site/js/frete-calc.js';
+import {
+  limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
+  calcularCarrinho, aplicarFreteGratis, moedaDoPais,
+} from '../../site/js/frete-calc.js';
 
 const PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
+const REGRAS = catalogo.regras;
 
 export default {
   async fetch(request, env) {
@@ -55,8 +59,9 @@ async function calcularFrete(destino, itens, env) {
   if (pais !== 'BR') return comErroCliente(() => freteInternacionalTabela(tabelaFrete, pais, itens));
   const cep = limparCep(destino.cep);
   if (cep.length !== 8) throw new ErroCliente('CEP inválido. Use 8 números.');
-  if (!env.MELHOR_ENVIO_TOKEN) return freteBrasilTabela(tabelaFrete, cep, itens);
-  return freteMelhorEnvio(cep, itens, env);
+  const opcoes = env.MELHOR_ENVIO_TOKEN ? await freteMelhorEnvio(cep, itens, env) : freteBrasilTabela(tabelaFrete, cep, itens);
+  const { totalProdutos } = calcularCarrinho(REGRAS, itens, { moeda: 'BRL' });
+  return aplicarFreteGratis(REGRAS, opcoes, totalProdutos, 'BR');
 }
 
 async function freteMelhorEnvio(cep, itens, env) {
@@ -96,7 +101,7 @@ async function freteMelhorEnvio(cep, itens, env) {
       id: `me-${s.id}`,
       nome: `${s.name} (${s.company?.name || 'transportadora'})`,
       preco: arredondar(Number(s.custom_price || s.price)),
-      prazo: `${s.custom_delivery_time || s.delivery_time} dias úteis`,
+      dias: Number(s.custom_delivery_time || s.delivery_time),
     }))
     .sort((a, b) => a.preco - b.preco);
   if (!opcoes.length) throw new ErroCliente('Não há entrega disponível para esse CEP.');
@@ -109,31 +114,28 @@ async function rotaCheckout(corpo, env) {
   const itens = validarItens(corpo.itens);
   const cliente = validarCliente(corpo.cliente);
   const internacional = cliente.pais !== 'BR';
+  const moeda = comErroCliente(() => moedaDoPais(tabelaFrete, cliente.pais));
+  const forma = internacional ? 'paypal' : corpo.pagamento === 'pix' ? 'pix' : 'mercadopago';
 
   // O preço e o frete são recalculados aqui, nunca aceitos do navegador.
   const opcoes = await calcularFrete({ pais: cliente.pais, cep: cliente.cep }, itens, env);
   const frete = opcoes.find((o) => o.id === corpo.freteId);
   if (!frete) throw new ErroCliente('Escolha uma opção de frete.');
 
-  const moeda = internacional ? 'USD' : 'BRL';
-  const linhas = itens.map(({ produto, tamanho, qtd }) => ({
-    id: produto.id,
-    nome: `${produto.nome} (tam. ${tamanho})`,
-    qtd,
-    preco: internacional ? produto.preco_usd : produto.preco,
-  }));
-  const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
+  const carrinho = calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix' });
   const pedido = {
     numero: gerarNumeroPedido(),
     criadoEm: new Date().toISOString(),
     status: 'aguardando pagamento',
     moeda,
-    itens: linhas,
-    frete: { nome: frete.nome, preco: frete.preco, prazo: frete.prazo },
-    subtotal,
-    total: arredondar(subtotal + frete.preco),
+    itens: carrinho.linhas.map((l) => ({ id: l.id, nome: `${l.nome} (tam. ${l.tamanho})`, qtd: l.qtd, preco: l.preco })),
+    subtotal: carrinho.subtotal,
+    descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix),
+    frete: { nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
+    total: arredondar(carrinho.totalProdutos + frete.preco),
+    totalProdutos: carrinho.totalProdutos,
     cliente,
-    pagamento: internacional ? 'paypal' : 'mercadopago',
+    pagamento: forma,
   };
 
   if (internacional && !(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return pedidoDemonstracao(pedido, env);
@@ -157,10 +159,20 @@ async function criarPreferenciaMercadoPago(pedido, env) {
     headers: { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       external_reference: pedido.numero,
-      items: pedido.itens.map((l) => ({ id: l.id, title: l.nome, quantity: l.qtd, unit_price: l.preco, currency_id: 'BRL' })),
+      // Um item só com o valor já com descontos: o Mercado Pago não aceita item negativo.
+      items: [{
+        id: pedido.numero,
+        title: `PARANOIA ${pedido.numero}: ${pedido.itens.map((l) => `${l.qtd}x ${l.nome}`).join(', ')}`.slice(0, 250),
+        quantity: 1,
+        unit_price: pedido.totalProdutos,
+        currency_id: 'BRL',
+      }],
       shipments: { cost: pedido.frete.preco, mode: 'not_specified' },
       payer: { name: pedido.cliente.nome, email: pedido.cliente.email },
-      payment_methods: { installments: Number(env.PARCELAS_MAX || 6) },
+      payment_methods: pedido.pagamento === 'pix'
+        // Pix com desconto: o cliente só vê o Pix (e saldo Mercado Pago) na tela de pagamento.
+        ? { excluded_payment_types: ['credit_card', 'debit_card', 'ticket', 'atm', 'prepaid_card'].map((id) => ({ id })), installments: 1 }
+        : { installments: Number(REGRAS.parcelas_max || 12) },
       statement_descriptor: 'PARANOIA',
       back_urls: {
         success: `${site}/#/obrigado?pedido=${pedido.numero}`,
@@ -222,6 +234,7 @@ async function tokenPaypal(env) {
 async function criarOrdemPaypal(pedido, env) {
   const token = await tokenPaypal(env);
   const valor = (n) => n.toFixed(2);
+  const moeda = pedido.moeda;
   const c = pedido.cliente;
   const resposta = await fetch(`${basePaypal(env)}/v2/checkout/orders`, {
     method: 'POST',
@@ -232,11 +245,15 @@ async function criarOrdemPaypal(pedido, env) {
         reference_id: pedido.numero,
         custom_id: pedido.numero,
         amount: {
-          currency_code: 'USD',
+          currency_code: moeda,
           value: valor(pedido.total),
-          breakdown: { item_total: { currency_code: 'USD', value: valor(pedido.subtotal) }, shipping: { currency_code: 'USD', value: valor(pedido.frete.preco) } },
+          breakdown: {
+            item_total: { currency_code: moeda, value: valor(pedido.subtotal) },
+            shipping: { currency_code: moeda, value: valor(pedido.frete.preco) },
+            discount: { currency_code: moeda, value: valor(pedido.descontos) },
+          },
         },
-        items: pedido.itens.map((l) => ({ name: l.nome.slice(0, 127), quantity: String(l.qtd), unit_amount: { currency_code: 'USD', value: valor(l.preco) } })),
+        items: pedido.itens.map((l) => ({ name: l.nome.slice(0, 127), quantity: String(l.qtd), unit_amount: { currency_code: moeda, value: valor(l.preco) } })),
         shipping: {
           name: { full_name: c.nome },
           address: { address_line_1: c.endereco.slice(0, 300), admin_area_2: c.cidade, postal_code: c.cep, country_code: c.pais },

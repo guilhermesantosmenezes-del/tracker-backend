@@ -194,3 +194,36 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 
 @media (prefers-reduced-motion: reduce) { .letreiro div { animation: none; } }
+
+/* ---- ofertas, confiança e conversão (pesquisa de público) ---- */
+.preco-pix { color: var(--destaque); font-weight: 700; }
+.card small .preco-pix, .card small.preco-pix { color: var(--destaque); }
+.faixa-ofertas { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; padding: 14px 16px; border-bottom: 1px solid var(--linha); font: 700 13px var(--mono); text-transform: uppercase; letter-spacing: .04em; }
+.faixa-ofertas span::before { content: '✶ '; color: var(--destaque); }
+.linha-rotulo { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.linha-rotulo .nota { margin: 0; }
+.confianca { display: flex; flex-wrap: wrap; gap: 6px 16px; list-style: none; padding: 0; margin: 14px 0 0; font: 700 12px var(--mono); color: var(--cinza); }
+.confianca li::before { content: '✓ '; color: var(--destaque); }
+.qualidade { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; list-style: none; padding: 0; margin: 24px 0 0; }
+.qualidade li { border: 1px solid var(--linha); padding: 12px; font: 700 12px/1.4 var(--mono); color: var(--cinza); }
+.qualidade strong { display: block; color: var(--branco); font: 900 14px/1.2 var(--titulo); font-stretch: 110%; text-transform: uppercase; margin-bottom: 4px; }
+.ficha { margin-top: 16px; border-top: 1px solid var(--linha); padding-top: 12px; font: 700 13px/1.7 var(--mono); color: var(--cinza); }
+.ficha summary { cursor: pointer; color: var(--branco); text-transform: uppercase; }
+.ficha ul { margin: 10px 0 0; padding-left: 18px; }
+.barra-frete { margin-bottom: 20px; font: 700 14px var(--mono); }
+.barra-frete p { margin: 0 0 8px; }
+.barra-frete-trilho { height: 6px; background: var(--linha); }
+.barra-frete-trilho div { height: 100%; background: var(--destaque); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+.dica-desconto { border: 1px dashed var(--destaque); color: var(--destaque); padding: 10px 14px; font: 700 13px var(--mono); margin: 0 0 8px; }
+.resumo .desconto { color: var(--destaque); }
+.resumo .preco-pix { font-size: 14px; }
+.gratis { color: var(--destaque); text-transform: uppercase; }
+@keyframes pulo { 30% { transform: scale(1.45) rotate(-8deg); } 60% { transform: scale(.9); } }
+.contador.pulo { animation: pulo .45s cubic-bezier(.2,.8,.2,1); }
+.zap { position: fixed; right: 16px; bottom: 16px; z-index: 44; display: flex; align-items: center; gap: 8px; padding: 12px 16px; background: #1f8f4e; color: #fff; text-decoration: none; font: 700 13px var(--mono); border-radius: 26px; box-shadow: 0 6px 24px rgba(0,0,0,.4); }
+.zap:hover { background: #26a65c; }
+@media (max-width: 860px) {
+  .zap { bottom: 78px; padding: 12px; }
+  .zap span { display: none; }
+  .qualidade { grid-template-columns: 1fr 1fr; }
+}

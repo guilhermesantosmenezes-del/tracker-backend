@@ -1,84 +1,274 @@
 {
-  "_aviso": "SUPOSIÇÃO: preços, tamanhos, peso e textos são provisórios. Troque pelos dados reais da Nuvemshop antes de publicar.",
+  "_aviso": "Preços, tamanhos e descrição copiados do site atual em 11/12/2026. AINDA SUPOSIÇÃO: preços em dólar e euro, peso e caixa, Cold Alone Alive (não achei no site atual), e as opções de cor/modelo (Básica ou Oversized) que alguns produtos têm na Nuvemshop.",
   "moeda": "BRL",
   "produtos": [
     {
       "id": "fears-grow-old",
-      "nome": "Fears Grow Old With The Heart",
+      "nome": "Fears Grow Old",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 119.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/fears-grow-old.webp", "img/fears-grow-old-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/fears-grow-old.webp",
+        "img/fears-grow-old-story.webp"
+      ],
       "miniatura": "img/fears-grow-old-p.webp",
-      "descricao": "Camiseta preta oversized com estampa nas costas. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 34.0,
+        "EUR": 32.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-fears-grow-old-1noqx/"
     },
     {
       "id": "cold-alone-alive",
       "nome": "Cold Alone Alive",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 119.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/cold-alone-alive.webp", "img/cold-alone-alive-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/cold-alone-alive.webp",
+        "img/cold-alone-alive-story.webp"
+      ],
       "miniatura": "img/cold-alone-alive-p.webp",
-      "descricao": "Camiseta preta com estampa roxa no peito. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 34.0,
+        "EUR": 32.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": null
     },
     {
       "id": "evil-walks-beside-me",
       "nome": "Evil Walks Beside Me",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 119.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/evil-walks-beside-me.webp", "img/evil-walks-beside-me-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/evil-walks-beside-me.webp",
+        "img/evil-walks-beside-me-story.webp"
+      ],
       "miniatura": "img/evil-walks-beside-me-p.webp",
-      "descricao": "Camiseta preta oversized com estampa amarela nas costas. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 34.0,
+        "EUR": 32.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-evil-walks-beside-me/"
     },
     {
       "id": "blinding-faith",
       "nome": "Blinding Faith",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 149.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/blinding-faith.webp", "img/blinding-faith-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/blinding-faith.webp",
+        "img/blinding-faith-story.webp"
+      ],
       "miniatura": "img/blinding-faith-p.webp",
-      "descricao": "Camiseta marrom oversized com estampa nas costas. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 42.0,
+        "EUR": 39.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-blinding-faith-17n2c/"
     },
     {
       "id": "reign-in-hell",
       "nome": "Reign In Hell",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 119.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/reign-in-hell.webp", "img/reign-in-hell-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/reign-in-hell.webp",
+        "img/reign-in-hell-story.webp"
+      ],
       "miniatura": "img/reign-in-hell-p.webp",
-      "descricao": "Camiseta preta oversized com estampa amarela nas costas. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 34.0,
+        "EUR": 32.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-reign-in-hell-2bghf/"
     },
     {
       "id": "nma",
       "nome": "Negative Mental Attitude",
       "colecao": "Bad Vibes",
-      "preco": 129.90,
-      "preco_usd": 32.00,
-      "tamanhos": ["P", "M", "G", "GG", "XGG"],
+      "preco": 119.9,
+      "tamanhos": [
+        "P",
+        "M",
+        "G",
+        "GG"
+      ],
       "peso_kg": 0.35,
-      "caixa_cm": { "altura": 4, "largura": 25, "comprimento": 30 },
-      "imagens": ["img/nma.webp", "img/nma-story.webp"],
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "imagens": [
+        "img/nma.webp",
+        "img/nma-story.webp"
+      ],
       "miniatura": "img/nma-p.webp",
-      "descricao": "Camiseta preta oversized com estampa rosa e verde nas costas. Texto provisório: troque pela descrição real do produto."
+      "descricao": "Camiseta da linha Básica Streetwear, com modelagem oversized e estampa DTF. Malha suedine premium de algodão fio penteado: toque macio, encorpada e durável. Gola em ribana com elastano que mantém o formato depois de muitas lavagens e reforço ombro a ombro.",
+      "categoria": "camiseta",
+      "precos_exterior": {
+        "USD": 34.0,
+        "EUR": 32.0
+      },
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-negative-mental-attitude-t1q1q/"
     }
+  ],
+  "regras": {
+    "frete_gratis_acima": 290.0,
+    "desconto_quantidade": [
+      {
+        "minimo": 4,
+        "percentual": 12
+      },
+      {
+        "minimo": 3,
+        "percentual": 11
+      }
+    ],
+    "desconto_quantidade_categorias": [
+      "camiseta"
+    ],
+    "desconto_pix_percentual": 5,
+    "_desconto_pix": "SUPOSIÇÃO: hoje a loja dá 0% no Pix. 5% é a sugestão da pesquisa; aguardando decisão do Guilherme.",
+    "parcelas_sem_juros": 2,
+    "parcelas_max": 12,
+    "whatsapp": "5531998717209",
+    "slogan": "bad days, todos os dias"
+  },
+  "qualidade": [
+    [
+      "Malha 240 g",
+      "encorpada, não fica transparente"
+    ],
+    [
+      "100% algodão penteado",
+      "toque macio e respirável"
+    ],
+    [
+      "Gola com elastano",
+      "não laceia depois de lavar"
+    ],
+    [
+      "Estampa DTF",
+      "cores vivas e duráveis"
+    ]
   ]
 }

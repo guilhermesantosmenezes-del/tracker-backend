@@ -2,11 +2,12 @@
 // Os dados vêm de produtos.json; o frete e o pagamento passam pelo servidor (window.LOJA_API).
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
-import { limparCep, freteBrasilTabela, freteInternacionalTabela } from './frete-calc.js';
+import {
+  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega,
+} from './frete-calc.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
-const PARCELAS = 6;
 const CHAVE_CARRINHO = 'paranoia-carrinho-v1';
 
 const PAISES = [
@@ -16,14 +17,17 @@ const PAISES = [
   ['CH', 'Suíça'], ['SE', 'Suécia'], ['NO', 'Noruega'], ['DK', 'Dinamarca'], ['PL', 'Polônia'], ['JP', 'Japão'], ['AU', 'Austrália'],
 ];
 
-const estado = { produtos: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
+const estado = { produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
 const $conteudo = document.getElementById('conteudo');
 
 // ---------- utilidades ----------
 
 const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const usd = (v) => v.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-const dinheiro = (v, moeda) => (moeda === 'USD' ? usd(v) : brl(v));
+const dinheiro = (v, moeda = 'BRL') => (moeda === 'BRL' ? brl(v) : v.toLocaleString(moeda === 'EUR' ? 'pt-PT' : 'en-US', { style: 'currency', currency: moeda }));
+const parcelas = () => estado.regras.parcelas_sem_juros || 1;
+const pctPix = () => estado.regras.desconto_pix_percentual || 0;
+const precoPix = (v) => v * (1 - pctPix() / 100);
+const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
 
@@ -59,11 +63,26 @@ async function chamarApi(caminho, corpo) {
 
 async function calcularFrete(destino, itens) {
   if (MODO_DEMO) {
-    return destino.pais && destino.pais !== 'BR'
-      ? freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens)
-      : freteBrasilTabela(estado.tabelaFrete, destino.cep, itens);
+    if (destino.pais && destino.pais !== 'BR') return freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens);
+    const { totalProdutos } = calcularCarrinho(estado.regras, itensComProduto(itens));
+    return aplicarFreteGratis(estado.regras, freteBrasilTabela(estado.tabelaFrete, destino.cep, itens), totalProdutos, 'BR');
   }
   return (await chamarApi('/api/frete', { itens, destino })).opcoes;
+}
+
+function itensComProduto(itens) {
+  return itens.map((i) => ({ ...i, produto: produtoPorId(i.id) })).filter((i) => i.produto);
+}
+
+function prazoTexto(o) {
+  return o.dias ? `${janelaDeEntrega(o.dias)} · ${o.dias} dias úteis + postagem` : o.prazo;
+}
+
+function blocoPreco(valor, grande) {
+  const pix = pctPix() ? `<span class="preco-pix">${brl(precoPix(valor))} no Pix</span>` : '';
+  return grande
+    ? `<p class="preco">${brl(valor)}</p><p class="parcelas">${pix}${pix ? ' · ' : ''}ou ${parcelas()}x de ${brl(valor / parcelas())} sem juros</p>`
+    : `<p>${brl(valor)}</p><small>${pix || `ou ${parcelas()}x de ${brl(valor / parcelas())}`}</small>`;
 }
 
 function itensDoCarrinho() {
@@ -83,11 +102,16 @@ function paginaInicial() {
       ${colunas.map((lista) => `<div class="capa-coluna">${lista.map((src, i) => `<img src="${src}" alt="" class="${i === 0 ? 'ativa' : ''}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}</div>`).join('')}
       <div class="capa-texto">
         <h1>Bad <span class="contorno">Vibes</span></h1>
-        <p>Nova coleção. Estampas autorais, camisetas pesadas, tiragem curta.</p>
+        <p>${esc(estado.regras.slogan || '')}. Estampas autorais em malha 240 g.</p>
         <a href="#colecao" class="botao curto">Ver a coleção</a>
       </div>
     </section>
     <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
+    <div class="faixa-ofertas">
+      <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
+      <span>Leve 3 camisetas: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% off</span>
+      ${pctPix() ? `<span>${pctPix()}% off no Pix</span>` : ''}
+    </div>
     <section class="secao" id="colecao">
       <div class="secao-titulo"><h2>Coleção</h2><span>${estado.produtos.length} peças</span></div>
       <div class="grade">
@@ -95,8 +119,7 @@ function paginaInicial() {
           <a class="card" href="#/p/${p.id}">
             <div class="card-foto"><img src="${p.miniatura}" alt="Camiseta ${esc(p.nome)}" loading="lazy" width="480" height="600"><img src="${p.imagens[1]}" alt="" loading="lazy"></div>
             <h3>${esc(p.nome)}</h3>
-            <p>${brl(p.preco)}</p>
-            <small>ou ${PARCELAS}x de ${brl(p.preco / PARCELAS)}</small>
+            ${blocoPreco(p.preco)}
           </a>`).join('')}
       </div>
     </section>`;
@@ -133,14 +156,16 @@ function paginaProduto(id) {
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">Coleção ${esc(p.colecao)}</small>
         <h1>${esc(p.nome)}</h1>
-        <p class="preco">${brl(p.preco)}</p>
-        <p class="parcelas">ou ${PARCELAS}x de ${brl(p.preco / PARCELAS)} sem juros · Pix, cartão ou boleto</p>
-        <span class="rotulo" id="rotulo-tamanho">Tamanho</span>
+        ${blocoPreco(p.preco, true)}
+        <div class="linha-rotulo"><span class="rotulo" id="rotulo-tamanho">Tamanho</span>
+          <a class="nota" href="${linkZap(`Oi! Qual tamanho da ${p.nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a></div>
         <div class="tamanhos" role="group" aria-labelledby="rotulo-tamanho">
           ${p.tamanhos.map((t) => `<button type="button" data-tamanho="${t}" aria-pressed="false">${t}</button>`).join('')}
         </div>
         <p class="erro" id="erro-tamanho" hidden>Escolha um tamanho.</p>
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
+        <ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de BH</li><li>Troca em 7 dias</li></ul>
+        <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
         <div class="frete">
           <span class="rotulo" style="margin-top:0">Calcular frete</span>
           <form id="form-frete">
@@ -151,6 +176,7 @@ function paginaProduto(id) {
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>
         <p class="descricao">${esc(p.descricao)}</p>
+        ${p.ficha_tecnica ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
     </section>
     <div class="barra-compra" id="barra-compra"><strong>${brl(p.preco)}</strong><button class="botao" id="comprar-barra">Comprar</button></div>`;
@@ -176,6 +202,8 @@ function paginaProduto(id) {
     else estado.carrinho.push({ id: p.id, tamanho, qtd: 1 });
     salvarCarrinho();
     avisar(`${p.nome} (${tamanho}) no carrinho`);
+    const contador = document.getElementById('contador');
+    contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
   });
 
   document.getElementById('form-frete').addEventListener('submit', async (e) => {
@@ -185,7 +213,9 @@ function paginaProduto(id) {
     const alvo = document.getElementById('resultado-frete');
     alvo.innerHTML = '<p class="nota">Calculando…</p>';
     try {
-      const opcoes = await calcularFrete({ pais: 'BR', cep }, [{ id: p.id, tamanho: tamanho || p.tamanhos[0], qtd: 1 }]);
+      // Junta com o que já está no carrinho, para o frete grátis aparecer certo.
+      const itens = [...itensDoCarrinho(), { id: p.id, tamanho: tamanho || p.tamanhos[0], qtd: 1 }];
+      const opcoes = await calcularFrete({ pais: 'BR', cep }, itens);
       alvo.innerHTML = listaFrete(opcoes);
     } catch (erro) {
       alvo.innerHTML = `<p class="erro">${esc(erro.message)}</p>`;
@@ -195,7 +225,7 @@ function paginaProduto(id) {
 }
 
 function listaFrete(opcoes) {
-  return `<ul class="opcoes-frete">${opcoes.map((o) => `<li><span>${esc(o.nome)}<br><small>${esc(o.prazo)}</small></span><span>${dinheiro(o.preco, o.moeda)}</span></li>`).join('')}</ul>
+  return `<ul class="opcoes-frete">${opcoes.map((o) => `<li><span>${esc(o.nome)}<br><small>${esc(prazoTexto(o))}</small></span><span>${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></li>`).join('')}</ul>
     ${opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração. Na loja no ar o preço vem dos Correios pelo Melhor Envio.</p>' : ''}`;
 }
 
@@ -203,13 +233,21 @@ function paginaCarrinho() {
   document.title = 'Carrinho — PARANOIA';
   const linhas = estado.carrinho.map((item, i) => ({ item, i, p: produtoPorId(item.id) })).filter((l) => l.p);
   if (!linhas.length) {
-    $conteudo.innerHTML = `<section class="pagina"><h1>Carrinho</h1><p class="vazio">Seu carrinho está vazio.</p><p><a class="botao curto" href="#/">Ver a coleção</a></p></section>`;
+    $conteudo.innerHTML = `<section class="pagina"><h1>Carrinho</h1><p class="vazio">Seu carrinho tá vazio. Igual a alma.</p><p><a class="botao curto" href="#/">Ver a coleção</a></p></section>`;
     return;
   }
-  const subtotal = linhas.reduce((s, l) => s + l.p.preco * l.item.qtd, 0);
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()));
+  const limite = estado.regras.frete_gratis_acima;
+  const falta = Math.max(0, limite - conta.totalProdutos);
+  const progresso = Math.min(100, (conta.totalProdutos / limite) * 100);
   $conteudo.innerHTML = `
     <section class="pagina">
       <h1>Carrinho</h1>
+      <div class="barra-frete" role="status">
+        <p>${falta > 0 ? `Faltam <strong>${brl(falta)}</strong> para o frete grátis` : '<strong>Frete grátis liberado.</strong> Pelo menos uma coisa deu certo hoje.'}</p>
+        <div class="barra-frete-trilho"><div style="width:${progresso}%"></div></div>
+      </div>
+      ${conta.proximaFaixa ? `<p class="dica-desconto">Leve mais ${conta.proximaFaixa.faltam} camiseta${conta.proximaFaixa.faltam > 1 ? 's' : ''} e ganhe ${conta.proximaFaixa.percentual}% de desconto em todas.</p>` : ''}
       ${linhas.map(({ item, i, p }) => `
         <div class="carrinho-linha">
           <a href="#/p/${p.id}"><img src="${p.miniatura}" alt="${esc(p.nome)}"></a>
@@ -222,8 +260,11 @@ function paginaCarrinho() {
           <strong>${brl(p.preco * item.qtd)}</strong>
         </div>`).join('')}
       <div class="resumo">
-        <div><span>Subtotal</span><span>${brl(subtotal)}</span></div>
-        <div><span>Frete</span><span>calculado no próximo passo</span></div>
+        <div><span>Subtotal</span><span>${brl(conta.subtotal)}</span></div>
+        ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${brl(conta.descontoQuantidade)}</span></div>` : ''}
+        <div><span>Frete</span><span>${falta > 0 ? 'calculado no próximo passo' : 'grátis'}</span></div>
+        <div class="total"><span>Total</span><span>${brl(conta.totalProdutos)}</span></div>
+        ${pctPix() ? `<div class="preco-pix"><span>No Pix</span><span>${brl(precoPix(conta.totalProdutos))}</span></div>` : ''}
       </div>
       <a class="botao" href="#/checkout">Finalizar compra</a>
       <p style="margin-top:12px"><a class="nota" href="#/">Continuar comprando</a></p>
@@ -297,9 +338,12 @@ function paginaCheckout() {
     document.getElementById('rotulo-cep').textContent = br ? 'CEP' : 'Código postal';
     $cep.inputMode = br ? 'numeric' : 'text';
     form.querySelectorAll('.so-brasil').forEach((el) => { el.hidden = !br; });
+    const moeda = moedaDoPais(estado.tabelaFrete, $pais.value);
     document.getElementById('forma-pagamento').innerHTML = br
-      ? `<label class="escolha"><input type="radio" name="pagamento" value="mercadopago" checked><span>Pix, cartão em até ${PARCELAS}x ou boleto<small>Pelo Mercado Pago</small></span></label>`
-      : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>International card or PayPal<small>Prices in US dollars · via PayPal</small></span></label>`;
+      ? `${pctPix() ? `<label class="escolha"><input type="radio" name="pagamento" value="pix" checked><span>Pix<small>${pctPix()}% de desconto · aprovação na hora</small></span><span class="valor" id="valor-pix"></span></label>` : ''}
+         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago" ${pctPix() ? '' : 'checked'}><span>Cartão ou boleto<small>Até ${estado.regras.parcelas_max}x no cartão (${parcelas()}x sem juros) · pelo Mercado Pago</small></span></label>`
+      : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Card or PayPal<small>Prices in ${moeda === 'EUR' ? 'euros' : 'US dollars'} · import taxes, if any, are paid on delivery</small></span></label>`;
+    document.querySelectorAll('[name=pagamento]').forEach((r) => r.addEventListener('change', resumoCheckout));
     estado.freteCheckout = null;
     atualizarFrete();
   };
@@ -316,7 +360,7 @@ function paginaCheckout() {
       const opcoes = await calcularFrete({ pais: $pais.value, cep: $cep.value }, itensDoCarrinho());
       alvo.innerHTML = opcoes.map((o, i) => `
         <label class="escolha"><input type="radio" name="frete" value="${esc(o.id)}" ${i === 0 ? 'checked' : ''}>
-          <span>${esc(o.nome)}<small>${esc(o.prazo)}</small></span><span class="valor">${dinheiro(o.preco, o.moeda)}</span></label>`).join('')
+          <span>${esc(o.nome)}<small>${esc(prazoTexto(o))}</small></span><span class="valor">${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></label>`).join('')
         + (opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração.</p>' : '');
       const escolher = () => { estado.freteCheckout = opcoes.find((o) => o.id === form.frete.value) || opcoes[0]; resumoCheckout(); };
       alvo.querySelectorAll('input').forEach((r) => r.addEventListener('change', escolher));
@@ -346,7 +390,7 @@ function paginaCheckout() {
     botao.disabled = true;
     botao.textContent = 'Abrindo pagamento…';
     try {
-      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados };
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento };
       const resposta = MODO_DEMO ? pedidoDemonstracao() : await chamarApi('/api/checkout', corpo);
       if (resposta.urlPagamento) { location.href = resposta.urlPagamento; return; }
       sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(resposta));
@@ -378,20 +422,25 @@ function pedidoDemonstracao() {
 function resumoCheckout() {
   const el = document.getElementById('resumo-checkout');
   if (!el) return;
-  const internacional = document.getElementById('pais')?.value !== 'BR';
-  const moeda = internacional ? 'USD' : 'BRL';
-  const linhas = estado.carrinho.map((i) => ({ ...i, p: produtoPorId(i.id) })).filter((l) => l.p);
-  const subtotal = linhas.reduce((s, l) => s + (internacional ? l.p.preco_usd : l.p.preco) * l.qtd, 0);
+  const pais = document.getElementById('pais')?.value || 'BR';
+  const moeda = moedaDoPais(estado.tabelaFrete, pais);
+  const pix = document.querySelector('[name=pagamento]:checked')?.value === 'pix';
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix });
   const frete = estado.freteCheckout?.preco;
+  const valorPix = document.getElementById('valor-pix');
+  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
-    ${linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.p.nome)} (${esc(l.tamanho)})</span><span>${dinheiro((internacional ? l.p.preco_usd : l.p.preco) * l.qtd, moeda)}</span></div>`).join('')}
+    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(l.tamanho)})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
-      <div><span>Subtotal</span><span>${dinheiro(subtotal, moeda)}</span></div>
-      <div><span>Frete</span><span>${frete == null ? '—' : dinheiro(frete, moeda)}</span></div>
-      <div class="total"><span>Total</span><span>${dinheiro(subtotal + (frete || 0), moeda)}</span></div>
+      <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
+      ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
+      ${conta.descontoPix ? `<div class="desconto"><span>${pctPix()}% off no Pix</span><span>−${brl(conta.descontoPix)}</span></div>` : ''}
+      <div><span>Frete</span><span>${frete == null ? '—' : frete === 0 ? 'grátis' : dinheiro(frete, moeda)}</span></div>
+      <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos + (frete || 0), moeda)}</span></div>
     </div>
-    <div class="selos">${internacional ? '<span>PayPal</span><span>Visa</span><span>Mastercard</span><span>Amex</span>' : '<span>Pix</span><span>Visa</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>'}</div>`;
+    <div class="selos">${pais !== 'BR' ? '<span>PayPal</span><span>Visa</span><span>Mastercard</span><span>Amex</span>' : '<span>Pix</span><span>Visa</span><span>Mastercard</span><span>Elo</span><span>Boleto</span>'}</div>
+    <a class="nota" href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" target="_blank" rel="noopener">Alguma dúvida? Chama no WhatsApp</a>`;
 }
 
 async function preencherEndereco(cep) {
@@ -429,6 +478,7 @@ async function paginaObrigado() {
     <section class="pagina texto-pagina">
       ${demo ? '<span class="selo-demo">Modo demonstração: nada foi cobrado</span>' : ''}
       <h1>Valeu.</h1>
+      <p class="nota">Pedido confirmado. Pelo menos uma coisa deu certo hoje.</p>
       <p>${esc(mensagem)}</p>
       ${numero ? `<p class="nota">Número do pedido: ${esc(numero)}</p>` : ''}
       <p><a class="botao curto" href="#/">Voltar para a loja</a></p>
@@ -468,7 +518,7 @@ async function paginaAdmin() {
           <p>${esc(new Date(p.criadoEm).toLocaleString('pt-BR'))} · ${esc(p.cliente.nome)} · ${esc(p.cliente.email)} · ${esc(p.cliente.telefone)}</p>
           <p>${p.itens.map((i) => `${i.qtd}× ${esc(i.nome)}`).join(' · ')}</p>
           <p>${esc(p.cliente.endereco)}, ${esc(p.cliente.cidade)} ${esc(p.cliente.estado)} · ${esc(p.cliente.cep)} · ${esc(p.cliente.pais)} · CPF ${esc(p.cliente.documento)}</p>
-          <p>Frete: ${esc(p.frete.nome)}</p></div>
+          <p>Frete: ${esc(p.frete.nome)} · Pagamento: ${esc(p.pagamento)}${p.descontos ? ` · descontos ${dinheiro(p.descontos, p.moeda)}` : ''}</p></div>
         <strong>${dinheiro(p.total, p.moeda)}</strong>
       </div>`).join('') : '<p class="vazio">Nenhum pedido ainda.</p>';
   });
@@ -476,7 +526,7 @@ async function paginaAdmin() {
 
 const SOBRE = `
   <p>PARANOIA é uma marca independente de camisetas com estampas autorais. <!-- SUPOSIÇÃO: texto provisório, troque pelo texto real --></p>
-  <p>Fale com a gente pelo Instagram <a href="https://instagram.com/suaparanoia" rel="noopener">@suaparanoia</a> ou pelo e-mail contato@suaparanoia.com.br.</p>`;
+  <p>Fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>. Estamos em Belo Horizonte.</p>`;
 
 const TROCAS = `
   <p><strong>Envio.</strong> Postamos em até 2 dias úteis depois da confirmação do pagamento. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
@@ -515,6 +565,8 @@ async function iniciar() {
   document.getElementById('ano').textContent = new Date().getFullYear();
   const [catalogo, tabela] = await Promise.all([fetch('produtos.json').then((r) => r.json()), fetch('frete-tabela.json').then((r) => r.json())]);
   estado.produtos = catalogo.produtos;
+  estado.regras = catalogo.regras;
+  estado.qualidade = catalogo.qualidade || [];
   estado.tabelaFrete = tabela;
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();

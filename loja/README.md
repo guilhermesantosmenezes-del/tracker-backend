@@ -22,13 +22,20 @@ O servidor recalcula preço e frete antes de cobrar, então ninguém consegue mu
 Enquanto as chaves do Mercado Pago, PayPal e Melhor Envio não forem cadastradas, a loja funciona
 inteira, mas o frete vem de uma tabela de exemplo (`site/frete-tabela.json`) e nenhum pagamento é cobrado.
 
+## Regras da loja (iguais às da Nuvemshop hoje, ficam em `site/produtos.json` → `regras`)
+
+- Frete grátis acima de R$ 290 (na opção mais barata).
+- 11% de desconto levando 3 camisetas, 12% levando 4 ou mais.
+- 2x sem juros, até 12x no cartão.
+- Pix com 5% de desconto. **Ainda não decidido**: hoje a loja dá 0%; 5% é a sugestão da pesquisa de público.
+
 ## O que ainda é suposição (troque antes de publicar)
 
-- **Preços, tamanhos, peso e descrições** em `site/produtos.json`: R$ 129,90 / US$ 32, tamanhos P a XGG, 350 g. O site atual não abriu daqui, então não copiei os dados reais.
-- **CEP de onde as peças saem** (`CEP_ORIGEM` em `worker/wrangler.toml`).
-- **Tabela de frete internacional** em `site/frete-tabela.json` (valores em dólar por região).
-- **Textos** de "Sobre" e "Trocas e envio", Instagram, e-mail e CNPJ no rodapé.
-- Parcelamento em até 6x sem juros (`PARCELAS_MAX`). Quem paga os juros é configurado na sua conta do Mercado Pago.
+- Preços, tamanhos e descrição vieram do site atual em 11/12/2026. Falta: preços em dólar e euro, peso e caixa de envio, e as opções de cor e modelo (Básica ou Oversized) que alguns produtos têm.
+- Só 6 produtos (os que têm foto no repositório). O catálogo completo tem cerca de 30.
+- **CEP de onde as peças saem** (`CEP_ORIGEM` em `worker/wrangler.toml`): coloquei um CEP do centro de BH.
+- **Tabela de frete internacional** em `site/frete-tabela.json`.
+- Tabela de medidas: falta receber as medidas reais.
 
 ## Passo a passo para colocar no ar (quando você aprovar)
 
