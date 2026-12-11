@@ -36,6 +36,15 @@ EXTERIOR = {
     149.9: {'USD': 42.0, 'EUR': 39.0}, 169.9: {'USD': 48.0, 'EUR': 45.0}, 230.0: {'USD': 62.0, 'EUR': 58.0},
 }
 
+# SUPOSIÇÃO: câmbio usado quando o preço não está na tabela acima (Europe Collection).
+CAMBIO = {'USD': 5.4, 'EUR': 5.9}
+
+
+def preco_exterior(preco_brl):
+    if round(preco_brl, 2) in EXTERIOR:
+        return EXTERIOR[round(preco_brl, 2)]
+    return {m: float(max(1, round(preco_brl / c)) - 0.1) for m, c in CAMBIO.items()}
+
 
 def baixar(url, tentativas=3):
     for i in range(tentativas):
@@ -92,7 +101,7 @@ def descricao(pagina_html):
 def nomes_das_opcoes(pagina_html):
     inicio = pagina_html.find('id="product_form"')
     form = pagina_html[inicio:pagina_html.find('</form>', inicio)]
-    return [html.unescape(n).strip() for n in re.findall(r'<label\s+class="form-label\s*"\s+for="variation_\d+">([^<]*)</label>', form)]
+    return [{'Size': 'Tamanho'}.get(html.unescape(n).strip(), html.unescape(n).strip()) for n in re.findall(r'<label\s+class="form-label\s*"\s+for="variation_\d+">([^<]*)</label>', form)]
 
 
 def links_da_colecao_europa():
@@ -107,8 +116,9 @@ def links_da_colecao_europa():
 
 def categoria(nome):
     n = nome.lower()
-    for chave, cat in [('moletom', 'moletom'), ('manga longa', 'manga-longa'), ('camiseta', 'camiseta'), ('bolsa', 'acessorio'), ('ecobag', 'acessorio'),
-                       ('garrafa', 'acessorio'), ('cinzeiro', 'acessorio'), ('copo', 'acessorio'), ('boné', 'acessorio')]:
+    for chave, cat in [('moletom', 'moletom'), ('hoodie', 'moletom'), ('manga longa', 'manga-longa'), ('camiseta', 'camiseta'), ('bolsa', 'acessorio'), ('ecobag', 'acessorio'),
+                       ('garrafa', 'acessorio'), ('cinzeiro', 'acessorio'), ('copo', 'acessorio'), ('boné', 'acessorio'), ('tee', 'camiseta'), ('oversized', 'camiseta'),
+                       ('bag', 'acessorio'), ('backpack', 'acessorio'), ('hat', 'acessorio')]:
         if chave in n:
             return cat
     return 'outro'
@@ -150,7 +160,7 @@ def importar_produto(slug_nuvem):
             'valores': valores,
             'preco': v['price_number'],
             'preco_de': v.get('compare_at_price_number'),
-            'precos_exterior': EXTERIOR.get(round(v['price_number'], 2)),
+            'precos_exterior': preco_exterior(v['price_number']),
             'disponivel': bool(v.get('available')),
         })
     opcoes = []
@@ -185,8 +195,8 @@ def importar_produto(slug_nuvem):
 def main():
     atual = json.loads(ARQ_PRODUTOS.read_text(encoding='utf-8'))
     europa = links_da_colecao_europa()
-    slugs = [s for s in links_de_produtos() if s not in europa]
-    print(f'{len(slugs)} produtos encontrados ({len(europa)} da Europe Collection ficam de fora: são vendidos por outro fornecedor)')
+    slugs = list(dict.fromkeys(links_de_produtos() + sorted(europa)))
+    print(f'{len(slugs)} produtos encontrados ({len(europa)} da Europe Collection)')
     produtos = []
     for s in slugs:
         print(' ', s)
@@ -197,6 +207,10 @@ def main():
         if not any(v['disponivel'] for v in p['variantes']):
             print('    pulado (esgotado)')
             continue
+        if s in europa:
+            # Feitos sob encomenda por um fornecedor na Europa.
+            p['colecao'] = 'europa'
+            p['sob_encomenda'] = True
         p['miniatura'] = p['imagens'][0].replace('.webp', '-p.webp')
         produtos.append(p)
     atual['produtos'] = produtos

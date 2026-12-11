@@ -110,10 +110,16 @@ async function freteMelhorEnvio(cep, itens, env) {
 
 // ---------- Checkout ----------
 
+// Países para onde o fornecedor da Europe Collection entrega.
+const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];
+
 async function rotaCheckout(corpo, env) {
   const itens = validarItens(corpo.itens);
   const cliente = validarCliente(corpo.cliente);
   const internacional = cliente.pais !== 'BR';
+  if (itens.some((i) => i.produto.colecao === 'europa') && !PAISES_EUROPA.includes(cliente.pais)) {
+    throw new ErroCliente('A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.');
+  }
   const moeda = comErroCliente(() => moedaDoPais(tabelaFrete, cliente.pais));
   const forma = internacional ? 'paypal' : corpo.pagamento === 'pix' ? 'pix' : 'mercadopago';
 
@@ -332,7 +338,7 @@ function validarItens(itens) {
     if (!produto) throw new ErroCliente('Produto não encontrado.');
     const variante = acharVariante(produto, item.variante);
     if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
-    if (!variante.disponivel) throw new ErroCliente(`${produto.nome} (${variante.valores.join(' · ')}) esgotou.`);
+    if (!variante.disponivel) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);
     const qtd = Math.trunc(Number(item.qtd));
     if (!(qtd >= 1 && qtd <= 10)) throw new ErroCliente('Quantidade inválida.');
     return { produto, variante, qtd };

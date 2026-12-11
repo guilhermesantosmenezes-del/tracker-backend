@@ -5219,6 +5219,959 @@
       },
       "url_nuvemshop": "https://suaparanoia.com.br/produtos/camisa-manga-longa-death-blossom/",
       "miniatura": "img/produtos/camisa-manga-longa-death-blossom-1-p.webp"
+    },
+    {
+      "id": "eco-tote-bag-fears-grow-old",
+      "nome": "Eco Tote Bag - Fears Grow Old",
+      "nome_completo": "Eco Tote Bag - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 237.66,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460242",
+          "valores": [],
+          "preco": 237.66,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 39.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/eco-tote-bag-fears-grow-old-1.webp"
+      ],
+      "descricao": "There’s nothing trendier than being eco-friendly! Create a design and showcase it on this organic cotton twill tote bag! The large print area and the solid color of the bag are sure to make any design stand out. This roomy bag fits groceries, books, and so much more. 100% certified organic cotton 3/1 twill. Fabric weight: 8 oz/yd² (272 g/m²). Dimensions: 16″ × 14 ½″ × 5″ (40. 6 cm × 35. 6 cm × 12. 7 cm). Weight limit: 30 lbs (13. 6 kg). 1″ (2. 5 cm) wide dual straps, 24. 5″ (62. 2 cm) length. Open main compartment. Double-sided print available for an additional fee of $5. 95 (€5. 25). The fabric of this product holds certifications for its organic cotton content under GOTS (Global Organic Textile Standard) and OCS (Organic Content Standard). The fabric of this product is certified according to OEKO-TEX® STANDARD 100 (Certificate No. 13. HIN. 28382, Hohenstein). The product is also PETA-Approved Vegan. Blank product sourced from India. Disclaimer: The care instructions on the tearaway label may wash off after cleaning. Important: Organic cotton products are the result of farming that relies on organic fertilizers, like compost manure, and uses biological pest control. There are no synthetic substances or genetic modifications used during the production. To learn more about eco-friendly product certificates, check out this FAQ article!. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/eco-tote-bag-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/eco-tote-bag-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "unisex-oversized-hoodie-fears-grow-old",
+      "nome": "Unisex oversized hoodie - Fears Grow Old",
+      "nome_completo": "Unisex oversized hoodie - Fears Grow Old",
+      "categoria": "moletom",
+      "preco": 535.49,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460264",
+          "valores": [
+            "S"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460265",
+          "valores": [
+            "M"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460267",
+          "valores": [
+            "L"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460268",
+          "valores": [
+            "XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460270",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460272",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/unisex-oversized-hoodie-fears-grow-old-1.webp"
+      ],
+      "descricao": "The AS Colour 5161 oversized hoodie is made with heavyweight cotton and brushed fleece for max comfort. Its roomy fit and streetwear cut make it perfect for layering or making a bold impression. Add your branding to this custom oversized hoodie and give your collection a modern edge. 80% cotton, 20% recycled polyester fleece. Fabric weight: 9. 4 oz. /yd. ² (319 g/m²). Relaxed fit. Lined pullover hood with no drawcord. Dropped shoulders. Kangaroo pocket in front. Sleeve cuff ribbing. Tear-away tag. Blank product sourced from Vietnam. Disclaimer: The brushed interior of this hoodie tends to shed. To reduce visible traces of lint on clothes, avoid wearing dark colors under light-colored clothes and vice versa. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/unisex-oversized-hoodie-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/unisex-oversized-hoodie-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "oversized-doomsday",
+      "nome": "Oversized - Doomsday",
+      "nome_completo": "Oversized - Doomsday",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460295",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460297",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460298",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460299",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460302",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460303",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-doomsday-1.webp",
+        "img/produtos/oversized-doomsday-2.webp",
+        "img/produtos/oversized-doomsday-3.webp",
+        "img/produtos/oversized-doomsday-4.webp",
+        "img/produtos/oversized-doomsday-5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-doomsday/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-doomsday-1-p.webp"
+    },
+    {
+      "id": "mens-box-tee",
+      "nome": "Men’s box tee - Fears Grow Old",
+      "nome_completo": "Men’s box tee - Fears Grow Old",
+      "categoria": "camiseta",
+      "preco": 297.23,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL",
+            "4XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460326",
+          "valores": [
+            "S"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460328",
+          "valores": [
+            "M"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460330",
+          "valores": [
+            "L"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460332",
+          "valores": [
+            "XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460342",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460355",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460369",
+          "valores": [
+            "4XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/mens-box-tee-1.webp",
+        "img/produtos/mens-box-tee-2.webp",
+        "img/produtos/mens-box-tee-3.webp",
+        "img/produtos/mens-box-tee-4.webp",
+        "img/produtos/mens-box-tee-5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** This oversized tee is your go-to for streetwear looks and cozy fits alike. Its relaxed silhouette and ultra-soft fabric make it perfect for lounging, layering, and making fashion statements. With multiple print and embroidery options, it’s a versatile canvas for individuals, sellers, and artists looking for a premium-quality tee. 100% combed ring-spun cotton. Fabric weight: 7 oz. /yd. ² (237. 34 g/m²). Oversized relaxed fit. Side-seamed construction. Drop shoulder sleeves. 1 × 1 ribbed collar reinforced neckline. Tear-away tag. Blank product sourced from Bangladesh. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/mens-box-tee/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/mens-box-tee-1-p.webp"
+    },
+    {
+      "id": "oversized-bad-to-my-world",
+      "nome": "Oversized - Bad To My World",
+      "nome_completo": "Oversized - Bad To My World",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460408",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460410",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460412",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460413",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460415",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460416",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-bad-to-my-world-1.webp",
+        "img/produtos/oversized-bad-to-my-world-2.webp",
+        "img/produtos/oversized-bad-to-my-world-3.webp",
+        "img/produtos/oversized-bad-to-my-world-4.webp",
+        "img/produtos/oversized-bad-to-my-world-5.webp",
+        "img/produtos/oversized-bad-to-my-world-6.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-bad-to-my-world/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-bad-to-my-world-1-p.webp"
+    },
+    {
+      "id": "oversized-fears-grow-old",
+      "nome": "Oversized - Fears Grow Old",
+      "nome_completo": "Oversized - Fears Grow Old",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460449",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460451",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460453",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460455",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460457",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460459",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-fears-grow-old-1.webp",
+        "img/produtos/oversized-fears-grow-old-2.webp",
+        "img/produtos/oversized-fears-grow-old-3.webp",
+        "img/produtos/oversized-fears-grow-old-4.webp",
+        "img/produtos/oversized-fears-grow-old-5.webp",
+        "img/produtos/oversized-fears-grow-old-6.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "backpack-fears-grow-old",
+      "nome": "Backpack - Fears Grow Old",
+      "nome_completo": "Backpack - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 356.79,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460482",
+          "valores": [],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/backpack-fears-grow-old-1.webp",
+        "img/produtos/backpack-fears-grow-old-2.webp",
+        "img/produtos/backpack-fears-grow-old-3.webp",
+        "img/produtos/backpack-fears-grow-old-4.webp",
+        "img/produtos/backpack-fears-grow-old-5.webp"
+      ],
+      "descricao": "This medium size backpack has plenty of room with a big inner pocket, separate section for a 15'' laptop, front pocket, and a hidden pocket at the back for valuables. The bag is made out of a water-resistant material, which means your all-over print designs will stay crisp and fresh no matter the weather!. 100% polyester. Fabric weight: 9 oz. /yd. ² (305 g/m²). Dimensions: H 16⅛\" (41cm), W 12¼\" (31cm), D 3⅞\" (10cm). Capacity: 4 gallons (15l). Maximum weight limit: 44lbs (20kg). Water-resistant material. Large inside pocket with a separate compartment for a 15” laptop, front pocket with a zipper, and a hidden pocket with zipper on the back of the bag. Top zipper has 2 sliders with zipper pullers. Silky lining, piped inside hems, and a soft mesh back. Padded ergonomic bag straps from polyester with plastic strap regulators. Printed, cut, and hand-sewn by our expert in-house team. Product code: #601. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/backpack-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/backpack-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "bucket-hat-fears-grow-old",
+      "nome": "Bucket Hat - Fears Grow Old",
+      "nome_completo": "Bucket Hat - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 267.45,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460499",
+          "valores": [],
+          "preco": 267.45,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 49.9,
+            "EUR": 44.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/bucket-hat-fears-grow-old-1.webp"
+      ],
+      "descricao": "This Bucket Hat is a perfect combination of comfort and style. Its popularity started as a trend but the hat's now become a go-to accent for streetwear and casual outfits. And the hat's practical too—the spandex woven throughout the crown ensures the best possible fit while maintaining the shape. 98% cotton, 2% spandex. Mid-profile hat with a high-profile embroidery area . 3″ (7. 6 cm) crown. Matching undervisor. Premium Flexfit sweatband. One size fits most. Head circumference: 21 ⅝″–23 ⅛″ (55 cm–58. 7 cm). Blank product sourced from Vietnam or Bangladesh. This product is made on demand. No minimums. window.tnCfCacheStatus = window.tnCfCacheStatus || function () {",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/bucket-hat-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/bucket-hat-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "unisex-hoodie-fears-grow-old",
+      "nome": "Unisex Hoodie - Fears Grow Old",
+      "nome_completo": "Unisex Hoodie - Fears Grow Old",
+      "categoria": "moletom",
+      "preco": 535.49,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460519",
+          "valores": [
+            "S"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460522",
+          "valores": [
+            "M"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460523",
+          "valores": [
+            "L"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460524",
+          "valores": [
+            "XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460526",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460527",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/unisex-hoodie-fears-grow-old-1.webp"
+      ],
+      "descricao": "Add a premium staple to your store with the Cotton Heritage hoodie. It’s made with smooth 100% cotton for crisp prints and a soft, fleece-lined interior for warmth. Flat drawstrings, a front pouch pocket, and a tear-away label make it easy to customize and brand. The Cotton Heritage M2580 is a dependable, high‑quality hoodie for your next drop. 65% ring-spun cotton, 35% polyester . Charcoal Heather, Carbon Grey, and Oatmeal Heather are 55% ring-spun cotton, 45% polyester. 100% cotton face. Fabric weight: 8. 5 oz. /yd. ² (288. 2 g/m²). Front pouch pocket. Self-fabric patch on the back. Matching flat drawstrings. 3-panel hood. Tear-away tag. Blank product sourced from Pakistan. Disclaimer: Please be aware that, for legal reasons, this product comes with a manufacturer’s side tag attached. The tag is discreet and won’t compromise your design’s integrity. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/unisex-hoodie-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/unisex-hoodie-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "oversized-blindind-faith",
+      "nome": "Oversized - Blinding Faith",
+      "nome_completo": "Oversized - Blinding Faith",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591815232",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815236",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815239",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815241",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815243",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815244",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-blindind-faith-1.webp",
+        "img/produtos/oversized-blindind-faith-2.webp",
+        "img/produtos/oversized-blindind-faith-3.webp",
+        "img/produtos/oversized-blindind-faith-4.webp",
+        "img/produtos/oversized-blindind-faith-5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-blindind-faith/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-blindind-faith-1-p.webp"
     }
   ],
   "regras": {

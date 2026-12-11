@@ -121,7 +121,7 @@ test('checkout no Brasil cria pagamento no Mercado Pago com o preço do catálog
   assert.equal(dados.urlPagamento, 'https://mp.teste/pagar');
   const preferencia = JSON.parse(chamadas[0].opcoes.body);
   assert.equal(preferencia.items[0].unit_price, 239.8); // 2 × 119,90 do catálogo
-  assert.match(preferencia.items[0].title, /2x Negative Mental Attitude \(G · Preto · Básica\)/);
+  assert.match(preferencia.items[0].title, /2x Negative Mental Attitude \(G, Preto, Básica\)/);
   assert.equal(preferencia.shipments.cost, 22.9);
   assert.equal(preferencia.payment_methods.installments, 12);
   assert.equal(dados.total, 262.7);
@@ -180,4 +180,13 @@ test('lista de pedidos exige senha', async () => {
   const env = { ADMIN_SENHA: 'segredo', PEDIDOS: kvFalso() };
   assert.equal((await chamar('/api/admin/pedidos', null, env, 'GET', { Authorization: 'Bearer errada' })).status, 400);
   assert.equal((await chamar('/api/admin/pedidos', null, env, 'GET', { Authorization: 'Bearer segredo' })).status, 200);
+});
+
+test('Europe Collection só vai para países da Europa atendidos', async () => {
+  const eu = catalogo.produtos.find((p) => p.colecao === 'europa');
+  const v = eu.variantes.find((x) => x.disponivel);
+  const itens = [{ id: eu.id, variante: v.id, qtd: 1 }];
+  const r = await chamar('/api/checkout', { itens, freteId: 'pac', cliente: clienteBR, pagamento: 'pix' }, {});
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).erro, /Europe Collection/);
 });

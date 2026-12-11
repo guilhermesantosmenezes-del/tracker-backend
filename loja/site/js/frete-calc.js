@@ -45,15 +45,17 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } =
     id: produto.id,
     variante: variante.id,
     nome: produto.nome,
-    detalhe: variante.valores.join(' · '),
+    detalhe: variante.valores.join(', '),
     qtd,
     preco: precoVariante(variante, moeda),
     categoria: produto.categoria,
+    colecao: produto.colecao || null,
   }));
   const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
 
   const categorias = regras.desconto_quantidade_categorias || [];
-  const elegiveis = linhas.filter((l) => categorias.includes(l.categoria));
+  const elegiveis = linhas.filter((l) => !l.colecao && categorias.includes(l.categoria));
+  // A Europe Collection vem de outro fornecedor e fica fora do desconto por quantidade.
   const qtdElegivel = elegiveis.reduce((s, l) => s + l.qtd, 0);
   const faixa = [...(regras.desconto_quantidade || [])].sort((a, b) => b.minimo - a.minimo).find((f) => qtdElegivel >= f.minimo);
   const baseElegivel = elegiveis.reduce((s, l) => s + l.preco * l.qtd, 0);
