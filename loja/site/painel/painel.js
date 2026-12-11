@@ -431,6 +431,7 @@ async function telaPedido(numero) {
       <div class="cartao" style="margin-top:10px">
         <div class="linha-info"><span>Produtos</span><strong>${dinheiro(p.subtotal, p.moeda)}</strong></div>
         ${p.descontos ? `<div class="linha-info"><span>Descontos</span><strong>− ${dinheiro(p.descontos, p.moeda)}</strong></div>` : ''}
+        ${p.cupom ? `<div class="linha-info"><span>Cupom ${esc(p.cupom.codigo)} (${p.cupom.percentual}%)</span><strong>− ${dinheiro(p.cupom.desconto, p.moeda)}</strong></div>` : ''}
         <div class="linha-info"><span>${esc(p.frete?.nome || 'Frete')}</span><strong>${p.frete?.preco ? dinheiro(p.frete.preco, p.moeda) : 'grátis'}</strong></div>
         <div class="linha-info"><span>Total</span><strong>${dinheiro(p.total, p.moeda)}</strong></div>
       </div>

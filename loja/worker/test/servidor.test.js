@@ -191,3 +191,28 @@ test('Europe Collection só vai para países da Europa atendidos', async () => {
   assert.equal(r.status, 400);
   assert.match((await r.json()).erro, /Europe Collection/);
 });
+
+test('cupom BEMVINDO10: só para e-mail inscrito, uma vez, marcado como usado quando o pagamento cai', async () => {
+  const PEDIDOS = kvFalso();
+  const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS };
+  const uma = [{ id: NMA, variante: NMA_G, qtd: 1 }];
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'p', init_point: 'https://mp.teste/x' } });
+  // sem inscrição, o cupom é recusado
+  let r = await chamar('/api/checkout', { itens: uma, freteId: 'pac', cliente: clienteBR, cupom: 'BEMVINDO10' }, env);
+  assert.equal(r.status, 400);
+  await chamar('/api/inscricao', { email: clienteBR.email, oferta: 'primeira-compra', consentimento: true }, env);
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'p', init_point: 'https://mp.teste/x' } });
+  r = await chamar('/api/checkout', { itens: uma, freteId: 'pac', cliente: clienteBR, cupom: 'bemvindo10' }, env);
+  const dados = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(dados));
+  assert.equal(JSON.parse(chamadas[0].opcoes.body).items[0].unit_price, 107.91); // 119,90 − 10%
+  const pedido = await PEDIDOS.get(`pedido:${dados.numero}`, 'json');
+  assert.equal(pedido.cupom.codigo, 'BEMVINDO10');
+  // pagamento confirmado: o cupom fica usado
+  simularApis({ 'api.mercadopago.com/v1/payments/77': { status: 'approved', external_reference: dados.numero, payment_type_id: 'credit_card' } });
+  await chamar('/api/webhook/mercadopago', { type: 'payment', data: { id: '77' } }, env);
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'p', init_point: 'https://mp.teste/x' } });
+  r = await chamar('/api/checkout', { itens: uma, freteId: 'pac', cliente: clienteBR, cupom: 'BEMVINDO10' }, env);
+  assert.equal(r.status, 400);
+  assert.match((await r.json()).erro, /já usou/);
+});

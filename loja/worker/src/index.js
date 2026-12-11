@@ -23,7 +23,7 @@ import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel } from './painel.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
-import { rotaInscricao } from './inscricoes.js';
+import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -148,7 +148,10 @@ async function rotaCheckout(corpo, env) {
   const frete = opcoes.find((o) => o.id === corpo.freteId);
   if (!frete) throw new ErroCliente('Escolha uma opção de frete.');
 
-  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix' }));
+  // Cupom de boas-vindas: confere aqui se o e-mail tem direito (um uso por e-mail).
+  const codigoCupom = corpo.cupom ? String(corpo.cupom).trim().toUpperCase() : '';
+  const cupomPercentual = codigoCupom && moeda === 'BRL' ? await conferirCupom(env, codigoCupom, cliente.email) : 0;
+  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix', cupomPercentual }));
   const pedido = {
     numero: gerarNumeroPedido(),
     criadoEm: new Date().toISOString(),
@@ -156,7 +159,8 @@ async function rotaCheckout(corpo, env) {
     moeda,
     itens: carrinho.linhas.map((l) => ({ id: l.id, variante: l.variante, nome: `${l.nome} (${l.detalhe})`, qtd: l.qtd, preco: l.preco })),
     subtotal: carrinho.subtotal,
-    descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix),
+    descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0)),
+    ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, desconto: carrinho.descontoCupom } } : {}),
     frete: { nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
     total: arredondar(carrinho.totalProdutos + frete.preco),
     totalProdutos: carrinho.totalProdutos,
@@ -340,6 +344,7 @@ async function atualizarPedido(env, numero, mudancas) {
     const aviso = await avisarCliente(env, novo, novo.status);
     if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
     await esquecerCarrinho(env, novo.cliente?.email); // comprou: sem lembrete de carrinho
+    if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero);
   }
   await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify(novo));
 }

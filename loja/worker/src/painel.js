@@ -30,7 +30,7 @@
 
 import { avisarCliente } from './emails.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
-import { listaDeInscritos } from './inscricoes.js';
+import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 
@@ -346,7 +346,10 @@ async function alterarPedido(env, numeroPedido, corpo) {
   // Avisa o cliente por e-mail quando a etapa muda, ou quando o código de rastreio é corrigido depois do envio.
   const corrigiuRastreio = !mudouStatus && pedido.status === 'enviado' && pedido.rastreio && pedido.rastreio !== rastreioAntes;
   let aviso = null;
-  if (mudouStatus && pedido.status === 'pago') await esquecerCarrinho(env, pedido.cliente?.email);
+  if (mudouStatus && pedido.status === 'pago') {
+    await esquecerCarrinho(env, pedido.cliente?.email);
+    if (pedido.cupom) await marcarCupomUsado(env, pedido.cliente?.email, pedido.numero);
+  }
   if (mudouStatus || corrigiuRastreio) {
     aviso = await avisarCliente(env, pedido, pedido.status);
     if (aviso) pedido.avisos = [...(pedido.avisos || []), aviso].slice(-30);
