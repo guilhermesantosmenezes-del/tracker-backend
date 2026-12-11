@@ -269,7 +269,8 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .relacionados { border-top: 1px solid var(--linha); }
 .relacionados .secao-titulo h2 { font-size: clamp(28px, 4vw, 48px); }
 @media (max-width: 860px) {
-  .modelos-grade { grid-template-columns: 1fr 1fr; }
+  .modelos-grade { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .modelos-grade h3 { font-size: clamp(22px, 7vw, 32px); overflow-wrap: anywhere; }
   .modelos-grade .qualidade { grid-column: 1 / -1; }
   .drop .botao { width: 100%; }
 }
