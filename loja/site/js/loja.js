@@ -184,18 +184,24 @@ window.addEventListener('load', () => {
 
 function card(p) {
   const { nome } = partesDoNome(p);
-  const variaPreco = p.variantes.some((v) => v.preco !== p.preco);
   return `
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
-      ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
-      ${blocoPreco(p.preco, false, p)}
+      <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
     </a>
     ${escolhaRapida(p)}
     </div>`;
+}
+
+// Preço do card: se as variantes possíveis têm preços diferentes, mostra "a partir de" o menor;
+// quando a escolha no card deixa um preço só (ex.: Oversized), mostra esse preço.
+function precoDoCard(p, variantes) {
+  const precos = [...new Set(variantes.map((v) => v.preco))].sort((a, b) => a - b);
+  const preco = precos[0] ?? p.preco;
+  return `${precos.length > 1 && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}${blocoPreco(preco, false, p)}`;
 }
 
 // Adicionar ao carrinho direto da vitrine: no computador aparece ao passar o mouse na foto,
@@ -222,12 +228,18 @@ function ligarEscolhaRapida(raiz) {
     if (!p || !painel) return;
     const escolha = p.opcoes.map((o) => (o.valores.length === 1 ? o.valores[0] : ''));
     const erro = painel.querySelector('.rapido-erro');
-    const atualizar = () => painel.querySelectorAll('[data-op]').forEach((b) => {
-      const i = Number(b.dataset.op);
-      b.setAttribute('aria-pressed', String(escolha[i] === b.dataset.valor));
-      const outra = [...escolha]; outra[i] = b.dataset.valor;
-      b.disabled = !p.variantes.some((v) => v.disponivel && v.valores.every((val, j) => !outra[j] || val === outra[j]));
-    });
+    const $preco = caixa.querySelector('.card-preco');
+    const atualizar = () => {
+      painel.querySelectorAll('[data-op]').forEach((b) => {
+        const i = Number(b.dataset.op);
+        b.setAttribute('aria-pressed', String(escolha[i] === b.dataset.valor));
+        const outra = [...escolha]; outra[i] = b.dataset.valor;
+        b.disabled = !p.variantes.some((v) => v.disponivel && v.valores.every((val, j) => !outra[j] || val === outra[j]));
+      });
+      // O preço do card acompanha a escolha (Básica x Oversized).
+      const possiveis = p.variantes.filter((v) => v.valores.every((val, j) => !escolha[j] || val === escolha[j]));
+      if ($preco && possiveis.length) $preco.innerHTML = precoDoCard(p, possiveis);
+    };
     atualizar();
     painel.addEventListener('click', (ev) => {
       const b = ev.target.closest('button');
