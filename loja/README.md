@@ -108,6 +108,9 @@ No Android, abra no Chrome → *Instalar app*.
    Só quem marca entra. De hora em hora (cron grátis `[triggers]` no `wrangler.toml`) o servidor manda um único
    lembrete para quem parou há mais de 3 horas e não pagou, com um link que refaz o carrinho. O app mostra a
    lista em "Carrinhos parados", na tela Início. O carrinho some sozinho em 14 dias.
+   **Voltou ao estoque:** na página do produto, quem quer um tamanho ou cor esgotado deixa o e-mail
+   (`POST /api/aviso-estoque`). No app, cada variação mostra quantas pessoas esperam. Ao religar o estoque e
+   salvar, cada uma recebe um e-mail e a fila some.
 5. Coloque o endereço do servidor também em `window.LOJA_API` no `site/painel/index.html`.
 
 Limites grátis que importam: KV aceita 1.000 gravações por dia (cada produto salvo, foto ou matéria é uma) e

@@ -39,7 +39,8 @@ const real = {
   pedidos: async () => (await chamar('/api/painel/pedidos')).pedidos,
   alterarPedido: async (numero, mudancas) => (await chamar(`/api/painel/pedidos/${encodeURIComponent(numero)}`, { metodo: 'PATCH', corpo: mudancas })).pedido,
   catalogo: () => chamar('/api/painel/catalogo'),
-  salvarProduto: async (id, produto) => (await chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: produto })).produto,
+  salvarProduto: async (id, produto) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: produto }),
+  esperas: async () => (await chamar('/api/painel/esperas')).esperas,
   apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
@@ -204,6 +205,20 @@ function caminhosDeExemplo(catalogo) {
   };
 }
 
+// Filas de "avise quando voltar" inventadas para as variações esgotadas do exemplo.
+function esperasDemo(d) {
+  if (!d.esperas) {
+    d.esperas = {};
+    // O catálogo de exemplo quase não tem esgotados: esgota um tamanho de alguns produtos para mostrar a fila.
+    if (!d.catalogo.produtos.some((p) => p.variantes.some((v) => !v.disponivel))) {
+      d.catalogo.produtos.filter((p) => !p.colecao && p.variantes.length > 1).filter((_, i) => i % 4 === 1).slice(0, 5).forEach((p) => { p.variantes[0].disponivel = false; });
+    }
+    let k = 0;
+    for (const p of d.catalogo.produtos) for (const v of p.variantes) if (!v.disponivel && k < 14) { d.esperas[`${p.id}|${v.id}`] = 1 + ((k * 7) % 6); k += 1; }
+  }
+  return d.esperas;
+}
+
 const demonstracao = {
   async entrar() { await espera(); localStorage.setItem(CHAVE_TOKEN, 'demo'); },
   async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
@@ -233,10 +248,18 @@ const demonstracao = {
     if (produto.novo && i >= 0) throw new Error('Já existe um produto com esse nome. Mude o nome.');
     const limpo = { ...structuredClone(produto), id, preco: Math.min(...produto.variantes.map((v) => v.preco)), miniatura: produto.miniatura || produto.imagens[0] || '' };
     delete limpo.novo;
+    const antes = i >= 0 ? d.catalogo.produtos[i] : null;
     if (i >= 0) d.catalogo.produtos[i] = limpo; else d.catalogo.produtos.unshift(limpo);
+    const filas = esperasDemo(d);
+    let avisados = 0;
+    for (const v of limpo.variantes) {
+      const chave = `${id}|${v.id}`;
+      if (v.disponivel && filas[chave] && !antes?.variantes.find((x) => x.id === v.id)?.disponivel) { avisados += filas[chave]; filas[chave] = 0; }
+    }
     guardarDemo(); await espera(300);
-    return structuredClone(limpo);
+    return { produto: structuredClone(limpo), avisados };
   },
+  async esperas() { const d = await estadoDemo(); await espera(80); return Object.fromEntries(Object.entries(esperasDemo(d)).filter(([, n]) => n > 0)); },
   async apagarProduto(id) { const d = await estadoDemo(); d.catalogo.produtos = d.catalogo.produtos.filter((p) => p.id !== id); guardarDemo(); await espera(); },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarImagem(blob) {

@@ -280,3 +280,35 @@ test('inscrição na lista: exige consentimento, não duplica, cupom uma vez por
   await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'ana@exemplo.com'), /já usou/);
   assert.match((await (await inscrever({ email: 'ana@exemplo.com', oferta: 'primeira-compra', consentimento: true })).json()).aviso, /já usou/);
 });
+
+test('voltou ao estoque: fila por variação, e-mail quando o app religa, fila some', async () => {
+  const env = { ...novoEnv(), RESEND_API_KEY: 're_teste', EMAIL_REMETENTE: 'PARANOIA <p@loja.teste>', SITE_URL: 'https://loja.teste' };
+  const token = await entrar(env);
+  const esgotada = structuredClone(NMA);
+  esgotada.variantes[0].disponivel = false;
+  await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: esgotada, token });
+  const v = esgotada.variantes[0].id;
+  const pedir = (corpo) => chamar(env, '/api/aviso-estoque', { metodo: 'POST', corpo });
+  assert.equal((await pedir({ email: 'a@b.com', produto: NMA.id, variante: v })).status, 400); // sem consentimento
+  assert.equal((await pedir({ email: 'a@b.com', produto: NMA.id, variante: esgotada.variantes[1].id, consentimento: true })).status, 400); // já disponível
+  assert.equal((await pedir({ email: 'Ana@b.com', produto: NMA.id, variante: v, consentimento: true })).status, 200);
+  assert.equal((await (await pedir({ email: 'ana@b.com', produto: NMA.id, variante: v, consentimento: true })).json()).jaNaFila, true);
+  await pedir({ email: 'bia@b.com', produto: NMA.id, variante: v, consentimento: true });
+  const contagem = (await (await chamar(env, '/api/painel/esperas', { token })).json()).esperas;
+  assert.equal(contagem[`${NMA.id}|${v}`], 2);
+
+  const enviados = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => { enviados.push(JSON.parse(opcoes.body)); return new Response('{}', { status: 200 }); };
+  try {
+    // salvar sem mudar o estoque não manda nada
+    await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: esgotada, token });
+    assert.equal(enviados.length, 0);
+    const r = await (await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: NMA, token })).json();
+    assert.equal(r.avisados, 2);
+    assert.deepEqual(enviados.map((e) => e.to[0]).sort(), ['ana@b.com', 'bia@b.com']);
+    assert.match(enviados[0].subject, /Voltou ao estoque/);
+    assert.match(enviados[0].text, new RegExp(`/#/p/${NMA.id}`));
+    assert.deepEqual((await (await chamar(env, '/api/painel/esperas', { token })).json()).esperas, {});
+  } finally { globalThis.fetch = fetchOriginal; }
+});

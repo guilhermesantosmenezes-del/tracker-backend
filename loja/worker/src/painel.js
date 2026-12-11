@@ -31,6 +31,7 @@
 import { avisarCliente } from './emails.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
+import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 
@@ -76,6 +77,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET visitantes') r = await listaDeVisitantes(env);
     else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
     else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
+    else if (rota === 'GET esperas') r = await esperas(env);
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {
@@ -218,10 +220,13 @@ async function salvarProduto(env, id, corpo) {
   const atual = structuredClone(await catalogoAtual(env));
   const i = atual.produtos.findIndex((p) => p.id === idLimpo);
   if (corpo.novo && i >= 0) throw new ErroCliente('Já existe um produto com esse nome. Mude o nome.');
+  const antes = i >= 0 ? atual.produtos[i] : null;
   if (i >= 0) atual.produtos[i] = produto;
   else atual.produtos.unshift(produto);
   await gravarCatalogo(env, atual);
-  return { produto };
+  // Variação que voltou ao estoque: avisa por e-mail quem estava esperando.
+  const { avisados } = await avisarQuemEspera(env, antes, produto);
+  return { produto, avisados };
 }
 
 async function apagarProduto(env, id) {

@@ -510,9 +510,10 @@ async function telaProdutos() {
   const viva = presa();
   const direita = `<a class="icone-botao" href="#/produtos/novo" aria-label="Novo produto">${ICONE.mais}</a>`;
   $app.innerHTML = cabecalho('Produtos', { direita }) + carregando(6);
-  const catalogo = await tentar(() => garantirCatalogo(true));
+  const [catalogo, esperas] = await Promise.all([tentar(() => garantirCatalogo(true)), api.esperas().catch(() => ({}))]);
   if (!catalogo) return;
   if (!viva()) return;
+  const esperando = (p) => p.variantes.reduce((n, v) => n + (esperas[`${p.id}|${v.id}`] || 0), 0);
   const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe'], ['esgotado', 'Com esgotado'], ['oculto', 'Escondidos']];
   const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => !v.disponivel) : f === 'oculto' ? p.oculto : p.categoria === f && p.colecao !== 'europa');
   const desenharLista = () => {
@@ -521,12 +522,13 @@ async function telaProdutos() {
     $('#lista-produtos').innerHTML = lista.length ? `<div class="lista">${lista.map((p) => {
       const esgotadas = p.variantes.filter((v) => !v.disponivel).length;
       const tudoEsgotado = esgotadas === p.variantes.length;
+      const fila = esperando(p);
       return `<a class="item" href="#/produtos/${encodeURIComponent(p.id)}">
         ${p.miniatura ? `<img class="miniatura" src="${esc(foto(p.miniatura))}" alt="" loading="lazy">` : '<span class="miniatura vazia">sem foto</span>'}
         <div class="meio">
           <div class="linha1"><span class="nome">${esc(p.nome)}</span><span class="preco">${p.colecao === 'europa' ? dinheiro(p.variantes[0]?.precos_exterior?.EUR || 0, 'EUR') : dinheiro(p.preco)}</span></div>
           <div class="linha2"><span>${NOMES_CATEGORIA[p.categoria] || ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
-          ${p.oculto ? '<span class="pilula oculto">escondido</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
+          ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
         </div><span class="seta"></span></a>`;
     }).join('')}</div>` : '<div class="vazio"><strong>Nenhum produto</strong>Mude o filtro ou a busca.</div>';
   };
@@ -593,7 +595,8 @@ async function telaProduto(id) {
   const viva = presa();
   const ehNovo = id === 'novo';
   $app.innerHTML = cabecalho(ehNovo ? 'Novo produto' : 'Produto', { voltar: '#/produtos' }) + carregando(4);
-  const catalogo = await tentar(() => garantirCatalogo());
+  const [catalogo, esperas] = await Promise.all([tentar(() => garantirCatalogo()), api.esperas().catch(() => ({}))]);
+  estado.esperas = esperas;
   if (!catalogo) return;
   if (!viva()) return;
   const original = catalogo.produtos.find((x) => x.id === id);
@@ -660,7 +663,7 @@ async function telaProduto(id) {
       <section class="secao">
         <div class="titulo-secao"><h2>Estoque</h2><span class="etiqueta">${p.variantes.filter((v) => v.disponivel).length} de ${p.variantes.length} à venda</span></div>
         <div class="cartao estoque">
-          ${p.variantes.map((v, i) => `<label class="chave"><span class="rotulo">${esc(v.valores.join(' · ') || 'Disponível')}</span><input type="checkbox" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></label>`).join('')}
+          ${p.variantes.map((v, i) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<label class="chave"><span class="rotulo">${esc(v.valores.join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}</span><input type="checkbox" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></label>`; }).join('')}
         </div>
       </section>
 
@@ -809,13 +812,15 @@ async function telaProduto(id) {
       if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
       const base = slug(envio.nome);
       const idFinal = ehNovo ? (base.startsWith(envio.categoria) ? base : `${envio.categoria}-${base}`) : p.id;
-      const salvo = await tentar(() => api.salvarProduto(idFinal, envio), $('#salvar'));
-      if (!salvo) return;
+      const resposta = await tentar(() => api.salvarProduto(idFinal, envio), $('#salvar'));
+      if (!resposta) return;
+      const salvo = resposta.produto;
+      if (resposta.avisados) estado.esperas = await api.esperas().catch(() => estado.esperas);
       const i = estado.catalogo.produtos.findIndex((x) => x.id === salvo.id);
       if (i >= 0) estado.catalogo.produtos[i] = salvo; else estado.catalogo.produtos.unshift(salvo);
       mudou = false;
       vibrar();
-      avisar(ehNovo ? 'Produto criado. Já está na loja.' : 'Salvo. A loja atualiza em até 1 minuto.');
+      avisar(ehNovo ? 'Produto criado. Já está na loja.' : resposta.avisados ? `Salvo. ${resposta.avisados} ${resposta.avisados === 1 ? 'pessoa recebeu' : 'pessoas receberam'} o aviso de que voltou ao estoque.` : 'Salvo. A loja atualiza em até 1 minuto.');
       if (ehNovo) location.hash = `#/produtos/${encodeURIComponent(salvo.id)}`;
       else { Object.assign(p, structuredClone(salvo)); precos = precosAtuais(p); desenhar(); }
     });

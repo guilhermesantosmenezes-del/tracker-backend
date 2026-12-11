@@ -24,6 +24,7 @@ import { catalogoAtual, rotaPainel } from './painel.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
+import { rotaAvisoEstoque } from './estoque.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -42,7 +43,7 @@ export default {
 
     try {
       await usarCatalogo(env);
-      const doPainel = (await rotaPainel(request, url, env, cors)) || (await rotaConta(request, url, env, cors)) || (await rotaCarrinho(request, url, env, cors)) || (await rotaInscricao(request, url, env, cors));
+      const doPainel = (await rotaPainel(request, url, env, cors)) || (await rotaConta(request, url, env, cors)) || (await rotaCarrinho(request, url, env, cors)) || (await rotaInscricao(request, url, env, cors)) || (await rotaAvisoEstoque(request, url, env, cors));
       if (doPainel) return doPainel;
       const rota = `${request.method} ${url.pathname}`;
       let resposta;
