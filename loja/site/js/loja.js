@@ -146,10 +146,10 @@ function paginaInicial() {
       <figure><img src="img/capa/fears-grow-old.webp" alt="Costas da camiseta Fears Grow Old, numa rua de casarões coloridos" fetchpriority="high"></figure>
       <figure class="principal"><img src="img/capa/evil-walks-beside-me.webp" alt="Camiseta Evil walks beside me, vestida na porta de uma mercearia" fetchpriority="high"></figure>
       <figure><img src="img/capa/reign-in-hell.webp" alt="Camiseta Reign in Hell, vestida na calçada" loading="lazy"></figure>
-      <div class="placa">
-        <h1>Bad days, todos os dias.</h1>
-        <p>Estampas autorais em malha 240 g, feitas em Minas para quem não acorda bem.</p>
-        <a href="#colecao" class="botao curto">Ver as camisetas</a>
+      <div class="capa-texto">
+        <h1><span>Bad days,</span> <span>todos os dias.</span></h1>
+        <p>Estampas autorais em malha 240 g, feitas em Minas.</p>
+        <a href="#colecao" class="botao curto">Ver a coleção</a>
       </div>
     </section>
 
