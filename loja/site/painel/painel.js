@@ -290,7 +290,7 @@ async function desenharCarrinhos(viva) {
   const agora = Date.now();
   alvo.innerHTML = `<div class="titulo-secao"><h2>Carrinhos parados</h2><span class="etiqueta">${r.carrinhos.length}</span></div>
     ${r.carrinhos.length ? `<div class="lista">${r.carrinhos.slice(0, 15).map((c) => `<a class="item" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Suas peças na PARANOIA')}">
-      <div class="meio"><div class="linha1"><span class="nome">${esc(c.nome || c.email)}</span><span class="preco">${dinheiro(c.total)}</span></div>
+      <div class="meio"><div class="linha1"><span class="nome">${esc(c.nome || c.email)}</span><span class="preco">${dinheiro(c.total, c.moeda)}</span></div>
       <div class="linha2"><span>${c.itens.map((i) => `${i.qtd}× ${esc(i.nome.split(' (')[0])}`).join(', ')} · ${haQuanto(c.atualizadoEm, agora)}</span>
       <span class="pilula ${c.lembradoEm ? (c.lembrete === 'enviado' ? 'enviado' : 'aguardando') : ''}">${c.lembradoEm ? (c.lembrete === 'enviado' ? 'lembrete enviado' : 'lembrete não foi') : 'lembrete em breve'}</span></div></div></a>`).join('')}</div>
       <p class="nota" style="margin-top:10px">O lembrete sai sozinho 3 horas depois que a pessoa para no checkout, uma vez só. Quem compra sai da lista.</p>`
@@ -465,7 +465,7 @@ async function telaPedido(numero) {
       <div class="titulo-secao"><h2>Peças</h2></div>
       <div class="lista">${p.itens.map((i) => {
         const prod = estado.catalogo?.produtos.find((x) => x.id === i.id);
-        return `<div class="item item-pedido" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(i.nome)}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
+        return `<div class="item item-pedido" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(String(i.nome).replace(/ \(\)$/, '').replace(/\s*\/\s*/g, ' / '))}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
       }).join('')}</div>
       <div class="cartao" style="margin-top:10px">
         <div class="linha-info"><span>Produtos</span><strong>${dinheiro(p.subtotal, p.moeda)}</strong></div>

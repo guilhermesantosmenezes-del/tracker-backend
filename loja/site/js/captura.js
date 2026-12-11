@@ -87,6 +87,7 @@ function fechar(caixa) {
   document.body.classList.remove('com-barra');
   setTimeout(() => caixa.remove(), 250);
   document.removeEventListener('keydown', caixa._esc);
+  window.removeEventListener('hashchange', caixa._rota);
 }
 
 function montar(html, classe) {
@@ -99,6 +100,15 @@ function montar(html, classe) {
   caixa.addEventListener('submit', (ev) => { ev.preventDefault(); enviar(ev.target, caixa); });
   caixa._esc = (ev) => { if (ev.key === 'Escape') fechar(caixa); };
   document.addEventListener('keydown', caixa._esc);
+  // Foi para o carrinho, checkout ou produto (que tem a barra de compra): sai da frente.
+  // O cupom já ficou guardado e entra sozinho no checkout.
+  caixa._rota = () => {
+    if (rotaBloqueada()) { fechar(caixa); return; }
+    const naBarraDeCompra = classe === 'captura-barra' && location.hash.startsWith('#/p/');
+    caixa.hidden = naBarraDeCompra;
+    document.body.classList.toggle('com-barra', classe === 'captura-barra' && !naBarraDeCompra);
+  };
+  window.addEventListener('hashchange', caixa._rota);
   requestAnimationFrame(() => caixa.classList.add('visivel'));
   return caixa;
 }

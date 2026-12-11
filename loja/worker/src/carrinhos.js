@@ -10,6 +10,7 @@
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual } from './painel.js';
 import { enviarEmail } from './emails.js';
+import { precoVariante } from '../../site/js/frete-calc.js';
 
 const ESPERA_MS = 3 * 60 * 60 * 1000; // lembrete 3 h depois da última mexida
 const VALIDADE_S = 14 * 24 * 60 * 60;
@@ -63,18 +64,22 @@ async function guardar(corpo, env) {
   }
   if (await env.PEDIDOS.get(`sem-lembrete:${email}`)) await env.PEDIDOS.delete(`sem-lembrete:${email}`); // marcou de novo: vale a escolha nova
   const catalogo = await catalogoAtual(env);
+  // Com peça da Europe Collection, o carrinho é em euro (igual na loja).
+  const europa = (Array.isArray(corpo.itens) ? corpo.itens : []).some((i) => catalogo.produtos.find((x) => x.id === i.id)?.colecao === 'europa');
+  const moeda = europa ? 'EUR' : 'BRL';
+  const preco = (v) => { try { return precoVariante(v, moeda); } catch { return v.preco; } };
   const itens = (Array.isArray(corpo.itens) ? corpo.itens : []).slice(0, 30).map((i) => {
     const p = catalogo.produtos.find((x) => x.id === i.id);
     const v = p?.variantes.find((x) => x.id === i.variante);
     if (!p || !v) return null;
     const qtd = Math.max(1, Math.min(20, Math.trunc(Number(i.qtd) || 1)));
-    return { id: p.id, variante: v.id, qtd, nome: `${p.nome}${v.valores?.length ? ` (${v.valores.join(', ')})` : ''}`, preco: v.preco, foto: p.miniatura || p.imagens?.[0] || '' };
+    return { id: p.id, variante: v.id, qtd, nome: `${p.nome}${v.valores?.length ? ` (${v.valores.join(', ')})` : ''}`, preco: preco(v), foto: p.miniatura || p.imagens?.[0] || '' };
   }).filter(Boolean);
   if (!itens.length) throw new ErroCliente('Carrinho vazio.');
   const antes = await env.PEDIDOS.get(`carrinho:${id}`, 'json');
   const agora = Date.now();
   const carrinho = {
-    id, email, nome: String(corpo.nome || '').trim().slice(0, 80) || antes?.nome || '', itens,
+    id, email, nome: String(corpo.nome || '').trim().slice(0, 80) || antes?.nome || '', itens, moeda,
     criadoEm: antes?.criadoEm || agora, atualizadoEm: agora, lembradoEm: null,
   };
   await env.PEDIDOS.put(`carrinho:${id}`, JSON.stringify(carrinho), { expirationTtl: VALIDADE_S });
@@ -110,9 +115,10 @@ export async function lembrarCarrinhos(env, agora = Date.now()) {
   return { enviados };
 }
 
-const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const valor = (v, moeda = 'BRL') => Number(v || 0).toLocaleString(moeda === 'EUR' ? 'pt-PT' : 'pt-BR', { style: 'currency', currency: moeda });
 
 export function emailDoCarrinho(c, env) {
+  const brl = (v) => valor(v, c.moeda);
   const nome = (c.nome || '').split(' ')[0];
   const voltar = `${env.SITE_URL || ''}/#/carrinho?voltar=${c.id}`;
   const sair = `${env.API_URL || ''}/api/carrinho/${c.id}/sair`;
@@ -145,7 +151,7 @@ export async function listaDeCarrinhos(env) {
   return {
     carrinhos: lista.map((c) => ({
       email: c.email, nome: c.nome, atualizadoEm: c.atualizadoEm, lembradoEm: c.lembradoEm, lembrete: c.lembrete || null,
-      itens: c.itens.map(({ nome, qtd, preco }) => ({ nome, qtd, preco })), total: c.itens.reduce((s, i) => s + i.preco * i.qtd, 0),
+      moeda: c.moeda || 'BRL', itens: c.itens.map(({ nome, qtd, preco }) => ({ nome, qtd, preco })), total: c.itens.reduce((s, i) => s + i.preco * i.qtd, 0),
     })),
   };
 }

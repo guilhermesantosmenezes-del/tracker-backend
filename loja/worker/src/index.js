@@ -173,7 +173,7 @@ async function rotaCheckout(corpo, env) {
     criadoEm: new Date().toISOString(),
     status: 'aguardando pagamento',
     moeda,
-    itens: carrinho.linhas.map((l) => ({ id: l.id, variante: l.variante, nome: `${l.nome} (${l.detalhe})`, qtd: l.qtd, preco: l.preco })),
+    itens: carrinho.linhas.map((l) => ({ id: l.id, variante: l.variante, nome: l.detalhe ? `${l.nome} (${l.detalhe})` : l.nome, qtd: l.qtd, preco: l.preco })),
     subtotal: carrinho.subtotal,
     descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0)),
     ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, desconto: carrinho.descontoCupom } } : {}),
