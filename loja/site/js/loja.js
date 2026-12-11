@@ -263,7 +263,7 @@ function paginaProduto(id) {
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
         ${europa
           ? '<p class="aviso-europa">Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p>'
-          : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Enviamos de Ponte Nova, MG</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
+          : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
              ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
         ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${europa ? '' : `<div class="frete">
@@ -677,7 +677,7 @@ async function paginaAdmin() {
 
 const SOBRE = `
   <p>PARANOIA é uma marca independente de camisetas com estampas autorais. <!-- SUPOSIÇÃO: texto provisório, troque pelo texto real --></p>
-  <p>Fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>. Enviamos de Ponte Nova, Minas Gerais.</p>`;
+  <p>Fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>.</p>`;
 
 const TROCAS = `
   <p><strong>Envio.</strong> Cada peça é produzida em até 5 dias úteis depois da confirmação do pagamento e então vai para os Correios. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
@@ -695,7 +695,13 @@ function rotear() {
   document.title = 'PARANOIA: bad days, todos os dias';
   marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
-  if (!caminho || caminho === '/') paginaInicial();
+  if (caminho.startsWith('/c/')) {
+    // Atalho do menu: abre a página inicial já na categoria.
+    paginaInicial();
+    const cat = caminho.slice(3);
+    if (cat === 'acessorio') document.getElementById('acessorios')?.scrollIntoView();
+    else { $conteudo.querySelector(`.filtros [data-filtro="${CSS.escape(cat)}"]`)?.click(); document.getElementById('colecao')?.scrollIntoView(); }
+  } else if (!caminho || caminho === '/') paginaInicial();
   else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
   else if (caminho === '/eu-collection') paginaEuropa();
   else if (caminho === '/carrinho') paginaCarrinho();
@@ -705,6 +711,24 @@ function rotear() {
   else if (caminho === '/trocas') paginaTexto('Trocas e envio', TROCAS);
   else if (caminho === '/admin') paginaAdmin();
   else paginaNaoEncontrada();
+}
+
+// Menu sanduíche: abre por cima da página e fecha no X, no fundo escuro, no Esc ou ao escolher um item.
+function ligarMenu() {
+  const botao = document.getElementById('menu-botao');
+  const gaveta = document.getElementById('gaveta');
+  const fundo = document.getElementById('gaveta-fundo');
+  const abrir = (sim) => {
+    gaveta.hidden = !sim; fundo.hidden = !sim;
+    botao.setAttribute('aria-expanded', String(sim));
+    document.body.classList.toggle('menu-aberto', sim);
+    if (sim) gaveta.querySelector('a').focus(); else if (document.activeElement && gaveta.contains(document.activeElement)) botao.focus();
+  };
+  botao.addEventListener('click', () => abrir(gaveta.hidden));
+  fundo.addEventListener('click', () => abrir(false));
+  document.getElementById('gaveta-fechar').addEventListener('click', () => abrir(false));
+  gaveta.querySelectorAll('a').forEach((a) => a.addEventListener('click', () => abrir(false)));
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !gaveta.hidden) abrir(false); });
 }
 
 function mascaraCep(input) {
@@ -726,6 +750,7 @@ async function iniciar() {
   estado.tabelaFrete = tabela;
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
+  ligarMenu();
   window.addEventListener('hashchange', rotear);
   rotear();
 }

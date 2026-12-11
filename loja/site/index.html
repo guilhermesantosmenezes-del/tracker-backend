@@ -22,13 +22,30 @@
 
   <header class="topo">
     <a href="#/" class="topo-logo" aria-label="PARANOIA, página inicial"><img src="img/logo.png" alt="PARANOIA" width="160" height="76"></a>
-    <nav class="topo-menu" aria-label="Menu">
+<button type="button" class="menu-botao" id="menu-botao" aria-expanded="false" aria-controls="gaveta" aria-label="Abrir menu"><span></span><span></span><span></span></button>
+    <nav class="topo-menu" aria-label="Atalhos">
       <a href="#/">Loja</a>
       <a href="#/sobre">Sobre</a>
       <a href="#/trocas">Trocas e envio</a>
     </nav>
     <a href="#/carrinho" class="topo-carrinho" aria-label="Carrinho">Carrinho <span id="contador" class="contador">0</span></a>
   </header>
+
+  <div class="gaveta-fundo" id="gaveta-fundo" hidden></div>
+  <nav class="gaveta" id="gaveta" aria-label="Menu" hidden>
+    <button type="button" class="gaveta-fechar" id="gaveta-fechar" aria-label="Fechar menu">✕</button>
+    <a href="#/">Início</a>
+    <a href="#/c/camiseta">Camisetas</a>
+    <a href="#/c/moletom">Moletons</a>
+    <a href="#/c/manga-longa">Manga longa</a>
+    <a href="#/c/acessorio">Acessórios</a>
+    <a href="#/carrinho">Carrinho</a>
+    <a href="#/sobre">Sobre</a>
+    <a href="#/trocas">Trocas e envio</a>
+    <a href="https://wa.me/5531998717209" target="_blank" rel="noopener">WhatsApp</a>
+    <!-- A Europe Collection fica fora da home e do Google; só este link do menu leva até ela. -->
+    <a href="#/eu-collection" class="gaveta-europa" rel="nofollow">Europe Collection<small>Loja separada, preços em euro</small></a>
+  </nav>
 
   <main id="conteudo" tabindex="-1"></main>
 
@@ -51,7 +68,7 @@
         <a href="https://instagram.com/suaparanoia" rel="noopener">Instagram</a>
       </div>
     </div>
-    <p class="rodape-legal">PARANOIA © <span id="ano"></span> · Ponte Nova, MG · CNPJ a preencher</p>
+    <p class="rodape-legal">PARANOIA © <span id="ano"></span> · CNPJ a preencher</p>
   </footer>
 
   <a class="zap" href="https://wa.me/5531998717209" target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.8 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7a2.8 2.8 0 0 0 1.8-1.3 2.3 2.3 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg><span>Dúvidas? Chama no Zap</span></a>
