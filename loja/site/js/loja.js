@@ -1306,7 +1306,17 @@ async function iniciar() {
   ligarMenu();
   // Cabeçalho encolhe um pouco ao rolar a página.
   const topo = document.querySelector('.topo');
-  const marcarRolagem = () => topo.classList.toggle('rolou', window.scrollY > 40);
+  let ultimoY = 0;
+  const marcarRolagem = () => {
+    const y = window.scrollY;
+    topo.classList.toggle('rolou', y > 40);
+    // Opção vidro: some ao descer, volta ao subir.
+    topo.classList.toggle('escondido', topo.classList.contains('cab-vidro') && y > 300 && y > ultimoY && !document.body.classList.contains('gaveta-aberta'));
+    ultimoY = y;
+  };
+  const medirTopo = () => document.documentElement.style.setProperty('--altura-topo', `${topo.offsetHeight + (topo.classList.contains('cab-vidro') ? 10 : 0)}px`);
+  medirTopo();
+  window.addEventListener('resize', medirTopo);
   window.addEventListener('scroll', marcarRolagem, { passive: true });
   marcarRolagem();
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
