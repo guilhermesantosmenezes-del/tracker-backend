@@ -13,9 +13,9 @@ compatibility_date = "2026-11-01"
 
 [vars]
 # Endereço da loja (onde o cliente volta depois de pagar). SUPOSIÇÃO até o domínio ser trocado.
-SITE_URL = "https://loja-paranoia.pages.dev"
+SITE_URL = "https://loja-paranoia.suaparanoia.workers.dev"
 # Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
-API_URL = "https://loja-paranoia-api.workers.dev"
+API_URL = "https://loja-paranoia-api.suaparanoia.workers.dev"
 # CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
 CEP_ORIGEM = "35430205"
 CONTATO_EMAIL = "contato@suaparanoia.com.br"
@@ -29,17 +29,17 @@ PAYPAL_SANDBOX = "sim"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).
 # Crie com: npx wrangler kv namespace create PEDIDOS  e cole o id abaixo.
-# [[kv_namespaces]]
-# binding = "PEDIDOS"
-# id = "COLE_O_ID_AQUI"
+[[kv_namespaces]]
+binding = "PEDIDOS"
+id = "c24c74c29bc9478fbc623a9cc1a2cdda"
 
 # Contador de acessos do app de gestão (Cloudflare D1, gratuito: 100 mil visitas por dia).
 # Crie com: npx wrangler d1 create paranoia-acessos  e cole o id abaixo.
 # A tabela é criada sozinha na primeira visita.
-# [[d1_databases]]
-# binding = "ACESSOS"
-# database_name = "paranoia-acessos"
-# database_id = "COLE_O_ID_AQUI"
+[[d1_databases]]
+binding = "ACESSOS"
+database_name = "paranoia-acessos"
+database_id = "d1f1f4f7-047f-41c3-af6a-8cb568e3196d"
 
 # De hora em hora: lembrete de carrinho abandonado (grátis no plano free do Cloudflare).
 [triggers]
