@@ -29,6 +29,7 @@
 //   D1 "ACESSOS": uma linha por visita (100 mil gravações por dia de graça).
 
 import { avisarCliente } from './emails.js';
+import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 
@@ -72,6 +73,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET caminhos') r = await caminhos(env, Number(url.searchParams.get('horas')) || 24);
     else if (rota === 'GET visitante/:chave') r = await historicoDoVisitante(env, Number(chave));
     else if (rota === 'GET visitantes') r = await listaDeVisitantes(env);
+    else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {
@@ -242,6 +244,8 @@ async function salvarRegras(env, corpo) {
       .filter((d) => d.minimo >= 2 && d.percentual !== null && d.percentual > 0)
       .sort((a, b) => b.minimo - a.minimo);
   }
+  const producao = numero(corpo.dias_producao, 0, 60);
+  if (producao !== null) r.dias_producao = Math.trunc(producao);
   const zap = texto(corpo.whatsapp, 20).replace(/\D/g, '');
   if (zap.length >= 12) r.whatsapp = zap;
   await gravarCatalogo(env, atual);
@@ -340,6 +344,7 @@ async function alterarPedido(env, numeroPedido, corpo) {
   // Avisa o cliente por e-mail quando a etapa muda, ou quando o código de rastreio é corrigido depois do envio.
   const corrigiuRastreio = !mudouStatus && pedido.status === 'enviado' && pedido.rastreio && pedido.rastreio !== rastreioAntes;
   let aviso = null;
+  if (mudouStatus && pedido.status === 'pago') await esquecerCarrinho(env, pedido.cliente?.email);
   if (mudouStatus || corrigiuRastreio) {
     aviso = await avisarCliente(env, pedido, pedido.status);
     if (aviso) pedido.avisos = [...(pedido.avisos || []), aviso].slice(-30);

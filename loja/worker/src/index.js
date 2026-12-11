@@ -22,6 +22,7 @@ import {
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel } from './painel.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
+import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -40,7 +41,7 @@ export default {
 
     try {
       await usarCatalogo(env);
-      const doPainel = (await rotaPainel(request, url, env, cors)) || (await rotaConta(request, url, env, cors));
+      const doPainel = (await rotaPainel(request, url, env, cors)) || (await rotaConta(request, url, env, cors)) || (await rotaCarrinho(request, url, env, cors));
       if (doPainel) return doPainel;
       const rota = `${request.method} ${url.pathname}`;
       let resposta;
@@ -57,6 +58,11 @@ export default {
       if (status === 500) console.error(erro);
       return json({ erro: status === 400 ? erro.message : 'Erro no servidor. Tente de novo em instantes.' }, status, cors);
     }
+  },
+
+  // De hora em hora: lembrete de carrinho abandonado (cron no wrangler.toml).
+  async scheduled(evento, env, ctx) {
+    ctx.waitUntil(usarCatalogo(env).then(() => lembrarCarrinhos(env)));
   },
 };
 
@@ -332,6 +338,7 @@ async function atualizarPedido(env, numero, mudancas) {
     novo.historico = [...(atual.historico || []), { status: novo.status, em: novo.atualizadoEm }];
     const aviso = await avisarCliente(env, novo, novo.status);
     if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
+    await esquecerCarrinho(env, novo.cliente?.email); // comprou: sem lembrete de carrinho
   }
   await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify(novo));
 }

@@ -20,6 +20,7 @@ function kvFalso() {
     dados,
     async get(k, tipo) { const v = dados.get(k); return v && tipo === 'json' ? JSON.parse(v) : v ?? null; },
     async put(k, v) { dados.set(k, v); },
+    async delete(k) { dados.delete(k); },
     async list({ prefix }) { return { keys: [...dados.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; },
   };
 }

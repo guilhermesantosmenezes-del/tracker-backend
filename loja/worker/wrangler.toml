@@ -38,3 +38,7 @@ PAYPAL_SANDBOX = "sim"
 # binding = "ACESSOS"
 # database_name = "paranoia-acessos"
 # database_id = "COLE_O_ID_AQUI"
+
+# De hora em hora: lembrete de carrinho abandonado (grátis no plano free do Cloudflare).
+[triggers]
+crons = ["17 * * * *"]

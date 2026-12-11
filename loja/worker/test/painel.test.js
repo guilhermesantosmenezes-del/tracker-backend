@@ -11,6 +11,7 @@ function kvFalso() {
     async get(k, tipo) { const v = dados.get(k)?.valor; return v && tipo === 'json' ? JSON.parse(v) : v ?? null; },
     async getWithMetadata(k) { const d = dados.get(k); return { value: d?.valor ?? null, metadata: d?.metadata ?? null }; },
     async put(k, valor, opcoes = {}) { dados.set(k, { valor, metadata: opcoes.metadata }); },
+    async delete(k) { dados.delete(k); },
     async list({ prefix }) { return { keys: [...dados.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })) }; },
   };
 }
@@ -212,4 +213,45 @@ test('sem chave de e-mail o pedido muda normal e o app sabe que não foi', async
   assert.match(r.aviso.motivo, /não configurado/);
   const resumo = await (await chamar(env, '/api/painel/resumo', { token })).json();
   assert.equal(resumo.aEnviar, 1);
+});
+
+test('carrinho abandonado: guarda com consentimento, lembra uma vez depois de 3 h, quem compra não recebe', async () => {
+  const { lembrarCarrinhos } = await import('../src/carrinhos.js');
+  const env = { ...novoEnv(), RESEND_API_KEY: 're_teste', EMAIL_REMETENTE: 'PARANOIA <p@loja.teste>', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
+  const token = await entrar(env);
+  const variante = NMA.variantes[0].id;
+  const guardar = (corpo) => chamar(env, '/api/carrinho', { metodo: 'POST', corpo });
+  // sem marcar o consentimento, nada fica guardado
+  assert.equal((await (await guardar({ email: 'sem@ok.com', itens: [{ id: NMA.id, variante, qtd: 1 }] })).json()).guardado, false);
+  assert.equal((await guardar({ email: 'ana@exemplo.com', nome: 'Ana Souza', consentimento: true, itens: [{ id: NMA.id, variante, qtd: 2 }, { id: 'nao-existe', variante: 'x' }] })).status, 200);
+  assert.equal((await guardar({ email: 'bia@exemplo.com', consentimento: true, itens: [{ id: NMA.id, variante, qtd: 1 }] })).status, 200);
+  assert.equal((await guardar({ email: 'errado', consentimento: true, itens: [] })).status, 400);
+  const lista = (await (await chamar(env, '/api/painel/carrinhos', { token })).json()).carrinhos;
+  assert.equal(lista.length, 2);
+  assert.equal(lista.find((c) => c.email === 'ana@exemplo.com').itens[0].qtd, 2);
+
+  const enviados = [];
+  const fetchOriginal = globalThis.fetch;
+  globalThis.fetch = async (url, opcoes) => { enviados.push(JSON.parse(opcoes.body)); return new Response('{}', { status: 200 }); };
+  try {
+    assert.equal((await lembrarCarrinhos(env)).enviados, 0); // ainda não deu 3 h
+    // Bia comprou e pagou: o carrinho dela some
+    await env.PEDIDOS.put('pedido:PN9', JSON.stringify({ numero: 'PN9', status: 'aguardando pagamento', criadoEm: new Date().toISOString(), total: 1, moeda: 'BRL', cliente: { email: 'bia@exemplo.com' }, itens: [] }));
+    await chamar(env, '/api/painel/pedidos/PN9', { metodo: 'PATCH', corpo: { status: 'pago' }, token });
+    const depois = Date.now() + 3.5 * 3600 * 1000;
+    const r = await lembrarCarrinhos(env, depois);
+    assert.equal(r.enviados, 1);
+    const lembrete = enviados.find((e) => /carrinho/.test(e.subject));
+    assert.deepEqual(lembrete.to, ['ana@exemplo.com']);
+    const link = lembrete.text.match(/https:\/\/loja\.teste\/#\/carrinho\?voltar=([a-f0-9]+)/);
+    assert.ok(link);
+    assert.match(lembrete.text, /\/api\/carrinho\/[a-f0-9]+\/sair/);
+    assert.equal((await lembrarCarrinhos(env, depois + 3600e3)).enviados, 0); // só um lembrete
+    // o link do e-mail refaz o carrinho
+    const volta = await (await chamar(env, `/api/carrinho/${link[1]}`)).json();
+    assert.deepEqual(volta.itens, [{ id: NMA.id, variante, qtd: 2 }]);
+    // descadastrar
+    assert.equal((await chamar(env, `/api/carrinho/${link[1]}/sair`)).status, 200);
+    assert.equal((await chamar(env, `/api/carrinho/${link[1]}`)).status, 400);
+  } finally { globalThis.fetch = fetchOriginal; }
 });

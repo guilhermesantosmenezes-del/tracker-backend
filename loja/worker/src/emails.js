@@ -96,23 +96,29 @@ export async function avisarCliente(env, pedido, status) {
   if (!email) return { ...registro, ok: false, motivo: 'pedido sem e-mail' };
   if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return { ...registro, ok: false, motivo: 'e-mail ainda não configurado' };
   const conteudo = montarEmail(pedido, status, env.SITE_URL);
+  return { ...registro, ...(await enviarEmail(env, { para: email, ...conteudo })) };
+}
+
+// Envio genérico pelo Resend. Devolve { ok } ou { ok: false, motivo }.
+export async function enviarEmail(env, { para, assunto, texto, html }) {
+  if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return { ok: false, motivo: 'e-mail ainda não configurado' };
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: env.EMAIL_REMETENTE,
-        to: [email],
-        subject: conteudo.assunto,
-        html: conteudo.html,
-        text: conteudo.texto,
+        to: [para],
+        subject: assunto,
+        html,
+        text: texto,
         ...(env.EMAIL_RESPOSTA ? { reply_to: env.EMAIL_RESPOSTA } : {}),
       }),
     });
-    if (r.ok) return { ...registro, ok: true };
+    if (r.ok) return { ok: true };
     const erro = await r.json().catch(() => ({}));
-    return { ...registro, ok: false, motivo: r.status === 429 ? 'limite diário de e-mails atingido' : erro.message || `erro ${r.status}` };
+    return { ok: false, motivo: r.status === 429 ? 'limite diário de e-mails atingido' : erro.message || `erro ${r.status}` };
   } catch {
-    return { ...registro, ok: false, motivo: 'serviço de e-mail fora do ar' };
+    return { ok: false, motivo: 'serviço de e-mail fora do ar' };
   }
 }
