@@ -2,11 +2,10 @@
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
 import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js';
-import { textoParaHtml, dataPorExtenso } from '../js/texto.js';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
-const estado = { catalogo: null, pedidos: null, materias: null, filtroPedidos: 'todos', buscaProdutos: '', filtroProdutos: 'todos', diasAcessos: 7, instalar: null };
+const estado = { catalogo: null, pedidos: null, filtroPedidos: 'todos', buscaProdutos: '', filtroProdutos: 'todos', diasAcessos: 7, instalar: null };
 
 // ---------- utilidades ----------
 
@@ -194,8 +193,8 @@ async function telaInicio() {
 
     <section class="secao">
       <div class="atalhos">
-        <a class="atalho" href="#/produtos/novo"><b>+</b>Novo produto</a>
-        <a class="atalho" href="#/materias/nova"><b>+</b>Nova matéria</a>
+        <a class="atalho" href="#/produtos/novo?categoria=camiseta"><b>+</b>Nova roupa</a>
+        <a class="atalho" href="#/produtos/novo?categoria=acessorio"><b>+</b>Novo acessório</a>
       </div>
     </section>
 
@@ -548,9 +547,17 @@ async function telaProdutos() {
   }));
 }
 
-function produtoNovo() {
+function produtoNovo(categoria = 'camiseta') {
+  if (categoria === 'acessorio') {
+    // Acessório: sem tamanho nem modelo, um preço só. Dá para adicionar opções (cor, tamanho) no editor.
+    return {
+      novo: true, nome: '', categoria, imagens: [], miniatura: '', descricao: '', ficha_tecnica: [],
+      opcoes: [], variantes: [], peso_kg: 0.1, caixa_cm: { altura: 3, largura: 15, comprimento: 20 },
+      precosPorModelo: { '': { preco: 49.9, USD: 15, EUR: 14 } },
+    };
+  }
   return {
-    novo: true, nome: '', categoria: 'camiseta', imagens: [], miniatura: '', descricao: '',
+    novo: true, nome: '', categoria: NOMES_CATEGORIA[categoria] ? categoria : 'camiseta', imagens: [], miniatura: '', descricao: '',
     ficha_tecnica: ['Composição: 100% algodão fio penteado', 'Gramatura: Oversized 240 g/m², Básica 180 g/m²'],
     opcoes: [{ nome: 'Tamanho', valores: ['P', 'M', 'G', 'GG'] }, { nome: 'Modelo', valores: ['Básica', 'Oversized'] }],
     variantes: [], peso_kg: 0.35, caixa_cm: { altura: 4, largura: 25, comprimento: 30 },
@@ -591,7 +598,7 @@ function aplicarPrecos(p, tabela) {
   }
 }
 
-async function telaProduto(id) {
+async function telaProduto(id, parametros = new URLSearchParams()) {
   const viva = presa();
   const ehNovo = id === 'novo';
   $app.innerHTML = cabecalho(ehNovo ? 'Novo produto' : 'Produto', { voltar: '#/produtos' }) + carregando(4);
@@ -601,7 +608,7 @@ async function telaProduto(id) {
   if (!viva()) return;
   const original = catalogo.produtos.find((x) => x.id === id);
   if (!ehNovo && !original) { $app.innerHTML = cabecalho('Produto', { voltar: '#/produtos' }) + '<div class="vazio"><strong>Produto não encontrado</strong></div>'; return; }
-  const p = ehNovo ? produtoNovo() : structuredClone(original);
+  const p = ehNovo ? produtoNovo(parametros.get('categoria') || 'camiseta') : structuredClone(original);
   if (ehNovo) refazerVariantes(p);
   let precos = precosAtuais(p);
   const misturados = !ehNovo && gruposDePreco(p).some((g) => new Set(p.variantes.filter((v) => grupoDe(p, v) === g).map((v) => v.preco)).size > 1);
@@ -835,154 +842,6 @@ let perguntaAoSair = null;
 function avisoAoSair(temMudanca) { perguntaAoSair = temMudanca; }
 window.addEventListener('beforeunload', (e) => { if (perguntaAoSair?.()) e.preventDefault(); });
 
-// ---------- matérias ----------
-
-async function telaMaterias() {
-  const viva = presa();
-  const direita = `<a class="icone-botao" href="#/materias/nova" aria-label="Nova matéria">${ICONE.mais}</a>`;
-  $app.innerHTML = cabecalho('Matérias', { direita }) + carregando(3);
-  const materias = await tentar(() => api.materias());
-  if (!materias) return;
-  if (!viva()) return;
-  estado.materias = materias;
-  $app.innerHTML = `${cabecalho('Matérias', { direita })}
-  <div class="tela">
-    ${materias.length ? `<div class="lista">${materias.map((m) => `<a class="item" href="#/materias/${encodeURIComponent(m.slug)}">
-      ${m.capa ? `<img class="miniatura" style="width:64px;height:64px" src="${esc(foto(m.capa))}" alt="" loading="lazy">` : '<span class="miniatura vazia" style="width:64px;height:64px">sem capa</span>'}
-      <div class="meio"><div class="linha1"><span class="nome">${esc(m.titulo)}</span></div>
-      <div class="linha2"><span>${dataPorExtenso(m.data)}</span><span class="pilula ${m.publicada ? 'enviado' : 'oculto'}">${m.publicada ? 'no ar' : 'rascunho'}</span></div></div>
-      <span class="seta"></span></a>`).join('')}</div>`
-    : '<div class="vazio"><strong>Nenhuma matéria ainda</strong>Conte os bastidores, lançamentos e histórias das estampas.<br><a class="botao" style="margin-top:18px" href="#/materias/nova">Escrever a primeira</a></div>'}
-  </div>`;
-}
-
-async function telaMateria(chave) {
-  const viva = presa();
-  const ehNova = chave === 'nova';
-  $app.classList.add('sem-abas');
-  $abas.hidden = true;
-  $app.innerHTML = cabecalho(ehNova ? 'Nova matéria' : 'Matéria', { voltar: '#/materias' }) + carregando(3);
-  const materias = estado.materias || (await tentar(() => api.materias()));
-  if (!materias) return;
-  if (!viva()) return;
-  estado.materias = materias;
-  const original = materias.find((x) => x.slug === chave);
-  if (!ehNova && !original) { $app.innerHTML = cabecalho('Matéria', { voltar: '#/materias' }) + '<div class="vazio"><strong>Matéria não encontrada</strong></div>'; return; }
-  const m = ehNova ? { titulo: '', resumo: '', capa: '', texto: '', publicada: false } : structuredClone(original);
-  let previa = false;
-  let mudou = false;
-  avisoAoSair(() => mudou);
-
-  const desenhar = () => {
-    if (!viva()) return;
-    $app.innerHTML = `${cabecalho(ehNova ? 'Nova matéria' : 'Editar matéria', { voltar: '#/materias' })}
-    <form class="tela" id="form-materia" novalidate>
-      <div class="periodo" style="grid-template-columns:1fr 1fr"><button type="button" data-modo="escrever" aria-pressed="${!previa}">Escrever</button><button type="button" data-modo="previa" aria-pressed="${previa}">Ver como fica</button></div>
-      ${previa ? `
-        ${m.capa ? `<img src="${esc(foto(m.capa))}" alt="" style="border-radius:14px;width:100%;aspect-ratio:16/10;object-fit:cover">` : ''}
-        <p class="etiqueta" style="margin:16px 0 8px">${dataPorExtenso(m.data || new Date().toISOString())}</p>
-        <h2 style="font:900 30px/1 var(--larga);font-stretch:125%;text-transform:uppercase">${esc(m.titulo || 'Sem título')}</h2>
-        ${m.resumo ? `<p class="nota" style="font-size:17px">${esc(m.resumo)}</p>` : ''}
-        <div class="previa">${textoParaHtml(m.texto)}</div>` : `
-        <div class="capa-materia" id="capa" role="button" tabindex="0">${m.capa ? `<img src="${esc(foto(m.capa))}" alt="">` : ''}<span>${m.capa ? 'Trocar capa' : '+ Foto de capa'}</span></div>
-        <label class="campo"><span>Título</span><input class="entrada" data-campo="titulo" value="${esc(m.titulo)}" placeholder="Ex.: Como nasce uma estampa" style="font-weight:700"></label>
-        <label class="campo"><span>Resumo (aparece na lista e no Google)</span><textarea class="entrada" data-campo="resumo" style="min-height:70px" maxlength="300">${esc(m.resumo)}</textarea></label>
-        <label class="campo"><span>Texto</span>
-          <div class="ferramentas">
-            <button type="button" data-inserir="## " title="Título">Título</button>
-            <button type="button" data-envolver="**" title="Negrito"><b>N</b></button>
-            <button type="button" data-envolver="*" title="Itálico"><i>I</i></button>
-            <button type="button" data-inserir="- " title="Lista">• Lista</button>
-            <button type="button" data-inserir="> " title="Citação">“ Citação</button>
-            <button type="button" id="inserir-link">Link</button>
-            <button type="button" id="inserir-foto">Foto</button>
-          </div>
-          <textarea class="entrada" data-campo="texto" id="texto" style="min-height:320px;margin-top:8px" placeholder="Escreva aqui. Deixe uma linha em branco entre os parágrafos.">${esc(m.texto)}</textarea>
-        </label>`}
-      <div class="cartao secao">
-        <label class="chave" style="padding:0"><span class="rotulo">Publicada<small>${m.publicada ? 'Aparece na loja, em Matérias.' : 'Rascunho: só você vê.'}</small></span><input type="checkbox" id="publicada" ${m.publicada ? 'checked' : ''}></label>
-      </div>
-      ${ehNova ? '' : '<section class="secao"><button type="button" class="botao perigo largo" id="apagar">Apagar matéria</button></section>'}
-      <div class="rodape-fixo"><button class="botao" id="salvar">${ehNova ? 'Salvar' : 'Salvar alterações'}</button></div>
-    </form>`;
-    ligar();
-  };
-
-  const texto = () => $('#texto');
-  const inserirNoCursor = (antes, depois = '') => {
-    const t = texto();
-    const [i, f] = [t.selectionStart, t.selectionEnd];
-    const selecionado = t.value.slice(i, f);
-    t.setRangeText(`${antes}${selecionado}${depois}`, i, f, 'end');
-    if (!selecionado && depois) t.setSelectionRange(i + antes.length, i + antes.length);
-    t.focus();
-    m.texto = t.value;
-    mudou = true;
-  };
-  const inicioDaLinha = (prefixo) => {
-    const t = texto();
-    const i = t.value.lastIndexOf('\n', t.selectionStart - 1) + 1;
-    t.setRangeText(prefixo, i, i, 'end');
-    t.focus();
-    m.texto = t.value;
-    mudou = true;
-  };
-
-  const ligar = () => {
-    $$('[data-modo]').forEach((b) => b.addEventListener('click', () => { previa = b.dataset.modo === 'previa'; desenhar(); window.scrollTo(0, 0); }));
-    $$('[data-campo]').forEach((el) => el.addEventListener('input', () => { m[el.dataset.campo] = el.value; mudou = true; }));
-    $$('[data-envolver]').forEach((b) => b.addEventListener('click', () => inserirNoCursor(b.dataset.envolver, b.dataset.envolver)));
-    $$('[data-inserir]').forEach((b) => b.addEventListener('click', () => inicioDaLinha(b.dataset.inserir)));
-    $('#inserir-link')?.addEventListener('click', async () => {
-      const t = texto();
-      const [inicio, fim] = [t.selectionStart, t.selectionEnd];
-      const resposta = await perguntar({ titulo: 'Inserir link', campos: [{ rotulo: 'Endereço', exemplo: 'https://suaparanoia.com.br/#/p/...', tipo: 'url' }], sim: 'Inserir' });
-      if (!resposta) return;
-      t.setSelectionRange(inicio, fim);
-      inserirNoCursor('[', `](${resposta[0]})`);
-    });
-    $('#inserir-foto')?.addEventListener('click', async () => {
-      const [arquivo] = await escolherFotos(false);
-      if (!arquivo) return;
-      avisar('Enviando foto…');
-      const url = await tentar(async () => api.enviarImagem(await reduzirFoto(arquivo)));
-      if (url) { inserirNoCursor(`\n\n![](${url})\n\n`); avisar('Foto inserida.'); }
-    });
-    const trocarCapa = async () => {
-      const [arquivo] = await escolherFotos(false);
-      if (!arquivo) return;
-      $('#capa span').textContent = 'Enviando…';
-      const url = await tentar(async () => api.enviarImagem(await reduzirFoto(arquivo)));
-      if (url) { m.capa = url; mudou = true; }
-      desenhar();
-    };
-    $('#capa')?.addEventListener('click', trocarCapa);
-    $('#publicada').addEventListener('change', (e) => { m.publicada = e.target.checked; mudou = true; e.target.closest('.chave').querySelector('small').textContent = m.publicada ? 'Aparece na loja, em Matérias.' : 'Rascunho: só você vê.'; vibrar(); });
-    $('#apagar')?.addEventListener('click', async (e) => {
-      const botao = e.currentTarget;
-      if (!(await perguntar({ titulo: `Apagar “${m.titulo}”?`, texto: 'Isso não tem volta. Para tirar da loja, desligue “Publicada”.', sim: 'Apagar', perigo: true }))) return;
-      const r = await tentar(() => api.apagarMateria(original.slug), botao);
-      if (r === undefined && !modoDemo()) return;
-      estado.materias = null;
-      mudou = false;
-      avisar('Matéria apagada.');
-      location.hash = '#/materias';
-    });
-    $('#form-materia').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!m.titulo.trim()) { avisar('Dê um título à matéria.', true); return; }
-      const salva = await tentar(() => api.salvarMateria(ehNova ? 'novo' : original.slug, m), $('#salvar'));
-      if (!salva) return;
-      estado.materias = null;
-      mudou = false;
-      vibrar();
-      avisar(salva.publicada ? 'Salva e publicada na loja.' : 'Rascunho salvo.');
-      location.hash = `#/materias/${encodeURIComponent(salva.slug)}`;
-    });
-  };
-  desenhar();
-}
-
 // ---------- acessos ----------
 
 const NOMES_PAIS = { BR: 'Brasil', PT: 'Portugal', US: 'Estados Unidos', DE: 'Alemanha', ES: 'Espanha', FR: 'França', GB: 'Reino Unido', DK: 'Dinamarca', AR: 'Argentina', IT: 'Itália', '??': 'Desconhecido' };
@@ -994,8 +853,7 @@ function nomeDaPagina(caminho) {
     const p = estado.catalogo?.produtos.find((x) => x.id === caminho.slice(3));
     return p ? p.nome : caminho.slice(3);
   }
-  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/eu-collection': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/materias': 'Matérias', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
-  if (caminho.startsWith('/materias/')) return `Matéria: ${caminho.slice(10)}`;
+  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/eu-collection': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
   return fixas[caminho] || caminho;
 }
 
@@ -1254,13 +1112,13 @@ async function telaAjustes() {
     if (v && !/^https:\/\/|^http:\/\/localhost/.test(v)) { avisar('O endereço precisa começar com https://', true); return; }
     if (v) localStorage.setItem('painel-api', v); else localStorage.removeItem('painel-api');
     sair();
-    estado.catalogo = estado.pedidos = estado.materias = null;
+    estado.catalogo = estado.pedidos = null;
     avisar(v ? 'Servidor salvo. Entre com a senha da loja.' : 'Voltou para a demonstração.');
     location.hash = '#/';
     rotear();
   });
-  $('#zerar-demo')?.addEventListener('click', () => { zerarDemo(); estado.catalogo = estado.pedidos = estado.materias = null; avisar('Demonstração zerada.'); location.hash = '#/'; });
-  $('#sair').addEventListener('click', () => { sair(); estado.catalogo = estado.pedidos = estado.materias = null; location.hash = '#/'; rotear(); });
+  $('#zerar-demo')?.addEventListener('click', () => { zerarDemo(); estado.catalogo = estado.pedidos = null; avisar('Demonstração zerada.'); location.hash = '#/'; });
+  $('#sair').addEventListener('click', () => { sair(); estado.catalogo = estado.pedidos = null; location.hash = '#/'; rotear(); });
 }
 
 // ---------- rotas ----------
@@ -1289,8 +1147,7 @@ function rotear() {
   $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === aba ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   if (!partes.length) return telaInicio();
   if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
-  if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1]) : telaProdutos();
-  if (partes[0] === 'materias') return partes[1] ? telaMateria(partes[1]) : telaMaterias();
+  if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1], parametros) : telaProdutos();
   if (partes[0] === 'inscritos') return telaInscritos();
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));

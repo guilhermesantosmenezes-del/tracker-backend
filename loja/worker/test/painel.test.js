@@ -108,17 +108,6 @@ test('marcar pedido como enviado guarda rastreio e o aviso atrasado do Mercado P
   assert.equal((await chamar(env, '/api/painel/pedidos/PN1', { metodo: 'PATCH', corpo: { status: 'voando' }, token })).status, 400);
 });
 
-test('matérias: rascunho não aparece na loja, publicada aparece', async () => {
-  const env = novoEnv();
-  const token = await entrar(env);
-  await chamar(env, '/api/painel/materias/novo', { metodo: 'PUT', corpo: { titulo: 'Bastidores da Estampa', texto: 'oi', publicada: false }, token });
-  assert.deepEqual((await (await chamar(env, '/api/materias')).json()).materias, []);
-  const r = await chamar(env, '/api/painel/materias/bastidores-da-estampa', { metodo: 'PUT', corpo: { titulo: 'Bastidores da Estampa', texto: 'oi', publicada: true }, token });
-  assert.equal((await r.json()).materia.slug, 'bastidores-da-estampa');
-  const publicas = (await (await chamar(env, '/api/materias')).json()).materias;
-  assert.equal(publicas.length, 1);
-});
-
 test('foto enviada fica disponível com cache longo', async () => {
   const env = novoEnv();
   const token = await entrar(env);

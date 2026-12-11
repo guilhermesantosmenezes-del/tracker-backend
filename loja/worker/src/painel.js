@@ -2,7 +2,6 @@
 //
 // Públicas (a loja usa):
 //   GET  /api/catalogo          catálogo atual, sem os produtos escondidos
-//   GET  /api/materias          matérias publicadas
 //   GET  /api/img/:id           foto enviada pelo app
 //   POST /api/visita            conta uma visita (sem guardar IP nem dado pessoal)
 //
@@ -16,9 +15,6 @@
 //   DELETE /api/painel/produtos/:id         apaga um produto
 //   PUT    /api/painel/regras               frete grátis, descontos, parcelas
 //   POST   /api/painel/imagens              envia uma foto (o app já manda reduzida)
-//   GET    /api/painel/materias             todas as matérias, com rascunhos
-//   PUT    /api/painel/materias/:slug       cria ou altera uma matéria
-//   DELETE /api/painel/materias/:slug       apaga uma matéria
 //   GET    /api/painel/acessos?dias=7       visitas, páginas, origem, países, funil
 //   GET    /api/painel/caminhos?horas=24    últimas visitas, cada uma com o caminho que fez na loja
 //   GET    /api/painel/visitante/:numero    todas as visitas de um visitante (ex.: 0001)
@@ -47,11 +43,10 @@ const FUSO_BRASIL_MS = -3 * 3600000;
 
 export async function rotaPainel(request, url, env, cors) {
   const caminho = url.pathname;
-  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/materias', '/api/visita'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
+  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/visita'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
   try {
     const m = request.method;
     if (m === 'GET' && caminho === '/api/catalogo') return json(catalogoPublico(await catalogoAtual(env)), 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
-    if (m === 'GET' && caminho === '/api/materias') return json({ materias: (await lerMaterias(env)).filter((x) => x.publicada) }, 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
     if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors);
     if (m === 'POST' && caminho === '/api/visita') return await registrarVisita(request, env, cors);
     if (m === 'POST' && caminho === '/api/painel/entrar') return json(await entrar(await lerJson(request), env), 200, cors);
@@ -68,9 +63,6 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
     else if (rota === 'POST imagens') r = await receberImagem(request, url, env);
-    else if (rota === 'GET materias') r = { materias: await lerMaterias(env) };
-    else if (rota === 'PUT materias/:chave') r = await salvarMateria(env, chave, await lerJson(request));
-    else if (rota === 'DELETE materias/:chave') r = await apagarMateria(env, chave);
     else if (rota === 'GET acessos') r = await acessos(env, Number(url.searchParams.get('dias')) || 7);
     else if (rota === 'GET caminhos') r = await caminhos(env, Number(url.searchParams.get('horas')) || 24);
     else if (rota === 'GET visitante/:chave') r = await historicoDoVisitante(env, Number(chave));
@@ -279,45 +271,6 @@ async function servirImagem(id, env, cors) {
   return new Response(value, {
     headers: { ...cors, 'Content-Type': metadata?.tipo || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
   });
-}
-
-// ---------- Matérias (posts) ----------
-
-async function lerMaterias(env) {
-  if (!env.PEDIDOS) return [];
-  const lista = (await env.PEDIDOS.get('materias', 'json')) || [];
-  return lista.sort((a, b) => b.data.localeCompare(a.data));
-}
-
-async function salvarMateria(env, chave, m) {
-  exigirKv(env);
-  const titulo = texto(m.titulo, 160);
-  if (titulo.length < 3) throw new ErroCliente('Dê um título à matéria.');
-  const novoSlug = slug(m.slug || titulo);
-  if (!novoSlug) throw new ErroCliente('Título inválido.');
-  const lista = await lerMaterias(env);
-  const antiga = lista.find((x) => x.slug === chave);
-  if (novoSlug !== chave && lista.some((x) => x.slug === novoSlug)) throw new ErroCliente('Já existe uma matéria com esse título.');
-  const materia = {
-    slug: novoSlug,
-    titulo,
-    resumo: texto(m.resumo, 300),
-    capa: urlFoto(m.capa) || '',
-    texto: texto(m.texto, 50000),
-    publicada: Boolean(m.publicada),
-    data: /^\d{4}-\d{2}-\d{2}/.test(m.data || '') ? m.data.slice(0, 10) : (antiga?.data || hojeNoBrasil()),
-    atualizadaEm: new Date().toISOString(),
-  };
-  const outras = lista.filter((x) => x.slug !== chave);
-  await env.PEDIDOS.put('materias', JSON.stringify([materia, ...outras]));
-  return { materia };
-}
-
-async function apagarMateria(env, chave) {
-  exigirKv(env);
-  const lista = await lerMaterias(env);
-  await env.PEDIDOS.put('materias', JSON.stringify(lista.filter((x) => x.slug !== chave)));
-  return { ok: true };
 }
 
 // ---------- Pedidos ----------
