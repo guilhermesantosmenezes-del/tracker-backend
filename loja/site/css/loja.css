@@ -182,7 +182,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
   .produto { padding: 0 0 48px; }
   .produto-info { position: static; padding: 0 16px; }
   .produto-fotos { grid-auto-flow: column; grid-auto-columns: 88%; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .produto-fotos img { scroll-snap-align: start; }
+  .produto-fotos img { scroll-snap-align: start; max-height: 70vh; object-fit: cover; }
   .caixa-resumo { position: static; order: -1; }
   .secao, .pagina { padding-left: 16px; padding-right: 16px; }
   .grade { grid-template-columns: repeat(2, 1fr); gap: 20px 10px; }
@@ -227,3 +227,15 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
   .zap span { display: none; }
   .qualidade { grid-template-columns: 1fr 1fr; }
 }
+
+/* filtros da vitrine e variações */
+.filtros { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 24px; }
+.filtros button { height: 40px; padding: 0 16px; background: transparent; border: 1px solid var(--linha); cursor: pointer; font: 700 13px var(--mono); text-transform: uppercase; }
+.filtros button[aria-pressed="true"] { background: var(--branco); color: var(--preto); border-color: var(--branco); }
+.card[hidden] { display: none; }
+.card .a-partir { display: block; margin-top: 6px; color: var(--cinza); font: 700 11px var(--mono); text-transform: uppercase; }
+.card .a-partir + p { margin-top: 0; }
+.tamanhos button { padding: 0 14px; }
+.tamanhos button:disabled { opacity: .35; text-decoration: line-through; cursor: not-allowed; }
+#opcoes .linha-rotulo:not(:first-child) { margin-top: 4px; }
+.rotulo b { color: var(--branco); }

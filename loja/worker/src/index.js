@@ -14,7 +14,7 @@ import catalogo from '../../site/produtos.json' with { type: 'json' };
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
-  calcularCarrinho, aplicarFreteGratis, moedaDoPais,
+  calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
 } from '../../site/js/frete-calc.js';
 
 const PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
@@ -78,13 +78,13 @@ async function freteMelhorEnvio(cep, itens, env) {
     body: JSON.stringify({
       from: { postal_code: limparCep(env.CEP_ORIGEM) },
       to: { postal_code: cep },
-      products: itens.map(({ produto, qtd }) => ({
-        id: produto.id,
+      products: itens.map(({ produto, variante, qtd }) => ({
+        id: variante.id,
         width: produto.caixa_cm.largura,
         height: produto.caixa_cm.altura,
         length: produto.caixa_cm.comprimento,
         weight: produto.peso_kg,
-        insurance_value: produto.preco,
+        insurance_value: variante.preco,
         quantity: qtd,
       })),
       options: { receipt: false, own_hand: false },
@@ -122,13 +122,13 @@ async function rotaCheckout(corpo, env) {
   const frete = opcoes.find((o) => o.id === corpo.freteId);
   if (!frete) throw new ErroCliente('Escolha uma opção de frete.');
 
-  const carrinho = calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix' });
+  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix' }));
   const pedido = {
     numero: gerarNumeroPedido(),
     criadoEm: new Date().toISOString(),
     status: 'aguardando pagamento',
     moeda,
-    itens: carrinho.linhas.map((l) => ({ id: l.id, nome: `${l.nome} (tam. ${l.tamanho})`, qtd: l.qtd, preco: l.preco })),
+    itens: carrinho.linhas.map((l) => ({ id: l.id, variante: l.variante, nome: `${l.nome} (${l.detalhe})`, qtd: l.qtd, preco: l.preco })),
     subtotal: carrinho.subtotal,
     descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix),
     frete: { nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
@@ -330,11 +330,12 @@ function validarItens(itens) {
   return itens.map((item) => {
     const produto = PRODUTOS.get(item.id);
     if (!produto) throw new ErroCliente('Produto não encontrado.');
-    const tamanho = String(item.tamanho || '');
-    if (!produto.tamanhos.includes(tamanho)) throw new ErroCliente(`Escolha um tamanho para ${produto.nome}.`);
+    const variante = acharVariante(produto, item.variante);
+    if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
+    if (!variante.disponivel) throw new ErroCliente(`${produto.nome} (${variante.valores.join(' · ')}) esgotou.`);
     const qtd = Math.trunc(Number(item.qtd));
     if (!(qtd >= 1 && qtd <= 10)) throw new ErroCliente('Quantidade inválida.');
-    return { produto, tamanho, qtd };
+    return { produto, variante, qtd };
   });
 }
 

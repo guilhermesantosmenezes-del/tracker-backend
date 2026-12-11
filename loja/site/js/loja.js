@@ -3,12 +3,12 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega,
+  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante,
 } from './frete-calc.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
-const CHAVE_CARRINHO = 'paranoia-carrinho-v1';
+const CHAVE_CARRINHO = 'paranoia-carrinho-v2';
 
 const PAISES = [
   ['BR', 'Brasil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['UY', 'Uruguai'], ['PY', 'Paraguai'], ['CO', 'Colômbia'], ['PE', 'Peru'],
@@ -71,7 +71,9 @@ async function calcularFrete(destino, itens) {
 }
 
 function itensComProduto(itens) {
-  return itens.map((i) => ({ ...i, produto: produtoPorId(i.id) })).filter((i) => i.produto);
+  return itens
+    .map((i) => { const produto = produtoPorId(i.id); return { ...i, produto, variante: acharVariante(produto, i.variante) }; })
+    .filter((i) => i.produto && i.variante);
 }
 
 function prazoTexto(o) {
@@ -86,15 +88,16 @@ function blocoPreco(valor, grande) {
 }
 
 function itensDoCarrinho() {
-  return estado.carrinho.map(({ id, tamanho, qtd }) => ({ id, tamanho, qtd }));
+  return estado.carrinho.map(({ id, variante, qtd }) => ({ id, variante, qtd }));
 }
 
 // ---------- páginas ----------
 
 function paginaInicial() {
-  const destaque = ['nma', 'evil-walks-beside-me', 'reign-in-hell'].map(produtoPorId).filter(Boolean);
-  const ordem = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'];
-  const fotos = ordem.map(produtoPorId).filter(Boolean).map((p) => p.imagens[1]);
+  // Fotos de campanha (ensaio Bad Vibes) em img/capa/.
+  const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'].map((n) => `img/capa/${n}.webp`);
+  const categorias = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios']]
+    .filter(([c]) => c === 'todos' || estado.produtos.some((p) => p.categoria === c));
   const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
   const nomes = estado.produtos.map((p) => `<span>${esc(p.nome)}</span>`).join('');
   $conteudo.innerHTML = `
@@ -114,15 +117,23 @@ function paginaInicial() {
     </div>
     <section class="secao" id="colecao">
       <div class="secao-titulo"><h2>Coleção</h2><span>${estado.produtos.length} peças</span></div>
-      <div class="grade">
+      <div class="filtros" role="group" aria-label="Filtrar por tipo">
+        ${categorias.map(([c, n], i) => `<button type="button" data-categoria="${c}" aria-pressed="${i === 0}">${n}</button>`).join('')}
+      </div>
+      <div class="grade" id="grade">
         ${estado.produtos.map((p) => `
-          <a class="card" href="#/p/${p.id}">
-            <div class="card-foto"><img src="${p.miniatura}" alt="Camiseta ${esc(p.nome)}" loading="lazy" width="480" height="600"><img src="${p.imagens[1]}" alt="" loading="lazy"></div>
+          <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}">
+            <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img src="${p.imagens[1].replace('.webp', '-p.webp')}" alt="" loading="lazy">` : ''}</div>
             <h3>${esc(p.nome)}</h3>
+            ${p.variantes.some((v) => v.preco !== p.preco) ? '<small class="a-partir">a partir de</small>' : ''}
             ${blocoPreco(p.preco)}
           </a>`).join('')}
       </div>
     </section>`;
+  $conteudo.querySelectorAll('.filtros button').forEach((b) => b.addEventListener('click', () => {
+    $conteudo.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $conteudo.querySelectorAll('.card').forEach((card) => { card.hidden = b.dataset.categoria !== 'todos' && card.dataset.categoria !== b.dataset.categoria; });
+  }));
   animarCapa();
 }
 
@@ -146,26 +157,31 @@ function animarCapa() {
 function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
-  let tamanho = '';
   document.title = `${p.nome} — PARANOIA`;
+  // Escolha atual de cada opção (tamanho, cor, modelo). Opção com um valor só já vem marcada;
+  // as outras, menos tamanho, começam no primeiro valor que tem estoque.
+  const escolha = p.opcoes.map((o, i) => {
+    if (o.valores.length === 1) return o.valores[0];
+    if (/tamanho/i.test(o.nome)) return '';
+    return o.valores.find((val) => p.variantes.some((v) => v.disponivel && v.valores[i] === val)) || '';
+  });
+  const varianteEscolhida = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
+  const temEstoque = (i, valor) => p.variantes.some((v) => v.disponivel && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
+
   $conteudo.innerHTML = `
     <section class="produto">
       <div class="produto-fotos">
-        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(p.nome)}, foto ${i + 1}" ${i ? 'loading="lazy"' : ''}>`).join('')}
+        ${p.imagens.map((src, i) => `<img src="${src}" alt="${esc(p.nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
       </div>
       <div class="produto-info">
-        <small class="rotulo" style="margin-top:0">Coleção ${esc(p.colecao)}</small>
+        <small class="rotulo" style="margin-top:0">${esc((p.nome_completo || '').split('•')[0].trim() || 'Paranoia')}</small>
         <h1>${esc(p.nome)}</h1>
-        ${blocoPreco(p.preco, true)}
-        <div class="linha-rotulo"><span class="rotulo" id="rotulo-tamanho">Tamanho</span>
-          <a class="nota" href="${linkZap(`Oi! Qual tamanho da ${p.nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a></div>
-        <div class="tamanhos" role="group" aria-labelledby="rotulo-tamanho">
-          ${p.tamanhos.map((t) => `<button type="button" data-tamanho="${t}" aria-pressed="false">${t}</button>`).join('')}
-        </div>
-        <p class="erro" id="erro-tamanho" hidden>Escolha um tamanho.</p>
+        <div id="bloco-preco">${blocoPreco(p.preco, true)}</div>
+        <div id="opcoes"></div>
+        <p class="erro" id="erro-escolha" hidden></p>
         <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
         <ul class="confianca"><li>Pagamento seguro</li><li>Enviamos de BH</li><li>Troca em 7 dias</li></ul>
-        <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
+        ${['camiseta', 'manga-longa', 'moletom'].includes(p.categoria) ? `<ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         <div class="frete">
           <span class="rotulo" style="margin-top:0">Calcular frete</span>
           <form id="form-frete">
@@ -176,34 +192,55 @@ function paginaProduto(id) {
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>
         <p class="descricao">${esc(p.descricao)}</p>
-        ${p.ficha_tecnica ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+        ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
     </section>
-    <div class="barra-compra" id="barra-compra"><strong>${brl(p.preco)}</strong><button class="botao" id="comprar-barra">Comprar</button></div>`;
+    <div class="barra-compra" id="barra-compra"><strong id="preco-barra">${brl(p.preco)}</strong><button class="botao" id="comprar-barra">Comprar</button></div>`;
+
+  const desenharOpcoes = () => {
+    document.getElementById('opcoes').innerHTML = p.opcoes.map((o, i) => `
+      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !/tamanho/i.test(o.nome) ? `: <b>${esc(escolha[i])}</b>` : ''}</span>
+        ${/tamanho/i.test(o.nome) ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${p.nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
+      <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
+        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : 'disabled title="Esgotado"'}>${esc(val)}</button>`).join('')}
+      </div>`).join('');
+    document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
+      escolha[Number(b.dataset.op)] = b.dataset.valor;
+      document.getElementById('erro-escolha').hidden = true;
+      desenharOpcoes();
+    }));
+    // Preço das variações que combinam com o que já foi escolhido (o modelo muda o preço).
+    const candidatas = p.variantes.filter((v) => v.valores.every((val, i) => !escolha[i] || val === escolha[i]));
+    const preco = candidatas.length ? Math.min(...candidatas.map((v) => v.preco)) : p.preco;
+    document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true);
+    document.getElementById('preco-barra').textContent = brl(preco);
+  };
+  desenharOpcoes();
+
+  const faltando = () => p.opcoes.find((o, i) => !escolha[i]);
+  const adicionar = () => {
+    const falta = faltando();
+    const erro = document.getElementById('erro-escolha');
+    if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return false; }
+    const v = varianteEscolhida();
+    if (!v || !v.disponivel) { erro.textContent = 'Essa combinação esgotou. Escolha outra.'; erro.hidden = false; return false; }
+    const existente = estado.carrinho.find((i) => i.id === p.id && i.variante === v.id);
+    if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
+    else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
+    salvarCarrinho();
+    avisar(`${p.nome} (${v.valores.join(' · ')}) no carrinho`);
+    const contador = document.getElementById('contador');
+    contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
+    return true;
+  };
+  document.getElementById('comprar').addEventListener('click', adicionar);
+
   const barra = document.getElementById('barra-compra');
   const observador = new IntersectionObserver(([e]) => barra.classList.toggle('visivel', !e.isIntersecting && e.boundingClientRect.top < 0));
   observador.observe(document.getElementById('comprar'));
   document.getElementById('comprar-barra').addEventListener('click', () => {
-    document.getElementById('comprar').scrollIntoView({ block: 'center' });
-    if (tamanho) document.getElementById('comprar').click();
-    else document.getElementById('erro-tamanho').hidden = false;
-  });
-
-  $conteudo.querySelectorAll('.tamanhos button').forEach((b) => b.addEventListener('click', () => {
-    tamanho = b.dataset.tamanho;
-    $conteudo.querySelectorAll('.tamanhos button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    document.getElementById('erro-tamanho').hidden = true;
-  }));
-
-  document.getElementById('comprar').addEventListener('click', () => {
-    if (!tamanho) { document.getElementById('erro-tamanho').hidden = false; return; }
-    const existente = estado.carrinho.find((i) => i.id === p.id && i.tamanho === tamanho);
-    if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
-    else estado.carrinho.push({ id: p.id, tamanho, qtd: 1 });
-    salvarCarrinho();
-    avisar(`${p.nome} (${tamanho}) no carrinho`);
-    const contador = document.getElementById('contador');
-    contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
+    if (faltando()) { document.getElementById('opcoes').scrollIntoView({ block: 'center' }); adicionar(); return; }
+    adicionar();
   });
 
   document.getElementById('form-frete').addEventListener('submit', async (e) => {
@@ -214,8 +251,8 @@ function paginaProduto(id) {
     alvo.innerHTML = '<p class="nota">Calculando…</p>';
     try {
       // Junta com o que já está no carrinho, para o frete grátis aparecer certo.
-      const itens = [...itensDoCarrinho(), { id: p.id, tamanho: tamanho || p.tamanhos[0], qtd: 1 }];
-      const opcoes = await calcularFrete({ pais: 'BR', cep }, itens);
+      const v = varianteEscolhida() || p.variantes.find((x) => x.disponivel);
+      const opcoes = await calcularFrete({ pais: 'BR', cep }, [...itensDoCarrinho(), { id: p.id, variante: v.id, qtd: 1 }]);
       alvo.innerHTML = listaFrete(opcoes);
     } catch (erro) {
       alvo.innerHTML = `<p class="erro">${esc(erro.message)}</p>`;
@@ -231,7 +268,7 @@ function listaFrete(opcoes) {
 
 function paginaCarrinho() {
   document.title = 'Carrinho — PARANOIA';
-  const linhas = estado.carrinho.map((item, i) => ({ item, i, p: produtoPorId(item.id) })).filter((l) => l.p);
+  const linhas = estado.carrinho.map((item, i) => { const p = produtoPorId(item.id); return { item, i, p, v: acharVariante(p, item.variante) }; }).filter((l) => l.p && l.v);
   if (!linhas.length) {
     $conteudo.innerHTML = `<section class="pagina"><h1>Carrinho</h1><p class="vazio">Seu carrinho tá vazio. Igual a alma.</p><p><a class="botao curto" href="#/">Ver a coleção</a></p></section>`;
     return;
@@ -248,16 +285,16 @@ function paginaCarrinho() {
         <div class="barra-frete-trilho"><div style="width:${progresso}%"></div></div>
       </div>
       ${conta.proximaFaixa ? `<p class="dica-desconto">Leve mais ${conta.proximaFaixa.faltam} camiseta${conta.proximaFaixa.faltam > 1 ? 's' : ''} e ganhe ${conta.proximaFaixa.percentual}% de desconto em todas.</p>` : ''}
-      ${linhas.map(({ item, i, p }) => `
+      ${linhas.map(({ item, i, p, v }) => `
         <div class="carrinho-linha">
           <a href="#/p/${p.id}"><img src="${p.miniatura}" alt="${esc(p.nome)}"></a>
           <div>
             <h3>${esc(p.nome)}</h3>
-            <p>Tamanho ${esc(item.tamanho)}</p>
+            <p>${esc(v.valores.join(' · '))}</p>
             <div class="qtd"><button data-menos="${i}" aria-label="Diminuir">−</button><span>${item.qtd}</span><button data-mais="${i}" aria-label="Aumentar">+</button></div>
             <button class="remover" data-remover="${i}">Remover</button>
           </div>
-          <strong>${brl(p.preco * item.qtd)}</strong>
+          <strong>${brl(v.preco * item.qtd)}</strong>
         </div>`).join('')}
       <div class="resumo">
         <div><span>Subtotal</span><span>${brl(conta.subtotal)}</span></div>
@@ -425,13 +462,19 @@ function resumoCheckout() {
   const pais = document.getElementById('pais')?.value || 'BR';
   const moeda = moedaDoPais(estado.tabelaFrete, pais);
   const pix = document.querySelector('[name=pagamento]:checked')?.value === 'pix';
-  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix });
+  let conta;
+  try {
+    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix });
+  } catch (erro) {
+    el.innerHTML = `<h2>Seu pedido</h2><p class="erro">${esc(erro.message)}</p>`;
+    return;
+  }
   const frete = estado.freteCheckout?.preco;
   const valorPix = document.getElementById('valor-pix');
   if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
-    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(l.tamanho)})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
+    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)} (${esc(l.detalhe)})</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}

@@ -2,6 +2,17 @@
 import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import servidor from '../src/index.js';
+import catalogo from '../../site/produtos.json' with { type: 'json' };
+
+// Acha o id da variação pelo produto e pelos valores (tamanho, cor, modelo).
+function variante(idProduto, ...valores) {
+  const p = catalogo.produtos.find((x) => x.id === idProduto);
+  return p.variantes.find((v) => valores.every((val) => v.valores.includes(val))).id;
+}
+const NMA = 'camiseta-negative-mental-attitude';
+const NMA_G = variante(NMA, 'G', 'Básica');
+const BF = 'camiseta-oversized-blinding-faith';
+const BF_M_OVER = variante(BF, 'M', 'Oversized');
 
 function kvFalso() {
   const dados = new Map();
@@ -31,7 +42,7 @@ const chamar = (caminho, corpo, env, metodo = 'POST', cabecalhos = {}) =>
     body: corpo ? JSON.stringify(corpo) : undefined,
   }), env);
 
-const itens = [{ id: 'nma', tamanho: 'G', qtd: 2 }];
+const itens = [{ id: NMA, variante: NMA_G, qtd: 2 }];
 const clienteBR = { nome: 'Maria Teste', email: 'maria@exemplo.com', pais: 'BR', cep: '30140-071', endereco: 'Rua A, 10', cidade: 'Belo Horizonte', estado: 'MG' };
 const clienteUS = { nome: 'John Test', email: 'john@example.com', pais: 'US', cep: '10001', endereco: '5th Ave 1', cidade: 'New York' };
 
@@ -48,7 +59,7 @@ test('modo demonstração: frete por tabela no Brasil', async () => {
 
 test('frete grátis acima de R$ 290 na opção mais barata', async () => {
   // 3 camisetas de 119,90 = 359,70, com 11% de desconto = 320,13: passa de 290
-  const r = await chamar('/api/frete', { itens: [{ id: 'nma', tamanho: 'G', qtd: 3 }], destino: { cep: '30140071' } }, {});
+  const r = await chamar('/api/frete', { itens: [{ id: NMA, variante: NMA_G, qtd: 3 }], destino: { cep: '30140071' } }, {});
   const { opcoes } = await r.json();
   assert.equal(opcoes.find((o) => o.id === 'pac').preco, 0);
   assert.ok(opcoes.find((o) => o.id === 'sedex').preco > 0);
@@ -60,10 +71,17 @@ test('CEP errado dá mensagem clara', async () => {
   assert.match((await r.json()).erro, /CEP inválido/);
 });
 
-test('produto sem tamanho é recusado', async () => {
-  const r = await chamar('/api/frete', { itens: [{ id: 'nma', qtd: 1 }], destino: { cep: '30140071' } }, {});
+test('produto sem variação escolhida é recusado', async () => {
+  const r = await chamar('/api/frete', { itens: [{ id: NMA, qtd: 1 }], destino: { cep: '30140071' } }, {});
   assert.equal(r.status, 400);
   assert.match((await r.json()).erro, /tamanho/);
+});
+
+test('modelo Oversized custa mais que a Básica', async () => {
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'p', init_point: 'https://mp.teste/x' } });
+  const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
+  await chamar('/api/checkout', { itens: [{ id: BF, variante: BF_M_OVER, qtd: 1 }], freteId: 'pac', cliente: clienteBR, pagamento: 'cartao' }, env);
+  assert.equal(JSON.parse(chamadas[0].opcoes.body).items[0].unit_price, 149.9);
 });
 
 test('frete internacional: euro na Europa, dólar no resto', async () => {
@@ -103,7 +121,7 @@ test('checkout no Brasil cria pagamento no Mercado Pago com o preço do catálog
   assert.equal(dados.urlPagamento, 'https://mp.teste/pagar');
   const preferencia = JSON.parse(chamadas[0].opcoes.body);
   assert.equal(preferencia.items[0].unit_price, 239.8); // 2 × 119,90 do catálogo
-  assert.match(preferencia.items[0].title, /2x Negative Mental Attitude \(tam\. G\)/);
+  assert.match(preferencia.items[0].title, /2x Negative Mental Attitude \(G · Preto · Básica\)/);
   assert.equal(preferencia.shipments.cost, 22.9);
   assert.equal(preferencia.payment_methods.installments, 12);
   assert.equal(dados.total, 262.7);
@@ -115,7 +133,7 @@ test('checkout no Brasil cria pagamento no Mercado Pago com o preço do catálog
 test('Pix com desconto e só Pix na tela de pagamento; 4 camisetas ganham 12%', async () => {
   simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'pref-2', init_point: 'https://mp.teste/pix' } });
   const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
-  const quatro = [{ id: 'nma', tamanho: 'G', qtd: 2 }, { id: 'blinding-faith', tamanho: 'M', qtd: 2 }];
+  const quatro = [{ id: NMA, variante: NMA_G, qtd: 2 }, { id: BF, variante: BF_M_OVER, qtd: 2 }];
   const r = await chamar('/api/checkout', { itens: quatro, freteId: 'pac', cliente: clienteBR, pagamento: 'pix' }, env);
   assert.equal(r.status, 200);
   const preferencia = JSON.parse(chamadas[0].opcoes.body);

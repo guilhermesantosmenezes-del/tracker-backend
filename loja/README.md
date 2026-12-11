@@ -29,12 +29,25 @@ inteira, mas o frete vem de uma tabela de exemplo (`site/frete-tabela.json`) e n
 - 2x sem juros, até 12x no cartão.
 - Pix com 5% de desconto. **Ainda não decidido**: hoje a loja dá 0%; 5% é a sugestão da pesquisa de público.
 
+## Catálogo
+
+`ferramentas/importar_nuvemshop.py` copia do site atual os produtos à venda (34 hoje): nome, tamanhos, cores,
+modelos (Básica R$ 119,90 / Oversized R$ 149,90), disponibilidade, descrição, ficha técnica e fotos.
+Rode de novo sempre que mudar algo na Nuvemshop, enquanto ela estiver no ar:
+
+```bash
+python3 loja/ferramentas/importar_nuvemshop.py
+```
+
+Ficam de fora: produtos esgotados e os 11 da Europe Collection (vendidos por outro fornecedor).
+
 ## O que ainda é suposição (troque antes de publicar)
 
-- Preços, tamanhos e descrição vieram do site atual em 11/12/2026. Falta: preços em dólar e euro, peso e caixa de envio, e as opções de cor e modelo (Básica ou Oversized) que alguns produtos têm.
-- Só 6 produtos (os que têm foto no repositório). O catálogo completo tem cerca de 30.
+- **Preços em dólar e euro** (por faixa de preço, em `ferramentas/importar_nuvemshop.py` → `EXTERIOR`).
+- **Peso e caixa de envio** (350 g camiseta, 750 g moletom).
 - **CEP de onde as peças saem** (`CEP_ORIGEM` em `worker/wrangler.toml`): coloquei um CEP do centro de BH.
 - **Tabela de frete internacional** em `site/frete-tabela.json`.
+- Estoque: a Nuvemshop não mostra a quantidade, só se está disponível. A loja nova não controla estoque ainda.
 - Tabela de medidas: falta receber as medidas reais.
 
 ## Passo a passo para colocar no ar (quando você aprovar)

@@ -27,10 +27,29 @@ function zonaDoPais(tabela, codigo) {
   return zonas.find(([, z]) => z.paises.includes(codigo)) || zonas.find(([, z]) => z.paises.includes('*'));
 }
 
-// Recebe itens já validados: [{ produto, tamanho, qtd }].
+// Acha a variação (tamanho / cor / modelo) de um produto pelo id.
+export function acharVariante(produto, idVariante) {
+  return produto?.variantes.find((v) => v.id === String(idVariante));
+}
+
+export function precoVariante(variante, moeda = 'BRL') {
+  if (moeda === 'BRL') return variante.preco;
+  const valor = variante.precos_exterior?.[moeda];
+  if (valor == null) throw new Error('Este produto ainda não é vendido para fora do Brasil.');
+  return valor;
+}
+
+// Recebe itens já validados: [{ produto, variante, qtd }].
 export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false } = {}) {
-  const preco = (p) => (moeda === 'BRL' ? p.preco : p.precos_exterior[moeda]);
-  const linhas = itens.map(({ produto, tamanho, qtd }) => ({ id: produto.id, nome: produto.nome, tamanho, qtd, preco: preco(produto), categoria: produto.categoria }));
+  const linhas = itens.map(({ produto, variante, qtd }) => ({
+    id: produto.id,
+    variante: variante.id,
+    nome: produto.nome,
+    detalhe: variante.valores.join(' · '),
+    qtd,
+    preco: precoVariante(variante, moeda),
+    categoria: produto.categoria,
+  }));
   const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
 
   const categorias = regras.desconto_quantidade_categorias || [];
