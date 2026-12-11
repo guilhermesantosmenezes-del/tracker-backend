@@ -277,3 +277,8 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 /* fonte da marca só nos títulos grandes e no letreiro; botões e textos pequenos ficam na Archivo */
 .capa-texto h1, .secao-titulo h2, .produto-info h1, .pagina > h1, .modelos-grade h3, .drop h2, .europa h2, .letreiro span { font-family: var(--marca); font-stretch: normal; font-weight: 400; letter-spacing: 0; }
 .capa-texto h1 .contorno { color: inherit; -webkit-text-stroke: 0; }
+
+.acessorios { border-top: 1px solid var(--linha); }
+.europa-pagina .secao-titulo h1 { font: 400 clamp(40px, 7vw, 96px)/.95 var(--marca); text-transform: uppercase; }
+.europa-intro { font: 700 14px/1.6 var(--mono); color: var(--cinza); max-width: 60ch; margin: -8px 0 32px; }
+.europa-pagina .card-selo { display: none; }

@@ -123,7 +123,7 @@ function card(p) {
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img src="${p.imagens[1].replace('.webp', '-p.webp')}" alt="" loading="lazy">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
-      <h3>${esc(nome)}</h3>
+      <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
       ${blocoPreco(p.preco, false, p)}
     </a>`;
@@ -133,10 +133,12 @@ function paginaInicial() {
   // Fotos de campanha (ensaio Bad Vibes) em img/capa/.
   const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'].map((n) => `img/capa/${n}.webp`);
   const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
-  const filtros = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios'], ['europa', 'Europe Collection']]
-    .filter(([c]) => c === 'todos' || estado.produtos.some((p) => (c === 'europa' ? ehEuropa(p) : !ehEuropa(p) && p.categoria === c)));
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
+  const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
+  const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
   const daEuropa = estado.produtos.filter(ehEuropa);
+  const filtros = [['todos', 'Tudo'], ['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa']]
+    .filter(([c]) => c === 'todos' || roupas.some((p) => p.categoria === c));
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
@@ -155,12 +157,17 @@ function paginaInicial() {
       ${pctPix() ? `<span>${pctPix()}% off no Pix</span>` : ''}
     </div>
     <section class="secao" id="colecao">
-      <div class="secao-titulo"><h2>Coleção</h2><span>${estado.produtos.length} peças</span></div>
+      <div class="secao-titulo"><h2>Roupas</h2><span>${roupas.length} peças</span></div>
       <div class="filtros" role="group" aria-label="Filtrar por tipo">
         ${filtros.map(([c, n], i) => `<button type="button" data-filtro="${c}" aria-pressed="${i === 0}">${n}</button>`).join('')}
       </div>
-      <div class="grade" id="grade">${doBrasil.map(card).join('')}${daEuropa.map(card).join('')}</div>
+      <div class="grade" id="grade">${roupas.map(card).join('')}</div>
     </section>
+    ${acessorios.length ? `
+    <section class="secao acessorios" id="acessorios">
+      <div class="secao-titulo"><h2>Acessórios</h2><span>${acessorios.length} peças</span></div>
+      <div class="grade">${acessorios.map(card).join('')}</div>
+    </section>` : ''}
     <section class="secao modelos">
       <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
       <div class="modelos-grade">
@@ -181,22 +188,15 @@ function paginaInicial() {
       <div>
         <h2>Europe Collection</h2>
         <p>Feita sob encomenda e enviada de dentro da Europa para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Preço em euro, sem taxa de importação.</p>
-        <button type="button" class="botao curto vazado" data-ir-filtro="europa">Ver a Europe Collection</button>
+        <a class="botao curto vazado" href="#/europa">Ver a Europe Collection</a>
       </div>
     </section>` : ''}`;
 
   const filtrar = (f) => {
     $conteudo.querySelectorAll('.filtros button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.filtro === f)));
-    $conteudo.querySelectorAll('.card').forEach((c) => {
-      const europa = c.dataset.colecao === 'europa';
-      c.hidden = !(f === 'todos' || (f === 'europa' ? europa : !europa && c.dataset.categoria === f));
-    });
+    $conteudo.querySelectorAll('#grade .card').forEach((c) => { c.hidden = f !== 'todos' && c.dataset.categoria !== f; });
   };
   $conteudo.querySelectorAll('.filtros button').forEach((b) => b.addEventListener('click', () => filtrar(b.dataset.filtro)));
-  $conteudo.querySelector('[data-ir-filtro]')?.addEventListener('click', () => {
-    filtrar('europa');
-    document.getElementById('colecao').scrollIntoView();
-  });
   animarCapa();
 }
 
@@ -215,6 +215,18 @@ function animarCapa() {
     fotos[(atual + 1) % fotos.length].classList.add('ativa');
     passo += 1;
   }, 1400);
+}
+
+// Página própria da Europe Collection, separada da loja do Brasil.
+function paginaEuropa() {
+  document.title = 'Europe Collection | PARANOIA';
+  const daEuropa = estado.produtos.filter(ehEuropa);
+  $conteudo.innerHTML = `
+    <section class="secao europa-pagina">
+      <div class="secao-titulo"><h1>Europe Collection</h1><span>${daEuropa.length} peças</span></div>
+      <p class="europa-intro">Feita sob encomenda e enviada de dentro da Europa para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Preço em euro, sem taxa de importação. Pagamento com cartão ou PayPal.</p>
+      <div class="grade">${daEuropa.map(card).join('')}</div>
+    </section>`;
 }
 
 function paginaProduto(id) {
@@ -680,6 +692,7 @@ function rotear() {
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
   if (!caminho || caminho === '/') paginaInicial();
   else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
+  else if (caminho === '/europa') paginaEuropa();
   else if (caminho === '/carrinho') paginaCarrinho();
   else if (caminho === '/checkout') paginaCheckout();
   else if (caminho === '/obrigado') paginaObrigado();
