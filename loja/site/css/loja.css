@@ -351,3 +351,16 @@ body.menu-aberto { overflow: hidden; }
 .letreiro span { font-size: 15px; padding: 9px 14px; }
 .letreiro span::after { margin-left: 24px; }
 @media (max-width: 860px) { .letreiro span { font-size: 12px; padding: 8px 10px; } }
+
+/* ajustes pedidos: faixa discreta e menu sem linhas */
+.letreiro div { animation-duration: 120s; }
+.letreiro span, .letreiro span:not(#x) { font: 700 11px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; padding: 6px 12px; }
+.letreiro span::after { margin-left: 18px; }
+@media (max-width: 860px) { .letreiro span, .letreiro span:not(#x) { font-size: 10px; padding: 5px 10px; } }
+.menu-botao { border: 0; width: 40px; height: 40px; gap: 6px; }
+.menu-botao span { width: 22px; height: 1.5px; }
+.menu-botao:hover span { background: var(--destaque); }
+.gaveta { border-right: 0; padding-top: 72px; }
+.gaveta a { border-bottom: 0; padding: 11px 0; font-size: 17px; }
+.gaveta-fechar { border: 0; font-size: 18px; color: var(--cinza); }
+.gaveta-fechar:hover { color: var(--branco); }
