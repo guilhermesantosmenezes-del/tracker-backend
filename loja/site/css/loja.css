@@ -465,8 +465,8 @@ body.com-barra .zap { bottom: 62px; }
 
 /* capa C: foto colorida em tela cheia */
 .capa-cor { display: block; }
-.capa-cor > img { position: absolute; inset: 0; filter: none; opacity: 0; transition: opacity 1s; }
-.capa-cor > img.ativa { opacity: 1; }
+.capa-cor picture, .capa-cor img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.capa-cor img { object-fit: cover; object-position: center 40%; filter: none; }
 .capa-cor-texto { position: absolute; inset: auto 0 0 0; padding: 40px clamp(20px, 4vw, 56px); background: linear-gradient(transparent, rgba(34,34,34,.85) 55%); }
 .capa-cor-texto h1 { font-family: var(--marca); font-weight: 400; font-stretch: normal; letter-spacing: 0; font-size: clamp(60px, 10vw, 150px); }
 .capa-cor-texto p { font: 700 15px/1.4 var(--mono); margin: 10px 0 18px; }
@@ -474,8 +474,3 @@ body.com-barra .zap { bottom: 62px; }
 .capa-cor-atalhos a { padding: 12px 18px; background: var(--branco); color: var(--preto); text-decoration: none; font: 900 13px var(--titulo); font-stretch: 125%; text-transform: uppercase; }
 .capa-cor-atalhos a:hover { background: var(--destaque); }
 @media (max-width: 860px) { .capa-cor-atalhos a { flex: 1; text-align: center; padding: 12px 8px; font-size: 11px; } }
-@media (prefers-reduced-motion: reduce) { .capa-cor > img { transition: none; } }
-#troca-capa { position: absolute; top: 12px; right: 12px; z-index: 5; display: flex; align-items: center; gap: 4px; padding: 6px; background: rgba(34,34,34,.9); font: 700 11px var(--mono); }
-#troca-capa span { padding: 0 6px; color: var(--destaque); }
-#troca-capa button { width: 30px; height: 30px; border: 1px solid var(--linha); background: none; color: var(--branco); font: inherit; cursor: pointer; }
-#troca-capa button[aria-pressed="true"] { background: var(--branco); color: var(--preto); }

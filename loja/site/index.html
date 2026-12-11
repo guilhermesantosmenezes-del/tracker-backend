@@ -7,7 +7,7 @@
   <title>PARANOIA — Bad Vibes</title>
   <meta name="description" content="PARANOIA. bad days, todos os dias. Camisetas com estampas autorais, básicas e oversized. Envio para todo o Brasil e para o exterior.">
   <meta property="og:title" content="PARANOIA — Bad Vibes">
-  <meta property="og:image" content="img/capa/nma.webp">
+  <meta property="og:image" content="img/capa/capa-computador.webp">
   <link rel="icon" href="img/logo.png">
   <link rel="preload" href="fonts/cs-modula-stamp-demo.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -21,10 +21,10 @@
     // Carrega já a foto principal da página aberta, sem esperar o catálogo.
     (function () {
       var h = location.hash, m = h.match(/^#\/p\/([a-z0-9-]+)/), src = '', srcset = '', sizes = '';
-      if (!h || h === '#/' || h === '#') { src = 'img/capa/nma.webp'; srcset = 'img/capa/nma-480.webp 480w, img/capa/nma.webp 720w'; sizes = '(max-width: 860px) 100vw, 33vw'; }
+      if (!h || h === '#/' || h === '#') { if (matchMedia('(min-width: 861px)').matches) src = 'img/capa/capa-computador.webp'; else { src = 'img/capa/capa-celular.webp'; srcset = 'img/capa/capa-celular-480.webp 480w, ' + src + ' 720w'; sizes = '100vw'; } }
       else if (m) { src = 'img/produtos/' + m[1] + '-1.webp'; srcset = 'img/produtos/' + m[1] + '-1-p.webp 480w, ' + src + ' 960w'; sizes = '(max-width: 860px) 100vw, 50vw'; }
       if (!src) return;
-      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; l.setAttribute('imagesrcset', srcset); l.setAttribute('imagesizes', sizes); l.setAttribute('fetchpriority', 'high');
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.href = src; if (srcset) { l.setAttribute('imagesrcset', srcset); l.setAttribute('imagesizes', sizes); } l.setAttribute('fetchpriority', 'high');
       document.head.appendChild(l);
     })();
   </script>

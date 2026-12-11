@@ -121,13 +121,20 @@ function itensDoCarrinho() {
 
 // ---------- páginas ----------
 
+// Na primeira abertura, as fotos dos cards esperam a capa terminar de carregar (não disputam a internet com ela).
+let paginaCarregada = document.readyState === 'complete';
+window.addEventListener('load', () => {
+  paginaCarregada = true;
+  document.querySelectorAll('img[data-card-src]').forEach((img) => { img.loading = 'lazy'; img.src = img.dataset.cardSrc; img.removeAttribute('data-card-src'); });
+}, { once: true });
+
 function card(p) {
   const { nome } = partesDoNome(p);
   const variaPreco = p.variantes.some((v) => v.preco !== p.preco);
   return `
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
-      <div class="card-foto"><img src="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
+      <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${p.miniatura}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${p.imagens[1].replace('.webp', '-p.webp')}" alt="">` : ''}
         ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       ${variaPreco && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}
@@ -243,16 +250,13 @@ function abasEstilo(atual, link, soRoupas = false) {
 }
 
 function paginaInicial() {
-  // Fotos de campanha (ensaio Bad Vibes) em img/capa/.
-  const fotos = ['nma', 'evil-walks-beside-me', 'reign-in-hell', 'fears-grow-old', 'cold-alone-alive', 'blinding-faith'].map((n) => `img/capa/${n}.webp`);
-  const colunas = [0, 1, 2].map((c) => fotos.filter((_, i) => i % 3 === c));
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   $conteudo.innerHTML = `
-    ${capaDaHome(fotos, colunas)}
+    ${capaDaHome()}
     <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
     <div class="faixa-ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
@@ -308,7 +312,6 @@ function paginaInicial() {
   };
   mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
-  animarCapa();
   carregarInstagram();
 }
 
@@ -345,44 +348,15 @@ function carregarInstagram() {
   obs.observe(secao);
 }
 
-// Capa da home. Três versões para o Guilherme escolher na prévia: #/?capa=a (colunas P&B), b (destaque do drop), c (foto colorida).
-function capaDaHome(fotos, colunas) {
-  let versao = parametrosDaUrl().get('capa') || sessionStorage.getItem('paranoia-capa') || 'a';
-  if (!['a', 'b', 'c'].includes(versao)) versao = 'a';
-  if (MODO_DEMO) {
-    // Só na prévia: botões para comparar as três capas.
-    sessionStorage.setItem('paranoia-capa', versao);
-    setTimeout(() => {
-      document.getElementById('troca-capa')?.remove();
-      const t = document.createElement('div');
-      t.id = 'troca-capa';
-      t.innerHTML = `<span>Prévia da capa</span>${['a', 'b', 'c'].map((v) => `<button type="button" data-capa="${v}" aria-pressed="${v === versao}">${v.toUpperCase()}</button>`).join('')}`;
-      t.addEventListener('click', (ev) => { const b = ev.target.closest('[data-capa]'); if (b) { sessionStorage.setItem('paranoia-capa', b.dataset.capa); paginaInicial(); window.scrollTo(0, 0); } });
-      document.querySelector('.capa')?.append(t);
-    });
-  }
-  if (versao === 'b') {
-    const p = produtoPorId('camiseta-reign-in-hell') || estado.produtos.find((x) => !ehEuropa(x));
-    const { nome } = partesDoNome(p);
-    return `
-    <section class="capa capa-destaque">
-      <div class="destaque-foto"><img src="${p.imagens[0]}" srcset="${p.imagens[0].replace('.webp', '-p.webp')} 480w, ${p.imagens[0]} 960w" sizes="(max-width: 860px) 100vw, 55vw" alt="${esc(nome)}" fetchpriority="high"></div>
-      <div class="destaque-texto">
-        <p class="destaque-rotulo">Estampa da semana</p>
-        <h1>${esc(nome)}</h1>
-        <div class="destaque-preco">${blocoPreco(p.preco, true, p)}</div>
-        <div class="destaque-acoes">
-          <a class="botao" href="#/p/${p.id}">Comprar ${esc(nome)}</a>
-          <a class="botao-sec" href="#colecao">Ver todas as estampas</a>
-        </div>
-        <p class="destaque-nota">Produção em até ${diasProducao()} dias úteis. Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}.</p>
-      </div>
-    </section>`;
-  }
-  if (versao === 'c') {
-    return `
+// Capa da home: uma foto só, colorida, em tela cheia (escolha do Guilherme). Sem vídeo e sem troca de fotos,
+// para abrir rápido no 4G: celular baixa a versão em pé (77 a 148 KB), computador a deitada (125 KB).
+function capaDaHome() {
+  return `
     <section class="capa capa-cor">
-      ${fotos.map((src, i) => `<img src="${src}" alt="" class="${i ? '' : 'ativa'}" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>`).join('')}
+      <picture>
+        <source media="(min-width: 861px)" srcset="img/capa/capa-computador.webp">
+        <img src="img/capa/capa-celular.webp" srcset="img/capa/capa-celular-480.webp 480w, img/capa/capa-celular.webp 720w" sizes="100vw" alt="Camiseta Negative Mental Attitude, estampa do lobo em pele de cordeiro" width="720" height="1000" fetchpriority="high" decoding="async">
+      </picture>
       <div class="capa-cor-texto">
         <h1>Bad Vibes</h1>
         <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
@@ -391,24 +365,8 @@ function capaDaHome(fotos, colunas) {
         </nav>
       </div>
     </section>`;
-  }
-  return `
-    <section class="capa">
-      ${colunas.map((lista, c) => `<div class="capa-coluna">${lista.map((src, i) => {
-        const conjunto = `srcset="${src.replace('.webp', '-480.webp')} 480w, ${src} 720w" sizes="(max-width: 860px) 100vw, 33vw"`;
-        // Só a primeira foto aparece de cara; as trocas carregam depois que a página abriu.
-        if (i) return `<img data-src="${src}" data-${conjunto.replace('" sizes', '" data-sizes')} alt="">`;
-        return `<img src="${src}" ${conjunto} alt="" class="ativa" ${c ? 'loading="lazy"' : 'fetchpriority="high"'}>`;
-      }).join('')}</div>`).join('')}
-      <div class="capa-texto">
-        <h1>Bad <span class="contorno">Vibes</span></h1>
-        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
-        <a href="#colecao" class="botao curto">Ver a coleção</a>
-      </div>
-    </section>`;
 }
 
-let timerCapa;
 // Segunda foto do card: só baixa quando o mouse passa por cima (no celular nunca, porque não há hover).
 if (matchMedia('(hover: hover)').matches) {
   document.addEventListener('pointerover', (ev) => {
@@ -417,37 +375,6 @@ if (matchMedia('(hover: hover)').matches) {
   });
 }
 
-function animarCapa() {
-  clearInterval(timerCapa);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const cor = document.querySelectorAll('.capa-cor > img');
-  if (cor.length) {
-    let k = 0;
-    timerCapa = setInterval(() => {
-      if (!document.body.contains(cor[0])) return clearInterval(timerCapa);
-      cor[k].classList.remove('ativa'); k = (k + 1) % cor.length; cor[k].classList.add('ativa');
-    }, 3500);
-    return;
-  }
-  let passo = 0;
-  const carregarTrocas = () => document.querySelectorAll('.capa img[data-src]').forEach((img) => {
-    if (!img.offsetParent && !img.closest('.capa-coluna:first-child')) return; // coluna escondida no celular
-    img.sizes = img.dataset.sizes; img.srcset = img.dataset.srcset; img.src = img.dataset.src; img.removeAttribute('data-src');
-  });
-  if (document.readyState === 'complete') setTimeout(carregarTrocas, 600);
-  else window.addEventListener('load', () => setTimeout(carregarTrocas, 600), { once: true });
-  timerCapa = setInterval(() => {
-    const colunas = document.querySelectorAll('.capa-coluna');
-    if (!colunas.length) return clearInterval(timerCapa);
-    const coluna = colunas[passo % colunas.length]; // uma coluna por vez, corte seco
-    const fotos = coluna.querySelectorAll('img');
-    const atual = [...fotos].findIndex((f) => f.classList.contains('ativa'));
-    if (fotos[(atual + 1) % fotos.length].dataset.src || !fotos[(atual + 1) % fotos.length].complete) { passo += 1; return; } // só troca quando a próxima já carregou
-    fotos[atual].classList.remove('ativa');
-    fotos[(atual + 1) % fotos.length].classList.add('ativa');
-    passo += 1;
-  }, 1400);
-}
 
 // A Europe Collection é uma página oculta: não aparece no menu nem na vitrine, só abre pelo link /eu-collection.
 function marcarOculta(oculta) {
