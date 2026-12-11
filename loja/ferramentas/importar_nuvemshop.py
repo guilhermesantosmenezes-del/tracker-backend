@@ -213,6 +213,13 @@ def main():
             p['sob_encomenda'] = True
         p['miniatura'] = p['imagens'][0].replace('.webp', '-p.webp')
         produtos.append(p)
+    # A loja atual diz 240 g em quase tudo, mas só a Oversized é 240 g; a Básica é 180 g (Guilherme).
+    malha = atual.get('malha_por_modelo', {})
+    for p in produtos:
+        modelos = next((o['valores'] for o in p['opcoes'] if o['nome'] == 'Modelo'), None)
+        if p['categoria'] == 'camiseta' and modelos and malha:
+            g = ', '.join(f'{m} {malha[m]}/m²' for m in ['Oversized', 'Básica'] if m in modelos and m in malha)
+            p['ficha_tecnica'] = [f'Gramatura: {g}' if l.startswith('Gramatura') else l for l in p['ficha_tecnica']]
     atual['produtos'] = produtos
     atual['_aviso'] = ('Catálogo copiado do site atual por loja/ferramentas/importar_nuvemshop.py. '
                        'SUPOSIÇÃO: preços em dólar e euro, peso e caixa de envio.')

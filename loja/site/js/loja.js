@@ -17,7 +17,7 @@ const PAISES = [
   ['CH', 'Suíça'], ['SE', 'Suécia'], ['NO', 'Noruega'], ['DK', 'Dinamarca'], ['PL', 'Polônia'], ['JP', 'Japão'], ['AU', 'Austrália'],
 ];
 
-const estado = { produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
+const estado = { malha: {}, produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
 const $conteudo = document.getElementById('conteudo');
 
 // ---------- utilidades ----------
@@ -148,7 +148,7 @@ function paginaInicial() {
       <figure><img src="img/capa/reign-in-hell.webp" alt="Camiseta Reign in Hell, vestida na calçada" loading="lazy"></figure>
       <div class="capa-texto">
         <h1><span>Bad days,</span> <span>todos os dias.</span></h1>
-        <p>Estampas autorais em malha 240 g, feitas em Minas.</p>
+        <p>Estampas autorais, feitas em Minas.</p>
         <a href="#colecao" class="botao curto">Ver a coleção</a>
       </div>
     </section>
@@ -167,8 +167,10 @@ function paginaInicial() {
     <section class="porque">
       <figure><img src="img/capa/blinding-faith.webp" alt="Camiseta Blinding Faith, marrom, vestida" loading="lazy"></figure>
       <div class="porque-texto">
-        <h2>Feita pra durar mais que o seu bom humor.</h2>
+        <h2>Básica ou oversized</h2>
         <ul class="porque-lista">
+          <li><strong>Oversized, malha ${esc(estado.malha.Oversized || '')}</strong><span>Mais encorpada, com corte largo.</span></li>
+          <li><strong>Básica, malha ${esc(estado.malha['Básica'] || '')}</strong><span>Mais leve, com corte tradicional.</span></li>
           ${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong><span>${esc(d.charAt(0).toUpperCase() + d.slice(1))}.</span></li>`).join('')}
         </ul>
       </div>
@@ -239,7 +241,7 @@ function paginaProduto(id) {
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
-        ${roupa && !europa ? `<ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
+        ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
         ${p.descricao ? `<p class="descricao">${esc(p.descricao)}</p>` : ''}
         ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
@@ -266,6 +268,13 @@ function paginaProduto(id) {
     const preco = candidatas.length ? Math.min(...candidatas.map((v) => v.preco)) : p.preco;
     document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p);
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
+    const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
+    const $malha = document.getElementById('malha');
+    if ($malha && p.categoria === 'camiseta') {
+      const modelo = iModelo >= 0 ? escolha[iModelo] : '';
+      $malha.hidden = !estado.malha[modelo];
+      $malha.innerHTML = estado.malha[modelo] ? `<strong>Malha ${esc(estado.malha[modelo])}</strong>${modelo === 'Oversized' ? 'encorpada, corte largo' : 'mais leve, corte tradicional'}` : '';
+    }
     document.getElementById('pix-barra').textContent = !europa && pctPix() ? `${brl(precoPix(preco))} no Pix` : '';
   };
   desenharOpcoes();
@@ -674,6 +683,7 @@ async function iniciar() {
   estado.produtos = catalogo.produtos;
   estado.regras = catalogo.regras;
   estado.qualidade = catalogo.qualidade || [];
+  estado.malha = catalogo.malha_por_modelo || {};
   estado.tabelaFrete = tabela;
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
