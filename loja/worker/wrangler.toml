@@ -1,6 +1,7 @@
 # Configuração do servidor da loja no Cloudflare Workers (plano gratuito).
 # As chaves secretas NÃO ficam aqui. Elas são cadastradas com:
 #   npx wrangler secret put MERCADOPAGO_ACCESS_TOKEN
+#   npx wrangler secret put MERCADOPAGO_PUBLIC_KEY  (chave pública do pagamento dentro do site; não é segredo, mas fica junto)
 #   npx wrangler secret put MELHOR_ENVIO_TOKEN
 #   npx wrangler secret put PAYPAL_CLIENT_ID
 #   npx wrangler secret put PAYPAL_SECRET

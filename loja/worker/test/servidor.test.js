@@ -216,3 +216,59 @@ test('cupom BEMVINDO10: só para e-mail inscrito, uma vez, marcado como usado qu
   assert.equal(r.status, 400);
   assert.match((await r.json()).erro, /já usou/);
 });
+
+test('pagamento dentro do site: Pix com QR, status e cartão aprovado marca como pago', async () => {
+  const PEDIDOS = kvFalso();
+  const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', MERCADOPAGO_PUBLIC_KEY: 'APP_USR-pub', PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SANDBOX: 'sim', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS };
+  const config = await (await chamar('/api/config', null, env, 'GET')).json();
+  assert.deepEqual(config, { mercadopagoPublicKey: 'APP_USR-pub', paypalClientId: 'pp-id', paypalSandbox: true });
+
+  // Pix: o pedido nasce sem preferência e sem link
+  simularApis({});
+  let r = await chamar('/api/checkout', { itens, freteId: 'pac', cliente: clienteBR, pagamento: 'pix', interno: true }, env);
+  const pix = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(pix));
+  assert.equal(pix.urlPagamento, undefined);
+  assert.equal(chamadas.length, 0);
+  // cartão num pedido de Pix é recusado
+  r = await chamar('/api/pagamento/mercadopago', { numero: pix.numero, formData: { payment_method_id: 'visa', token: 'tok', installments: 1 } }, env);
+  assert.equal(r.status, 400);
+  simularApis({ 'api.mercadopago.com/v1/payments': { id: 555, status: 'pending', status_detail: 'pending_waiting_transfer', date_of_expiration: '2026-12-12T10:00:00.000-03:00', point_of_interaction: { transaction_data: { qr_code: '000201PIX', qr_code_base64: 'iVBOR' } } } });
+  r = await chamar('/api/pagamento/mercadopago', { numero: pix.numero, formData: { payment_method_id: 'pix', transaction_amount: 1, payer: { email: 'maria@exemplo.com' } } }, env);
+  const resPix = await r.json();
+  assert.equal(r.status, 200, JSON.stringify(resPix));
+  assert.deepEqual(resPix.pix, { codigo: '000201PIX', imagem: 'iVBOR', expiraEm: '2026-12-12T10:00:00.000-03:00' });
+  const enviado = JSON.parse(chamadas[0].opcoes.body);
+  assert.equal(enviado.transaction_amount, pix.total); // o valor do navegador (1) é ignorado
+  assert.equal(enviado.external_reference, pix.numero);
+  assert.ok(chamadas[0].opcoes.headers['X-Idempotency-Key'].startsWith(pix.numero));
+  assert.equal((await (await chamar(`/api/pedido/${pix.numero}/status`, null, env, 'GET')).json()).status, 'aguardando pagamento');
+
+  // Cartão aprovado na hora
+  simularApis({});
+  const cartao = await (await chamar('/api/checkout', { itens, freteId: 'pac', cliente: clienteBR, pagamento: 'mercadopago', interno: true }, env)).json();
+  simularApis({ 'api.mercadopago.com/v1/payments': { id: 777, status: 'approved', status_detail: 'accredited', payment_type_id: 'credit_card' } });
+  r = await chamar('/api/pagamento/mercadopago', { numero: cartao.numero, formData: { payment_method_id: 'master', token: 'tok-abc', installments: 30, issuer_id: '24', payer: { email: 'maria@exemplo.com', identification: { type: 'CPF', number: '123.456.789-00' } } } }, env);
+  assert.equal((await r.json()).status, 'approved');
+  const corpoCartao = JSON.parse(chamadas[0].opcoes.body);
+  assert.equal(corpoCartao.installments, 12);
+  assert.equal(corpoCartao.payer.identification.number, '12345678900');
+  assert.equal((await (await chamar(`/api/pedido/${cartao.numero}/status`, null, env, 'GET')).json()).status, 'pago');
+  // pedido pago não aceita outro pagamento
+  r = await chamar('/api/pagamento/mercadopago', { numero: cartao.numero, formData: { payment_method_id: 'master', token: 'tok-2' } }, env);
+  assert.equal(r.status, 400);
+});
+
+test('pagamento dentro do site: PayPal devolve o id da ordem', async () => {
+  simularApis({
+    '/v1/oauth2/token': { access_token: 'pp' },
+    '/v2/checkout/orders': { id: 'ORDEM999', links: [{ rel: 'approve', href: 'https://paypal.teste/aprovar' }] },
+  });
+  const env = { PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 's', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS: kvFalso() };
+  const clienteUS = { ...clienteBR, pais: 'US', cep: '10001', estado: 'NY', cidade: 'New York' };
+  const r = await chamar('/api/checkout', { itens, freteId: 'int-america_do_norte', cliente: clienteUS, pagamento: 'paypal', interno: true }, env);
+  const dados = await r.json();
+  if (r.status !== 200) return assert.fail(JSON.stringify(dados));
+  assert.equal(dados.paypalOrderId, 'ORDEM999');
+  assert.equal(dados.moeda, 'USD');
+});

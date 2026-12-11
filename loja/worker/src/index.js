@@ -54,6 +54,9 @@ export default {
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
+      else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
+      else if (request.method === 'GET' && /^\/api\/pedido\/[A-Za-z0-9-]{4,40}\/status$/.test(url.pathname)) resposta = await statusDoPedido(url.pathname.split('/')[3], env);
       else if (rota === 'GET /api/instagram') resposta = await rotaInstagram(env);
       else return json({ erro: 'Rota não encontrada.' }, 404, cors);
       return json(resposta, 200, cors);
@@ -144,7 +147,7 @@ async function rotaCheckout(corpo, env) {
     throw new ErroCliente('A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.');
   }
   const moeda = comErroCliente(() => moedaDoPais(tabelaFrete, cliente.pais));
-  const forma = internacional ? 'paypal' : corpo.pagamento === 'pix' ? 'pix' : 'mercadopago';
+  const forma = internacional ? 'paypal' : ['pix', 'boleto'].includes(corpo.pagamento) ? corpo.pagamento : 'mercadopago';
 
   // O preço e o frete são recalculados aqui, nunca aceitos do navegador.
   const opcoes = await calcularFrete({ pais: cliente.pais, cep: cliente.cep }, itens, env);
@@ -173,6 +176,14 @@ async function rotaCheckout(corpo, env) {
 
   if (internacional && !(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return pedidoDemonstracao(pedido, env);
   if (!internacional && !env.MERCADOPAGO_ACCESS_TOKEN) return pedidoDemonstracao(pedido, env);
+
+  // Pagamento dentro do site (Payment Brick e botões do PayPal): sem redirecionar.
+  if (corpo.interno === true) {
+    pedido.checkoutInterno = true;
+    if (internacional) await criarOrdemPaypal(pedido, env);
+    await salvarPedido(env, pedido);
+    return { numero: pedido.numero, total: pedido.total, moeda, ...(pedido.paypalOrdem ? { paypalOrderId: pedido.paypalOrdem } : {}) };
+  }
 
   const urlPagamento = internacional ? await criarOrdemPaypal(pedido, env) : await criarPreferenciaMercadoPago(pedido, env);
   await salvarPedido(env, pedido);
@@ -415,6 +426,96 @@ function gerarNumeroPedido() {
   const data = new Date().toISOString().slice(2, 10).replace(/-/g, '');
   const aleatorio = crypto.getRandomValues(new Uint32Array(1))[0].toString(36).toUpperCase().slice(0, 5);
   return `PN${data}-${aleatorio}`;
+}
+
+// ---------- Pagamento dentro do site ----------
+
+// Chaves públicas que o navegador precisa para desenhar o Brick e os botões do PayPal.
+function configuracaoPublica(env) {
+  return {
+    mercadopagoPublicKey: env.MERCADOPAGO_PUBLIC_KEY || null,
+    paypalClientId: env.PAYPAL_CLIENT_ID || null,
+    paypalSandbox: env.PAYPAL_SANDBOX === 'sim',
+  };
+}
+
+const METODOS_BOLETO = ['bolbradesco', 'pec'];
+
+async function rotaPagarMercadoPago(corpo, env) {
+  const numero = String(corpo.numero || '');
+  const f = corpo.formData && typeof corpo.formData === 'object' ? corpo.formData : null;
+  if (!/^[A-Za-z0-9-]{4,40}$/.test(numero) || !f) throw new ErroCliente('Pagamento inválido.');
+  if (!env.MERCADOPAGO_ACCESS_TOKEN || !env.PEDIDOS) throw new ErroCliente('O pagamento ainda não está ligado na loja.');
+  const pedido = await env.PEDIDOS.get(`pedido:${numero}`, 'json');
+  if (!pedido || pedido.moeda !== 'BRL' || pedido.pagamento === 'paypal') throw new ErroCliente('Pedido não encontrado.');
+  if (!['aguardando pagamento', 'em análise', 'recusado'].includes(pedido.status)) throw new ErroCliente('Este pedido já foi pago ou cancelado.');
+
+  // A forma escolhida no checkout define o preço (o Pix tem desconto), então o Brick tem que bater com ela.
+  const metodo = String(f.payment_method_id || '');
+  const ehPix = metodo === 'pix';
+  const ehBoleto = METODOS_BOLETO.includes(metodo);
+  if (pedido.pagamento === 'pix' && !ehPix) throw new ErroCliente('Este pedido é para pagar com Pix.');
+  if (pedido.pagamento === 'boleto' && !ehBoleto) throw new ErroCliente('Este pedido é para pagar com boleto.');
+  if (pedido.pagamento === 'mercadopago' && (ehPix || ehBoleto || !f.token)) throw new ErroCliente('Este pedido é para pagar com cartão.');
+
+  const payer = f.payer && typeof f.payer === 'object' ? f.payer : {};
+  const nome = pedido.cliente.nome.split(' ');
+  const corpoPagamento = {
+    transaction_amount: pedido.total, // nunca o valor que veio do navegador
+    description: `PARANOIA ${pedido.numero}`,
+    external_reference: pedido.numero,
+    notification_url: `${env.API_URL}/api/webhook/mercadopago`,
+    payment_method_id: metodo,
+    payer: {
+      email: String(payer.email || pedido.cliente.email).slice(0, 120),
+      first_name: String(payer.first_name || nome[0] || '').slice(0, 60),
+      last_name: String(payer.last_name || nome.slice(1).join(' ') || '').slice(0, 60),
+      ...(payer.identification?.number ? { identification: { type: String(payer.identification.type || 'CPF').slice(0, 10), number: String(payer.identification.number).replace(/\D/g, '').slice(0, 20) } } : {}),
+      ...(ehBoleto && payer.address ? { address: payer.address } : {}),
+    },
+    ...(ehPix || ehBoleto ? {} : {
+      token: String(f.token).slice(0, 200),
+      installments: Math.max(1, Math.min(12, Math.trunc(Number(f.installments) || 1))),
+      ...(f.issuer_id ? { issuer_id: String(f.issuer_id).slice(0, 20) } : {}),
+    }),
+  };
+  const resposta = await fetch('https://api.mercadopago.com/v1/payments', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+      // Mesmo pedido + mesmo cartão (token) ou mesmo Pix/boleto: o Mercado Pago não cobra duas vezes.
+      'X-Idempotency-Key': `${pedido.numero}-${ehPix || ehBoleto ? metodo : String(f.token).slice(-24)}`,
+    },
+    body: JSON.stringify(corpoPagamento),
+  });
+  const pagamento = await resposta.json().catch(() => ({}));
+  if (!resposta.ok) {
+    console.error('Mercado Pago respondeu', resposta.status, JSON.stringify(pagamento).slice(0, 500));
+    throw new ErroCliente('O Mercado Pago não aceitou o pagamento. Confira os dados e tente de novo.');
+  }
+
+  const mudancas = { paymentId: String(pagamento.id), formaPagamento: pagamento.payment_type_id || metodo };
+  if (pagamento.status === 'approved') mudancas.status = 'pago';
+  else if (pagamento.status === 'in_process') mudancas.status = 'em análise';
+  await atualizarPedido(env, pedido.numero, mudancas);
+
+  const resultado = { status: pagamento.status, detalhe: pagamento.status_detail, paymentId: String(pagamento.id) };
+  if (ehPix) {
+    const t = pagamento.point_of_interaction?.transaction_data || {};
+    resultado.pix = { codigo: t.qr_code || '', imagem: t.qr_code_base64 || '', expiraEm: pagamento.date_of_expiration || null };
+  }
+  if (ehBoleto) {
+    resultado.boleto = { url: pagamento.transaction_details?.external_resource_url || '', codigo: pagamento.barcode?.content || pagamento.transaction_details?.digitable_line || '' };
+  }
+  return resultado;
+}
+
+// O site pergunta a cada 5 s enquanto mostra o QR do Pix.
+async function statusDoPedido(numero, env) {
+  const pedido = env.PEDIDOS ? await env.PEDIDOS.get(`pedido:${numero}`, 'json') : null;
+  if (!pedido) throw new ErroCliente('Pedido não encontrado.');
+  return { status: pedido.status };
 }
 
 function statusConfiguracao(env) {
