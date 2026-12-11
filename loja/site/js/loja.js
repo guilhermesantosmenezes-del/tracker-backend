@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante,
+  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante, destaquesFrete,
 } from './frete-calc.js';
 import { textoParaHtml, dataPorExtenso } from './texto.js';
 import { iniciarCaptura } from './captura.js';
@@ -578,9 +578,12 @@ function paginaProduto(id) {
   mascaraCep(document.getElementById('cep-produto'));
 }
 
+const seloFrete = (marcas, o) => (marcas[o.id] ? ` <em class="selo-frete">${marcas[o.id]}</em>` : '');
+
 function listaFrete(opcoes) {
-  return `<ul class="opcoes-frete">${opcoes.map((o) => `<li><span>${esc(o.nome)}<br><small>${esc(prazoTexto(o))}</small></span><span>${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></li>`).join('')}</ul>
-    ${opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração. Na loja no ar o preço vem dos Correios pelo Melhor Envio.</p>' : ''}`;
+  const marcas = destaquesFrete(opcoes);
+  return `<ul class="opcoes-frete">${opcoes.map((o) => `<li><span>${esc(o.nome)}${seloFrete(marcas, o)}<br><small>${esc(prazoTexto(o))}</small></span><span>${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></li>`).join('')}</ul>
+    ${opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração. Na loja no ar aparecem as transportadoras e os preços reais do Melhor Envio.</p>' : ''}`;
 }
 
 // ---------- carrinho abandonado ----------
@@ -778,9 +781,10 @@ function paginaCheckout() {
     alvo.innerHTML = '<p class="nota">Calculando frete…</p>';
     try {
       const opcoes = await calcularFrete({ pais: $pais.value, cep: $cep.value }, itensDoCarrinho());
+      const marcas = destaquesFrete(opcoes);
       alvo.innerHTML = opcoes.map((o, i) => `
         <label class="escolha"><input type="radio" name="frete" value="${esc(o.id)}" ${i === 0 ? 'checked' : ''}>
-          <span>${esc(o.nome)}<small>${esc(prazoTexto(o))}</small></span><span class="valor">${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></label>`).join('')
+          <span>${esc(o.nome)}${seloFrete(marcas, o)}<small>${esc(prazoTexto(o))}</small></span><span class="valor">${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></label>`).join('')
         + (opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração.</p>' : '');
       const escolher = () => { estado.freteCheckout = opcoes.find((o) => o.id === form.frete.value) || opcoes[0]; resumoCheckout(); };
       alvo.querySelectorAll('input').forEach((r) => r.addEventListener('change', escolher));

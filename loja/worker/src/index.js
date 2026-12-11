@@ -125,11 +125,12 @@ async function freteMelhorEnvio(cep, itens, env) {
     .filter((s) => !s.error && s.price)
     .map((s) => ({
       id: `me-${s.id}`,
-      nome: `${s.name} (${s.company?.name || 'transportadora'})`,
+      // "Jadlog .Package", "Correios PAC", "Loggi Express": transportadora primeiro, sem repetir o nome.
+      nome: !s.company?.name || s.name.toLowerCase().includes(s.company.name.toLowerCase()) ? s.name : `${s.company.name} ${s.name}`,
       preco: arredondar(Number(s.custom_price || s.price)),
       dias: Number(s.custom_delivery_time || s.delivery_time),
     }))
-    .sort((a, b) => a.preco - b.preco);
+    .sort((a, b) => a.preco - b.preco || a.dias - b.dias);
   if (!opcoes.length) throw new ErroCliente('Não há entrega disponível para esse CEP.');
   return opcoes;
 }

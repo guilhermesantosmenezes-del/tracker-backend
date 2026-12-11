@@ -1,5 +1,5 @@
 {
-  "_aviso": "SUPOSIÇÃO: valores de exemplo. No Brasil a loja usa o Melhor Envio (preço real) quando o token estiver configurado; esta tabela vale para o modo demonstração e para envios internacionais.",
+  "_aviso": "SUPOSIÇÃO: valores de exemplo. No Brasil a loja usa o Melhor Envio (preço real) quando o token estiver configurado; esta tabela vale para o modo demonstração e para envios internacionais. As transportadoras além dos Correios (J&T, Jadlog, Loggi, Azul) são exemplo: na loja no ar aparecem as que o Melhor Envio liberar para Ponte Nova.",
   "brasil_demo": {
     "regioes": {
       "sudeste": {
@@ -73,7 +73,37 @@
         ]
       }
     },
-    "por_item_extra": 3.0
+    "por_item_extra": 3.0,
+    "transportadoras": [
+      {
+        "id": "jet",
+        "nome": "J&T Express",
+        "base": "pac",
+        "fator": 0.85,
+        "dias_a_mais": 2
+      },
+      {
+        "id": "jadlog",
+        "nome": "Jadlog .Package",
+        "base": "pac",
+        "fator": 0.9,
+        "dias_a_mais": 1
+      },
+      {
+        "id": "loggi",
+        "nome": "Loggi Express",
+        "base": "pac",
+        "fator": 1.05,
+        "dias_a_mais": -2
+      },
+      {
+        "id": "azul",
+        "nome": "Azul Cargo Express",
+        "base": "sedex",
+        "fator": 0.95,
+        "dias_a_mais": 0
+      }
+    ]
   },
   "internacional": {
     "zonas": {

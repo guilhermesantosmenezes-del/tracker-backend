@@ -103,10 +103,14 @@ export function freteBrasilTabela(tabela, cep, itens) {
   const regras = tabela.brasil_demo;
   const regiao = Object.values(regras.regioes).find((r) => r.prefixos.includes(limpo[0]));
   const extras = Math.max(0, totalItens(itens) - 1) * regras.por_item_extra;
-  return [
-    { id: 'pac', nome: 'PAC (Correios)', preco: arredondar(regiao.pac[0] + extras), dias: regiao.pac[1], demonstracao: true },
-    { id: 'sedex', nome: 'SEDEX (Correios)', preco: arredondar(regiao.sedex[0] + extras), dias: regiao.sedex[1], demonstracao: true },
-  ];
+  const correios = { pac: ['Correios PAC', regiao.pac], sedex: ['Correios SEDEX', regiao.sedex] };
+  const opcoes = Object.entries(correios).map(([id, [nome, [preco, dias]]]) => ({ id, nome, preco: arredondar(preco + extras), dias, demonstracao: true }));
+  // Outras transportadoras de exemplo, calculadas a partir do PAC ou do SEDEX da região.
+  for (const t of regras.transportadoras || []) {
+    const [preco, dias] = regiao[t.base];
+    opcoes.push({ id: t.id, nome: t.nome, preco: arredondar(preco * t.fator + extras), dias: Math.max(1, dias + t.dias_a_mais), demonstracao: true });
+  }
+  return opcoes.sort((a, b) => a.preco - b.preco || a.dias - b.dias);
 }
 
 export function freteInternacionalTabela(tabela, pais, itens) {
@@ -126,4 +130,15 @@ export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date()) {
   };
   const fmt = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
   return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasUteis + producao))}`;
+}
+
+// Marca a opção mais barata e a mais rápida (só quando são opções diferentes).
+export function destaquesFrete(opcoes) {
+  if (opcoes.length < 2) return {};
+  const barata = [...opcoes].sort((a, b) => a.preco - b.preco || (a.dias ?? 99) - (b.dias ?? 99))[0];
+  const comDias = opcoes.filter((o) => Number.isFinite(o.dias));
+  const rapida = comDias.length ? [...comDias].sort((a, b) => a.dias - b.dias || a.preco - b.preco)[0] : null;
+  const marcas = { [barata.id]: 'Mais barato' };
+  if (rapida && rapida.id !== barata.id) marcas[rapida.id] = 'Mais rápido';
+  return marcas;
 }

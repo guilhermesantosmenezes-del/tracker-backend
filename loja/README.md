@@ -61,6 +61,7 @@ Antes de colocar a loja no ar: compre a licença comercial (com uso em site/webf
 1. Criar conta grátis no Cloudflare.
 2. Mercado Pago: em *Suas integrações*, criar uma aplicação "Checkout Pro" e copiar o **Access Token** (primeiro o de teste).
 3. Melhor Envio: criar conta, gerar um **token** em *Integrações → Permissões de acesso* (escopo de cotação).
+   No painel do Melhor Envio, em *Configurações → Transportadoras*, deixe ligadas todas as que atendem Ponte Nova (Correios, Jadlog, J&T, Loggi, Azul Cargo…). O site mostra todas as que voltarem na cotação, da mais barata para a mais cara, com os selos "Mais barato" e "Mais rápido". Algumas exigem levar o pacote a um ponto de postagem: confira no painel quais têm coleta ou ponto perto de você.
 4. PayPal: conta Business, criar um app em developer.paypal.com e copiar **Client ID** e **Secret**.
 5. Na pasta `worker/`: `npm install`, `npx wrangler kv namespace create PEDIDOS` (colar o id no `wrangler.toml`),
    cadastrar cada chave com `npx wrangler secret put NOME` e rodar `npm run publicar`.

@@ -53,16 +53,20 @@ test('modo demonstração: frete por tabela no Brasil', async () => {
   const r = await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '30140071' } }, {});
   const { opcoes } = await r.json();
   assert.equal(r.status, 200);
-  assert.deepEqual(opcoes.map((o) => o.id), ['pac', 'sedex']);
-  assert.equal(opcoes[0].preco, 22.9); // sudeste 19,90 + 1 item extra 3,00
-  assert.equal(opcoes[0].dias, 7);
+  // Correios e outras transportadoras, da mais barata para a mais cara
+  assert.deepEqual(opcoes.map((o) => o.id), ['jet', 'jadlog', 'pac', 'loggi', 'azul', 'sedex']);
+  const pac = opcoes.find((o) => o.id === 'pac');
+  assert.equal(pac.preco, 22.9); // sudeste 19,90 + 1 item extra 3,00
+  assert.equal(pac.dias, 7);
+  assert.ok(opcoes.every((o, i) => i === 0 || o.preco >= opcoes[i - 1].preco));
 });
 
 test('frete grátis acima de R$ 290 na opção mais barata', async () => {
   // 3 camisetas de 119,90 = 359,70, com 11% de desconto = 320,13: passa de 290
   const r = await chamar('/api/frete', { itens: [{ id: NMA, variante: NMA_G, qtd: 3 }], destino: { cep: '30140071' } }, {});
   const { opcoes } = await r.json();
-  assert.equal(opcoes.find((o) => o.id === 'pac').preco, 0);
+  assert.equal(opcoes[0].preco, 0);
+  assert.equal(opcoes.filter((o) => o.preco === 0).length, 1);
   assert.ok(opcoes.find((o) => o.id === 'sedex').preco > 0);
 });
 
@@ -135,12 +139,12 @@ test('Pix com desconto e só Pix na tela de pagamento; 4 camisetas ganham 12%', 
   simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'pref-2', init_point: 'https://mp.teste/pix' } });
   const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
   const quatro = [{ id: NMA, variante: NMA_G, qtd: 2 }, { id: BF, variante: BF_M_OVER, qtd: 2 }];
-  const r = await chamar('/api/checkout', { itens: quatro, freteId: 'pac', cliente: clienteBR, pagamento: 'pix' }, env);
+  const r = await chamar('/api/checkout', { itens: quatro, freteId: 'jet', cliente: clienteBR, pagamento: 'pix' }, env);
   assert.equal(r.status, 200);
   const preferencia = JSON.parse(chamadas[0].opcoes.body);
   // (2×119,90 + 2×149,90) = 539,60; −12% = 474,85; −5% Pix = 451,11
   assert.equal(preferencia.items[0].unit_price, 451.11);
-  assert.equal(preferencia.shipments.cost, 0); // frete grátis
+  assert.equal(preferencia.shipments.cost, 0); // frete grátis na opção mais barata (J&T no modo demonstração)
   const excluidos = preferencia.payment_methods.excluded_payment_types.map((t) => t.id);
   assert.ok(excluidos.includes('credit_card') && excluidos.includes('ticket') && !excluidos.includes('bank_transfer'));
 });

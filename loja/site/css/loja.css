@@ -599,3 +599,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
   .topo.cab-vidro .topo-logo img { height: 46px; }
   .topo.cab-vidro.rolou .topo-logo img { height: 36px; }
 }
+
+/* Selo "Mais barato" / "Mais rápido" nas opções de frete */
+.selo-frete { display: inline-block; margin-left: 8px; padding: 2px 6px; background: var(--destaque); color: var(--preto); font: 700 10px/1.3 var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .04em; vertical-align: 2px; }
