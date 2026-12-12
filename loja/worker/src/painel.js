@@ -171,7 +171,7 @@ function normalizarProduto(id, p) {
     const preco = numero(v.preco, 0.01);
     if (preco === null) throw new ErroCliente('Preço inválido.');
     const exterior = {};
-    for (const moeda of ['USD', 'EUR']) {
+    for (const moeda of p.colecao === 'europa' ? ['USD', 'EUR'] : ['USD']) { // euro só na Europe Collection
       const valor = numero(v.precos_exterior?.[moeda], 0.01);
       if (valor !== null) exterior[moeda] = valor;
     }
@@ -184,6 +184,8 @@ function normalizarProduto(id, p) {
       disponivel: v.disponivel !== false,
       // Quantidade em estoque: sem número = sem controle (ilimitado).
       ...(estoqueDe(v.estoque) !== null ? { estoque: estoqueDe(v.estoque) } : {}),
+      // Brinde por modelo: false = este modelo não aparece no checkout; {com1, com2} = preço próprio.
+      ...(v.brinde === false ? { brinde: false } : brindeDe(v.brinde) ? { brinde: brindeDe(v.brinde) } : {}),
     };
   });
   if (!variantes.length) throw new ErroCliente('O produto precisa de pelo menos uma variação.');
