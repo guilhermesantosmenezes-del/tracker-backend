@@ -611,18 +611,34 @@ function paginaProduto(id) {
     ${relacionados.length ? `<section class="secao relacionados"><div class="secao-titulo"><h2>Complete o look</h2></div><div class="grade">${relacionados.map(card).join('')}</div></section>` : ''}
     <div class="barra-compra" id="barra-compra"><div><strong id="preco-barra"></strong><small id="pix-barra"></small></div><button class="botao" id="comprar-barra">Comprar</button></div>`;
 
+  // Modelo (Básica/Oversized) vem primeiro; cor e outras opções mostram só o que existe naquele modelo,
+  // do jeito que está cadastrado na Nuvemshop. O preço muda só pelo modelo.
+  const iMod = p.opcoes.findIndex((o) => o.nome === 'Modelo');
+  const ordem = iMod >= 0 ? [iMod, ...p.opcoes.map((_, i) => i).filter((i) => i !== iMod && !/tamanho/i.test(p.opcoes[i].nome)), ...p.opcoes.map((_, i) => i).filter((i) => /tamanho/i.test(p.opcoes[i].nome))] : p.opcoes.map((_, i) => i);
+  const existe = (i, val) => p.variantes.some((v) => v.valores[i] === val && (iMod < 0 || i === iMod || !escolha[iMod] || v.valores[iMod] === escolha[iMod]));
+  const ajustarAoModelo = () => {
+    p.opcoes.forEach((o, i) => {
+      if (i === iMod || /tamanho/i.test(o.nome) || !escolha[i] || existe(i, escolha[i])) return;
+      escolha[i] = o.valores.find((val) => existe(i, val) && temEstoque(i, val)) || o.valores.find((val) => existe(i, val)) || '';
+    });
+  };
+  ajustarAoModelo();
   const desenharOpcoes = () => {
-    document.getElementById('opcoes').innerHTML = p.opcoes.map((o, i) => {
+    document.getElementById('opcoes').innerHTML = ordem.map((i) => {
+      const o = p.opcoes[i];
       const tamanho = /tamanho/i.test(o.nome);
+      const doModelo = iMod >= 0 && i !== iMod && !tamanho && escolha[iMod] ? ` da ${esc(bonito(escolha[iMod]))}` : '';
+      const valores = o.valores.filter((val) => tamanho || existe(i, val));
       return `
-      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${escolha[i] && o.valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
+      <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${doModelo}${escolha[i] && valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
         ${tamanho ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
-        ${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
+        ${valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
       </div>`;
     }).join('');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
       escolha[Number(b.dataset.op)] = b.dataset.valor;
+      if (Number(b.dataset.op) === iMod) ajustarAoModelo();
       document.getElementById('erro-escolha').hidden = true;
       desenharOpcoes();
     }));
