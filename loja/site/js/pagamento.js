@@ -155,9 +155,8 @@ async function pagarCartao(corpo, o, mostrarErro) {
   const info = `<p class="nota">Até 4x sem juros ou até 12x com juros do cartão. Os dados vão direto para o Mercado Pago, dentro desta página.</p>`;
   if (o.demo) {
     corpo.innerHTML = `${info}
-      <div class="cartao-demo"><p>Aqui aparece o formulário de cartão do Mercado Pago: número, validade, código de segurança, nome, CPF e parcelas.</p></div>
-      <button type="button" class="botao" id="simular">Simular pagamento aprovado (demonstração)</button>`;
-    corpo.querySelector('#simular').addEventListener('click', () => o.aoPagar(o.pedido.numero, false));
+      ${formularioCartaoDemo(o.pedido.total)}`;
+    ligarCartaoDemo(corpo, o.pedido.total, () => o.aoPagar(o.pedido.numero, false));
     return;
   }
   const { mercadopagoPublicKey } = await config(o.api);
@@ -210,4 +209,57 @@ async function pagarPaypal(corpo, o, mostrarErro) {
     },
     onError: () => mostrarErro('O PayPal não aprovou o pagamento. Tente de novo ou use outro cartão.'),
   }).render('#botoes-paypal');
+}
+
+// ---------- Cartão em demonstração ----------
+// Sem a chave do Mercado Pago, mostra um formulário com os mesmos campos do Card Payment Brick,
+// para ver como o cliente vai preencher. Nada é enviado: o botão só simula a aprovação.
+const reais = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+function formularioCartaoDemo(total) {
+  const opcoes = Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<option value="${n}">${n}x de ${reais(total / n)}${n <= 4 ? ' sem juros' : ' + juros do cartão'}</option>`).join('');
+  return `<div class="cartao-form" id="cartao-demo">
+    <label class="cartao-campo"><span>Número do cartão</span>
+      <span class="cartao-numero"><input class="campo" id="cd-numero" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="19"><b id="cd-bandeira" aria-live="polite"></b></span></label>
+    <label class="cartao-campo"><span>Nome do titular (como está no cartão)</span><input class="campo" id="cd-nome" autocomplete="cc-name" placeholder="Ex.: MARIA S SOUZA"></label>
+    <div class="cartao-linha">
+      <label class="cartao-campo"><span>Validade</span><input class="campo" id="cd-validade" inputmode="numeric" autocomplete="cc-exp" placeholder="MM/AA" maxlength="5"></label>
+      <label class="cartao-campo"><span>Código de segurança</span><input class="campo" id="cd-cvv" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"></label>
+    </div>
+    <label class="cartao-campo"><span>CPF do titular</span><input class="campo" id="cd-cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"></label>
+    <label class="cartao-campo"><span>Parcelas</span><select class="campo" id="cd-parcelas">${opcoes}</select></label>
+    <p class="nota cartao-seguro">Pagamento processado pelo Mercado Pago. A loja não vê nem guarda os dados do cartão.</p>
+    <button type="button" class="botao" id="simular">Pagar ${reais(total)}</button>
+    <p class="nota">Demonstração: nenhum valor é cobrado.</p>
+  </div>`;
+}
+
+function bandeiraDoCartao(n) {
+  if (/^4/.test(n)) return 'Visa';
+  if (/^(5[1-5]|2[2-7])/.test(n)) return 'Mastercard';
+  if (/^3[47]/.test(n)) return 'Amex';
+  if (/^(606282|3841)/.test(n)) return 'Hipercard';
+  if (/^(4011|4312|4389|4514|4576|5041|5066|5067|509|6277|6362|6363|650|6516|6550)/.test(n)) return 'Elo';
+  return '';
+}
+
+function ligarCartaoDemo(corpo, total, aoPagar) {
+  const $ = (id) => corpo.querySelector(id);
+  const mascara = (el, fn) => el.addEventListener('input', () => { el.value = fn(el.value.replace(/\D/g, '')); });
+  mascara($('#cd-numero'), (d) => { const b = bandeiraDoCartao(d); $('#cd-bandeira').textContent = b; return d.slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 '); });
+  mascara($('#cd-validade'), (d) => d.slice(0, 4).replace(/^(\d{2})(\d)/, '$1/$2'));
+  mascara($('#cd-cvv'), (d) => d.slice(0, 4));
+  mascara($('#cd-cpf'), (d) => d.slice(0, 11).replace(/^(\d{3})(\d)/, '$1.$2').replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/\.(\d{3})(\d)/, '.$1-$2'));
+  $('#cd-parcelas').addEventListener('change', (e) => { $('#simular').textContent = e.target.value === '1' ? `Pagar ${reais(total)}` : `Pagar em ${e.target.value}x`; });
+  // Fica dentro do formulário do checkout, então é um botão comum, não um <form> próprio.
+  $('#simular').addEventListener('click', () => {
+    const faltando = [['#cd-numero', 19], ['#cd-validade', 5], ['#cd-cvv', 3], ['#cd-cpf', 14]].filter(([id, min]) => $(id).value.length < min);
+    corpo.querySelectorAll('.campo').forEach((c) => c.classList.remove('campo-erro'));
+    if (faltando.length || $('#cd-nome').value.trim().length < 3) {
+      faltando.forEach(([id]) => $(id).classList.add('campo-erro'));
+      if ($('#cd-nome').value.trim().length < 3) $('#cd-nome').classList.add('campo-erro');
+      return;
+    }
+    aoPagar();
+  });
 }

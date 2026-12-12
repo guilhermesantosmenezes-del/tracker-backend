@@ -605,3 +605,13 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .checkout label small { text-transform: none; font-weight: 400; }
 /* iPhone dá zoom na página quando o campo tem letra menor que 16 px. */
 @media (max-width: 860px), (pointer: coarse) { .campo, select.campo { font-size: 16px; } }
+
+/* Cartão (demonstração com os mesmos campos do formulário do Mercado Pago) */
+.cartao-form { display: grid; gap: 14px; margin-top: 12px; }
+.cartao-campo { display: grid; gap: 6px; }
+.cartao-campo > span { font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
+.cartao-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cartao-numero { position: relative; display: block; }
+.cartao-numero b { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 700 12px var(--mono); text-transform: uppercase; color: var(--destaque); pointer-events: none; }
+.cartao-seguro { margin: 0; }
+.campo-erro { border-color: #e5484d !important; }

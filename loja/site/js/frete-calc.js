@@ -141,14 +141,20 @@ export function somarEnvioDoBrasil(tabela, pais, itens, opcoesEuropa) {
 }
 
 // "chega entre 15/12 e 18/12", contando só dias úteis: produção da peça (até `producao` dias) + prazo do frete.
-export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date()) {
+export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date(), diasMax = diasUteis) {
   const somarUteis = (data, n) => {
     const d = new Date(data);
     while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n -= 1; }
     return d;
   };
   const fmt = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasUteis + producao))}`;
+  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasMax + producao))}`;
+}
+
+// "4 a 7 dias úteis" (Printful e exterior) vira a mesma janela de datas, somando a produção.
+export function janelaDoPrazo(prazo, producao = 5, hoje = new Date()) {
+  const m = String(prazo || '').match(/(\d+)\s*a\s*(\d+)\s*dias úteis/);
+  return m ? janelaDeEntrega(Number(m[1]), producao, hoje, Number(m[2])) : '';
 }
 
 // Marca a opção mais barata e a mais rápida (só quando são opções diferentes).

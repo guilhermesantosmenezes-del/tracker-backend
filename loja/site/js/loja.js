@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante, destaquesFrete,
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete,
 } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
@@ -29,7 +29,7 @@ const brl = (v) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL
 const dinheiro = (v, moeda = 'BRL') => (moeda === 'BRL' ? brl(v) : v.toLocaleString(moeda === 'EUR' ? 'pt-PT' : 'en-US', { style: 'currency', currency: moeda }));
 const parcelas = () => estado.regras.parcelas_sem_juros || 1;
 const diasProducao = () => estado.regras.dias_producao || 5;
-const avisoProducao = () => `Cada peça é produzida em até ${diasProducao()} dias úteis e só depois vai para o envio. O prazo abaixo já conta a produção.`;
+const avisoProducao = () => `<strong>Inclui até ${diasProducao()} dias úteis de produção.</strong> Cada peça é feita depois que o pagamento é confirmado, e só então vai para o envio. As datas abaixo já contam a produção.`;
 const pctPix = () => estado.regras.desconto_pix_percentual || 0;
 const precoPix = (v) => v * (1 - pctPix() / 100);
 const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
@@ -144,7 +144,8 @@ function itensComProduto(itens) {
 }
 
 function prazoTexto(o) {
-  return o.dias ? `${janelaDeEntrega(o.dias, diasProducao()).replace(/^chega/, 'Chega')}` : o.prazo;
+  const janela = o.dias ? janelaDeEntrega(o.dias, diasProducao()) : janelaDoPrazo(o.prazo, diasProducao());
+  return janela ? janela.replace(/^chega/, 'Chega') : o.prazo;
 }
 
 const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];
@@ -1143,7 +1144,7 @@ const SOBRE = `
   <p>Fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>.</p>`;
 
 const TROCAS = `
-  <p><strong>Envio.</strong> Cada peça é produzida em até 5 dias úteis depois da confirmação do pagamento e então vai para os Correios. O prazo dos Correios aparece no carrinho, antes de você pagar. Você recebe o código de rastreio por e-mail.</p>
+  <p><strong>Envio.</strong> Cada peça é produzida em até 5 dias úteis depois da confirmação do pagamento e então vai para a transportadora que você escolheu. A data de entrega aparece no checkout, antes de você pagar, já contando a produção. Você recebe o código de rastreio por e-mail.</p>
   <p><strong>Exterior.</strong> Enviamos para fora do Brasil pelos Correios. Taxas de importação do país de destino ficam por conta de quem recebe.</p>
   <p><strong>Trocas.</strong> Você tem 7 dias depois de receber para pedir troca ou devolução, como manda o Código de Defesa do Consumidor. A peça precisa estar sem uso e com etiqueta.</p>
   <p class="nota">Texto provisório: confira com a política atual da loja.</p>`;
