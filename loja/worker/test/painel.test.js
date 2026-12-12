@@ -301,3 +301,17 @@ test('voltou ao estoque: fila por variação, e-mail quando o app religa, fila s
     assert.deepEqual((await (await chamar(env, '/api/painel/esperas', { token })).json()).esperas, {});
   } finally { globalThis.fetch = fetchOriginal; }
 });
+
+test('excluir produto: some da loja e o app ainda sabe nome e foto para os pedidos antigos', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const r = await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'DELETE', token });
+  assert.equal(r.status, 200);
+  const loja = await (await chamar(env, '/api/catalogo')).json();
+  assert.ok(!loja.produtos.some((p) => p.id === NMA.id));
+  assert.equal(loja.apagados, undefined);
+  const doApp = await (await chamar(env, '/api/painel/catalogo', { token })).json();
+  assert.equal(doApp.apagados[NMA.id].nome, NMA.nome);
+  assert.ok(doApp.apagados[NMA.id].miniatura);
+  assert.equal((await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'DELETE', token })).status, 400);
+});

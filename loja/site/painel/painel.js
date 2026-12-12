@@ -28,6 +28,7 @@ const ICONE = {
   ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   atualizar: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  lixo: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
   olho: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   busca: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
 };
@@ -479,7 +480,7 @@ async function telaPedido(numero) {
     <section class="secao">
       <div class="titulo-secao"><h2>Peças</h2></div>
       <div class="lista">${p.itens.map((i) => {
-        const prod = estado.catalogo?.produtos.find((x) => x.id === i.id);
+        const prod = estado.catalogo?.produtos.find((x) => x.id === i.id) || estado.catalogo?.apagados?.[i.id];
         return `<div class="item item-pedido" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(String(i.nome).replace(/ \(\)$/, '').replace(/\s*\/\s*/g, ' / '))}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
       }).join('')}</div>
       <div class="cartao" style="margin-top:10px">
@@ -567,6 +568,82 @@ async function garantirCatalogo(forcar = false) {
   return estado.catalogo;
 }
 
+// Excluir: pergunta antes, tira do catálogo e avisa. Pedidos antigos guardam nome e preço da peça,
+// e o servidor guarda nome e foto do produto excluído para o pedido continuar mostrando a miniatura.
+async function excluirProduto(p, botao) {
+  const ok = await perguntar({
+    titulo: `Excluir “${p.nome || 'produto'}”?`,
+    texto: 'Ele sai da loja e do app. Os pedidos que já têm essa peça não mudam. Para tirar da loja só por um tempo, desligue “Mostrar na loja”.',
+    sim: 'Excluir', perigo: true,
+  });
+  if (!ok) return false;
+  const feito = await tentar(() => api.apagarProduto(p.id), botao);
+  if (feito === undefined && !modoDemo()) return false;
+  if (estado.catalogo) {
+    estado.catalogo.produtos = estado.catalogo.produtos.filter((x) => x.id !== p.id);
+    estado.catalogo.apagados = { ...(estado.catalogo.apagados || {}), [p.id]: { nome: p.nome, miniatura: p.miniatura || p.imagens?.[0] || '' } };
+  }
+  vibrar();
+  avisar('Produto excluído.');
+  return true;
+}
+
+// Arrastar um item da lista para a esquerda mostra o botão Excluir (como no app de e-mail do celular).
+function ativarDeslizar(lista, aoExcluir) {
+  const ABERTO = -104;
+  let toque = null;
+  const fecharOutros = (exceto) => lista.querySelectorAll('.deslizar.aberto').forEach((d) => {
+    if (d === exceto) return;
+    d.classList.remove('aberto');
+    d.querySelector('.item').style.transform = '';
+  });
+  lista.addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('.deslizar > .item');
+    if (!item || e.button > 0) return;
+    const linha = item.parentElement;
+    toque = { linha, item, x: e.clientX, y: e.clientY, base: linha.classList.contains('aberto') ? ABERTO : 0, modo: '', dx: 0 };
+  });
+  lista.addEventListener('pointermove', (e) => {
+    if (!toque) return;
+    const dx = e.clientX - toque.x;
+    const dy = e.clientY - toque.y;
+    if (!toque.modo) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      toque.modo = Math.abs(dx) > Math.abs(dy) ? 'lado' : 'rolar';
+      if (toque.modo === 'lado') { fecharOutros(toque.linha); toque.item.style.transition = 'none'; toque.item.setPointerCapture?.(e.pointerId); }
+    }
+    if (toque.modo !== 'lado') return;
+    toque.dx = dx;
+    toque.item.style.transform = `translateX(${Math.max(ABERTO - 40, Math.min(0, toque.base + dx))}px)`;
+  });
+  const soltar = () => {
+    if (!toque) return;
+    const { linha, item, modo, base, dx } = toque;
+    if (modo === 'lado') {
+      item.style.transition = '';
+      const abrir = base + dx < ABERTO / 2;
+      linha.classList.toggle('aberto', abrir);
+      item.style.transform = abrir ? `translateX(${ABERTO}px)` : '';
+      if (abrir) vibrar();
+      linha.dataset.arrastou = '1';
+      setTimeout(() => { delete linha.dataset.arrastou; }, 350);
+    }
+    toque = null;
+  };
+  lista.addEventListener('pointerup', soltar);
+  lista.addEventListener('pointercancel', soltar);
+  lista.addEventListener('click', async (e) => {
+    const botao = e.target.closest('[data-excluir]');
+    if (botao) { e.preventDefault(); await aoExcluir(botao.dataset.excluir); return; }
+    const linha = e.target.closest('.deslizar');
+    if (!linha) return;
+    if (linha.dataset.arrastou || linha.classList.contains('aberto')) {
+      e.preventDefault();
+      if (!linha.dataset.arrastou) fecharOutros(null);
+    } else fecharOutros(null);
+  });
+}
+
 async function telaProdutos() {
   const viva = presa();
   const direita = `<a class="icone-botao" href="#/produtos/novo" aria-label="Novo produto">${ICONE.mais}</a>`;
@@ -584,13 +661,13 @@ async function telaProdutos() {
       const esgotadas = p.variantes.filter((v) => !v.disponivel).length;
       const tudoEsgotado = esgotadas === p.variantes.length;
       const fila = esperando(p);
-      return `<a class="item" href="#/produtos/${encodeURIComponent(p.id)}">
+      return `<div class="deslizar" data-id="${esc(p.id)}"><button type="button" class="excluir-atras" data-excluir="${esc(p.id)}" tabindex="-1">${ICONE.lixo}Excluir</button><a class="item" href="#/produtos/${encodeURIComponent(p.id)}" draggable="false">
         ${p.miniatura ? `<img class="miniatura" src="${esc(foto(p.miniatura))}" alt="" loading="lazy">` : '<span class="miniatura vazia">sem foto</span>'}
         <div class="meio">
           <div class="linha1"><span class="nome">${esc(p.nome)}</span><span class="preco">${p.colecao === 'europa' ? dinheiro(p.variantes[0]?.precos_exterior?.EUR || 0, 'EUR') : dinheiro(p.preco)}</span></div>
           <div class="linha2"><span>${NOMES_CATEGORIA[p.categoria] || ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
           ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
-        </div><span class="seta"></span></a>`;
+        </div><span class="seta"></span></a></div>`;
     }).join('')}</div>` : '<div class="vazio"><strong>Nenhum produto</strong>Mude o filtro ou a busca.</div>';
   };
   $app.innerHTML = `${cabecalho('Produtos', { direita })}
@@ -600,6 +677,13 @@ async function telaProdutos() {
     <div id="lista-produtos"></div>
   </div>`;
   desenharLista();
+  ativarDeslizar($('#lista-produtos'), async (id) => {
+    const p = catalogo.produtos.find((x) => x.id === id);
+    if (p && (await excluirProduto(p))) {
+      $app.querySelectorAll('[data-filtro] small').forEach((s) => { s.textContent = catalogo.produtos.filter((x) => passa(x, s.parentElement.dataset.filtro)).length; });
+      desenharLista();
+    }
+  });
   $('#busca').addEventListener('input', (e) => { estado.buscaProdutos = e.target.value; desenharLista(); });
   $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
     estado.filtroProdutos = b.dataset.filtro;
@@ -702,7 +786,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   const desenhar = () => {
     if (!viva()) return;
     const rolagem = window.scrollY;
-    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a>` })}
+    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<div class="cab-acoes"><a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a><button type="button" class="icone-botao perigo" id="apagar-topo" aria-label="Excluir produto">${ICONE.lixo}</button></div>` })}
     <form id="form-produto" class="tela" novalidate>
       <div class="fotos" id="fotos">
         ${p.imagens.map((src, i) => `<div class="foto ${src.startsWith('enviando:') ? 'enviando' : ''}">
@@ -775,7 +859,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         </div>
       </section>
 
-      ${ehNovo ? '' : '<section class="secao"><button type="button" class="botao perigo largo" id="apagar">Apagar produto</button><p class="nota">Para tirar da loja por um tempo, prefira desligar “Mostrar na loja”.</p></section>'}
+      ${ehNovo ? '' : '<section class="secao"><button type="button" class="botao perigo largo" id="apagar">${ICONE.lixo} Excluir produto</button><p class="nota">Para tirar da loja por um tempo, prefira desligar “Mostrar na loja”.</p></section>'}
       <div class="rodape-fixo"><button class="botao" id="salvar">${ehNovo ? 'Criar produto' : 'Salvar'}</button></div>
     </form>`;
     window.scrollTo(0, rolagem);
@@ -883,16 +967,13 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       vibrar();
       desenhar();
     }));
-    $('#apagar')?.addEventListener('click', async (e) => {
-      const botao = e.currentTarget;
-      if (!(await perguntar({ titulo: `Apagar “${p.nome}”?`, texto: 'Isso não tem volta. Para tirar da loja por um tempo, desligue “Mostrar na loja”.', sim: 'Apagar', perigo: true }))) return;
-      const ok = await tentar(() => api.apagarProduto(p.id), botao);
-      if (ok === undefined && !modoDemo()) return;
-      estado.catalogo.produtos = estado.catalogo.produtos.filter((x) => x.id !== p.id);
+    const excluirEste = async (e) => {
+      if (!(await excluirProduto(p, e.currentTarget))) return;
       mudou = false;
-      avisar('Produto apagado.');
       location.hash = '#/produtos';
-    });
+    };
+    $('#apagar')?.addEventListener('click', excluirEste);
+    $('#apagar-topo')?.addEventListener('click', excluirEste);
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (p.imagens.some((s) => s.startsWith('enviando:'))) { avisar('Espere as fotos terminarem de enviar.', true); return; }

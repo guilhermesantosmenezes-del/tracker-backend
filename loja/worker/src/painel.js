@@ -60,7 +60,7 @@ export async function rotaPainel(request, url, env, cors) {
     if (rota === 'GET resumo') r = await resumo(env);
     else if (rota === 'GET pedidos') r = { pedidos: await lerPedidos(env) };
     else if (rota === 'PATCH pedidos/:chave') r = await alterarPedido(env, chave, await lerJson(request));
-    else if (rota === 'GET catalogo') r = await catalogoAtual(env);
+    else if (rota === 'GET catalogo') r = await catalogoDoPainel(env);
     else if (rota === 'PUT produtos/:chave') r = await salvarProduto(env, chave, await lerJson(request));
     else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
@@ -225,9 +225,21 @@ async function salvarProduto(env, id, corpo) {
 
 async function apagarProduto(env, id) {
   const atual = structuredClone(await catalogoAtual(env));
+  const produto = atual.produtos.find((p) => p.id === id);
+  if (!produto) throw new ErroCliente('Produto não encontrado.');
   atual.produtos = atual.produtos.filter((p) => p.id !== id);
   await gravarCatalogo(env, atual);
+  // Guarda nome e foto (só para o app): pedidos antigos continuam mostrando a miniatura.
+  const apagados = (await env.PEDIDOS.get('produtos-apagados', 'json')) || {};
+  apagados[id] = { nome: produto.nome, miniatura: produto.miniatura || produto.imagens?.[0] || '', apagadoEm: new Date().toISOString() };
+  await env.PEDIDOS.put('produtos-apagados', JSON.stringify(apagados));
   return { ok: true };
+}
+
+async function catalogoDoPainel(env) {
+  const catalogo = await catalogoAtual(env);
+  const apagados = env.PEDIDOS ? (await env.PEDIDOS.get('produtos-apagados', 'json')) || {} : {};
+  return { ...catalogo, apagados };
 }
 
 async function salvarRegras(env, corpo) {
