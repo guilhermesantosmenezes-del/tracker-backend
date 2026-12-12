@@ -390,7 +390,7 @@ function ligarNotificacoesInicio() {
   });
 }
 
-const OPCOES_VISITA = [['desligado', 'Não avisar'], ['cada', 'A cada visitante (no máximo 1 aviso a cada 10 min)'], ['hora', 'Um resumo por hora']];
+const OPCOES_VISITA = [['desligado', 'Não avisar'], ['cada', 'A cada visitante'], ['hora', 'Resumo de hora em hora']];
 
 async function secaoNotificacoes() {
   const caixa = $('#secao-notificacoes');
@@ -406,7 +406,7 @@ async function secaoNotificacoes() {
     ${ligado ? '' : `<button class="botao largo" id="ativar-notif" ${motivo && !ehIphone() && !modoDemo() && Notification.permission !== 'denied' ? 'disabled' : ''}>Ativar notificações neste aparelho</button>`}
     ${info && !info.demonstracao ? `
     <label class="chave" style="margin-top:6px"><span class="rotulo">Venda nova<small>Na hora em que o pagamento é aprovado.</small></span><input type="checkbox" id="notif-vendas" ${a.vendas ? 'checked' : ''}></label>
-    <label class="campo"><span>Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+    <label class="campo"><span>Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select><small class="nota" style="display:block;margin-top:6px">Para não lotar o celular, chega no máximo 1 aviso de visita a cada 10 minutos.</small></label>
     ${ligado ? '<div class="botoes" style="margin-top:14px"><button class="botao claro pequeno" id="testar-notif">Mandar um teste</button><button class="botao claro pequeno" id="desligar-notif">Desligar neste aparelho</button></div>' : ''}` : ''}`;
   $('#ativar-notif')?.addEventListener('click', async (e) => {
     const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
