@@ -135,15 +135,15 @@ test('checkout no Brasil cria pagamento no Mercado Pago com o preço do catálog
   assert.equal(salvo.status, 'aguardando pagamento');
 });
 
-test('Pix com desconto e só Pix na tela de pagamento; 4 camisetas ganham 12%', async () => {
+test('Pix sem desconto (regra da loja) e só Pix na tela de pagamento; 4 camisetas ganham 12%', async () => {
   simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'pref-2', init_point: 'https://mp.teste/pix' } });
   const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
   const quatro = [{ id: NMA, variante: NMA_G, qtd: 2 }, { id: BF, variante: BF_M_OVER, qtd: 2 }];
   const r = await chamar('/api/checkout', { itens: quatro, freteId: 'jet', cliente: clienteBR, pagamento: 'pix' }, env);
   assert.equal(r.status, 200);
   const preferencia = JSON.parse(chamadas[0].opcoes.body);
-  // (2×119,90 + 2×149,90) = 539,60; −12% = 474,85; −5% Pix = 451,11
-  assert.equal(preferencia.items[0].unit_price, 451.11);
+  // (2×119,90 + 2×149,90) = 539,60; −12% = 474,85; Pix sem desconto
+  assert.equal(preferencia.items[0].unit_price, 474.85);
   assert.equal(preferencia.shipments.cost, 0); // frete grátis na opção mais barata (J&T no modo demonstração)
   const excluidos = preferencia.payment_methods.excluded_payment_types.map((t) => t.id);
   assert.ok(excluidos.includes('credit_card') && excluidos.includes('ticket') && !excluidos.includes('bank_transfer'));

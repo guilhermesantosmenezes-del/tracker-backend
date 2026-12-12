@@ -776,7 +776,14 @@ async function paginaCarrinho() {
   const limite = estado.regras.frete_gratis_acima;
   const falta = Math.max(0, limite - conta.totalProdutos);
   const progresso = Math.min(100, (conta.totalProdutos / limite) * 100);
-  const precoLinha = (l) => conta.linhas.find((x) => x.id === l.p.id && x.variante === l.v.id).preco * l.item.qtd;
+  const linhaDaConta = (l) => conta.linhas.find((x) => x.id === l.p.id && x.variante === l.v.id);
+  const precoLinha = (l) => linhaDaConta(l).preco * l.item.qtd;
+  const valorLinha = (l) => {
+    const c = linhaDaConta(l);
+    if (c.precoBrinde == null) return dinheiro(precoLinha(l), moeda);
+    const comBrinde = c.precoBrinde + c.preco * (l.item.qtd - 1);
+    return `<s>${dinheiro(precoLinha(l), moeda)}</s> ${comBrinde > 0 ? dinheiro(comBrinde, moeda) : 'Grátis'}<small class="selo-brinde">Brinde</small>`;
+  };
   $conteudo.innerHTML = `
     <section class="pagina">
       <h1>Carrinho</h1>
@@ -797,7 +804,7 @@ async function paginaCarrinho() {
             <div class="qtd"><button data-menos="${l.i}" aria-label="Diminuir">−</button><span>${l.item.qtd}</span><button data-mais="${l.i}" aria-label="Aumentar">+</button></div>
             <button class="remover" data-remover="${l.i}">Remover</button>
           </div>
-          <strong>${dinheiro(precoLinha(l), moeda)}</strong>
+          <strong>${valorLinha(l)}</strong>
         </div>`).join('')}
       <div class="carrinho-acoes">
         <div class="resumo">
@@ -908,8 +915,8 @@ function paginaCheckout() {
     form.querySelectorAll('.so-brasil').forEach((el) => { el.hidden = !br; });
     const moeda = moedaDoPais(estado.tabelaFrete, $pais.value);
     document.getElementById('forma-pagamento').innerHTML = br
-      ? `${pctPix() ? `<label class="escolha"><input type="radio" name="pagamento" value="pix" checked><span>Pix<small>${pctPix()}% de desconto, aprovado na hora</small></span><span class="valor" id="valor-pix"></span></label>` : ''}
-         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago" ${pctPix() ? '' : 'checked'}><span>Cartão de crédito<small>${parcelas()}x sem juros ou até ${estado.regras.parcelas_max}x</small></span></label>
+      ? `<label class="escolha"><input type="radio" name="pagamento" value="pix" checked><span>Pix<small>${pctPix() ? `${pctPix()}% de desconto, aprovado na hora` : 'Aprovado na hora'}</small></span><span class="valor" id="valor-pix"></span></label>
+         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago"><span>Cartão de crédito<small>${parcelas()}x sem juros ou até ${estado.regras.parcelas_max}x</small></span></label>
          <label class="escolha"><input type="radio" name="pagamento" value="boleto"><span>Boleto<small>Compensa em até 3 dias úteis</small></span></label>`
       : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Cartão ou PayPal<small>Valores em ${moeda === 'EUR' ? 'euro' : 'dólar'}. ${temEuropaNoCarrinho() ? 'Enviado de dentro da Europa, sem taxa de importação.' : 'Taxas de importação, se houver, são pagas na entrega.'}</small></span></label>`;
     const rotuloCpf = () => { document.getElementById('rotulo-cpf').textContent = form.elements.pagamento?.value === 'boleto' ? 'CPF (obrigatório no boleto)' : 'CPF (para a nota e o envio)'; };
@@ -934,16 +941,18 @@ function paginaCheckout() {
     alvo.innerHTML = `<legend>Brindes com a camiseta</legend>
       <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, escolha 1 brinde, que sai pelo preço da direita.</p>
       <div class="escolhas">
-      ${lista.flatMap((p) => p.variantes.filter((v) => aVenda(p, v) && precosDoBrinde(p, v)).map((v) => {
+      ${lista.flatMap((p) => p.variantes.filter((v) => aVenda(p, v) && precosDoBrinde(p, v)).map((v) => ({ p, v })))
+        .sort((a, b) => estado.carrinho.some((i) => i.id === b.p.id && i.variante === b.v.id) - estado.carrinho.some((i) => i.id === a.p.id && i.variante === a.v.id))
+        .map(({ p, v }) => {
         const b = precosDoBrinde(p, v);
         const especial = camisetas >= 2 ? b.com2 : b.com1;
         const nomeVariante = v.valores.length ? bonito(v.valores.join(', ')) : '';
         const marcado = estado.carrinho.some((i) => i.id === p.id && i.variante === v.id);
         return `<label class="escolha brinde-item"><input type="radio" name="brinde" data-brinde="${esc(p.id)}" data-variante="${esc(v.id)}" ${marcado ? 'checked' : ''}>
           <img src="${esc(pequena(p.miniatura))}" alt="" width="48" height="60" loading="lazy">
-          <span>${esc(partesDoNome(p).nome)}${nomeVariante ? `<small>${esc(nomeVariante)}</small>` : ''}</span>
+          <span>${esc(partesDoNome(p).nome)}${nomeVariante ? `<small>${esc(nomeVariante)}</small>` : ''}${marcado ? '<small class="selo-brinde">Já está no seu carrinho</small>' : ''}</span>
           <span class="valor"><s>${brl(v.preco)}</s> <b class="${especial > 0 ? '' : 'gratis'}">${especial > 0 ? brl(especial) : 'Grátis'}</b></span></label>`;
-      })).join('')}
+      }).join('')}
       <label class="escolha"><input type="radio" name="brinde" id="sem-brinde" ${escolhido ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
       </div>`;
     const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
@@ -1170,7 +1179,7 @@ function resumoCheckout() {
   if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
-    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
+    ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}${l.precoBrinde != null ? '<small class="selo-brinde">Brinde</small>' : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoBrinde ? `<div class="desconto"><span>Brinde com camiseta</span><span>−${brl(conta.descontoBrinde)}</span></div>` : ''}

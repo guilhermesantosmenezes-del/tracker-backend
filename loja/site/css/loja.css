@@ -632,3 +632,5 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .brinde-item img { width: 48px; height: 60px; object-fit: cover; background: var(--preto-2); flex: none; }
 .brinde-item select { display: block; margin-top: 6px; height: 34px; padding: 0 8px; font-size: 13px; width: auto; }
 .brinde-item .valor s { color: var(--cinza); font-weight: 400; margin-right: 4px; }
+.selo-brinde { display: block; color: var(--destaque, #e8c547); font-size: .75rem; letter-spacing: .02em; margin-top: 2px; }
+.carrinho-linha strong s { opacity: .55; font-weight: 400; margin-right: 4px; }
