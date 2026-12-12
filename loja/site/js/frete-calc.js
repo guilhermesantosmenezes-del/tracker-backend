@@ -141,14 +141,39 @@ export function somarEnvioDoBrasil(tabela, pais, itens, opcoesEuropa) {
 }
 
 // "chega entre 15/12 e 18/12", contando só dias úteis: produção da peça (até `producao` dias) + prazo do frete.
+// Feriados nacionais (fixos e os que dependem da Páscoa): não contam como dia útil.
+function pascoa(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+const chave = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const feriadosDoAno = new Map();
+function ehFeriado(d) {
+  const ano = d.getFullYear();
+  if (!feriadosDoAno.has(ano)) {
+    const fixos = ['1-1', '4-21', '5-1', '9-7', '10-12', '11-2', '11-15', '11-20', '12-25'].map((md) => { const [m, dd] = md.split('-'); return `${ano}-${m}-${dd}`; });
+    const p = pascoa(ano);
+    const relativo = (n) => { const x = new Date(p); x.setDate(x.getDate() + n); return chave(x); };
+    feriadosDoAno.set(ano, new Set([...fixos, relativo(-48), relativo(-47), relativo(-2), relativo(60)])); // Carnaval, Sexta-feira Santa, Corpus Christi
+  }
+  return feriadosDoAno.get(ano).has(chave(d));
+}
+export function somarDiasUteis(data, n) {
+  const d = new Date(data);
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6 && !ehFeriado(d)) n -= 1; }
+  return d;
+}
+const fmtData = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+// Data de entrega mostrada ao cliente: o prazo da transportadora + os dias úteis de produção.
+// Ex.: a Jadlog entregaria em 17/12 → o site mostra 17/12 + 5 dias úteis.
 export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date(), diasMax = diasUteis) {
-  const somarUteis = (data, n) => {
-    const d = new Date(data);
-    while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6) n -= 1; }
-    return d;
-  };
-  const fmt = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
-  return `chega entre ${fmt(somarUteis(hoje, diasUteis + 1))} e ${fmt(somarUteis(hoje, diasMax + producao))}`;
+  const ate = somarDiasUteis(hoje, diasMax + producao);
+  if (diasMax === diasUteis) return `chega até ${fmtData(ate)}`;
+  return `chega entre ${fmtData(somarDiasUteis(hoje, diasUteis + producao))} e ${fmtData(ate)}`;
 }
 
 // "4 a 7 dias úteis" (Printful e exterior) vira a mesma janela de datas, somando a produção.
