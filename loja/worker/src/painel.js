@@ -40,7 +40,7 @@ const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
 const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
 const STATUS_VENDA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
 const STATUS_A_ENVIAR = ['pago', 'em produção', 'embalado'];
-const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping'];
+const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping', 'esquecer'];
 const DIA_MS = 86400000;
 const FUSO_BRASIL_MS = -3 * 3600000;
 
@@ -376,9 +376,9 @@ async function resumo(env) {
   if (env.ACESSOS) {
     await prepararBanco(env);
     const linha = await env.ACESSOS.prepare(
-      "SELECT COUNT(DISTINCT visitante) AS pessoas, SUM(tipo = 'pagina') AS paginas FROM visitas WHERE dia = ?",
-    ).bind(hoje).first();
-    visitas = { pessoas: linha?.pessoas || 0, paginas: linha?.paginas || 0 };
+      "SELECT COUNT(DISTINCT visitante) AS pessoas, SUM(tipo = 'pagina') AS paginas, COUNT(DISTINCT CASE WHEN COALESCE(ate, quando) >= ? THEN visita END) AS agora FROM visitas WHERE dia = ?",
+    ).bind(Date.now() - ONLINE_MS, hoje).first();
+    visitas = { pessoas: linha?.pessoas || 0, paginas: linha?.paginas || 0, agora: linha?.agora || 0 };
   }
   return {
     hoje: somar(doPeriodo(hoje)),
@@ -457,6 +457,11 @@ async function registrarVisita(request, env, cors) {
   if (!pagina.startsWith('/') || visita.length < 8) return vazio;
   const agora = Date.now();
   await prepararBanco(env);
+  if (tipo === 'esquecer') {
+    // A pessoa tocou em "Não contar": apaga o que esta visita (anônima) já tinha enviado.
+    await env.ACESSOS.prepare('DELETE FROM visitas WHERE visita = ? AND visitante = visita').bind(visita).run();
+    return vazio;
+  }
   if (tipo === 'ping') {
     // A pessoa continua na página: atualiza o "até quando" da última página dessa visita.
     await env.ACESSOS.prepare(

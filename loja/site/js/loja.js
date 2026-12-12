@@ -50,14 +50,8 @@ function registrar(tipo, pagina) {
   let escolha = null;
   try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { /* navegador sem armazenamento */ }
   if (escolha === 'nao') return;
-  // Enquanto o aviso de privacidade está aberto, segura as visitas por alguns segundos:
-  // se a pessoa tocar em "Não contar", nada é enviado.
-  if (!escolha && !registrar.liberado) {
-    registrar.fila = [...(registrar.fila || []), [tipo, pagina]];
-    clearTimeout(registrar.t);
-    registrar.t = setTimeout(() => liberarContador(true), 8000);
-    return;
-  }
+  // Antes da escolha no aviso, a visita já conta na hora, mas só com o número desta aba (anônimo).
+  // Se a pessoa tocar em "Não contar", o servidor apaga o que esta visita enviou.
   const sorteio = () => Math.random().toString(36).slice(2) + Date.now().toString(36);
   // "s": número desta visita (some quando a aba fecha).
   let s = sessionStorage.getItem('paranoia-visita');
@@ -1329,11 +1323,9 @@ function formularioConta(modo, aviso = '') {
 }
 
 function liberarContador(enviar) {
-  clearTimeout(registrar.t);
-  const fila = registrar.fila || [];
-  registrar.fila = [];
-  registrar.liberado = enviar;
-  if (enviar) fila.forEach(([tipo, pagina]) => registrar(tipo, pagina));
+  if (enviar || MODO_DEMO || !navigator.sendBeacon) return;
+  const s = sessionStorage.getItem('paranoia-visita');
+  if (s) navigator.sendBeacon(`${API}/api/visita`, JSON.stringify({ t: 'esquecer', p: '/', s }));
 }
 
 function avisoDePrivacidade() {

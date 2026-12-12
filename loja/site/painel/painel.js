@@ -217,7 +217,7 @@ async function telaInicio() {
         <div><div class="valor">${somaMoedas(r.hoje.porMoeda)}</div><div class="sub">${r.hoje.pedidos} ${r.hoje.pedidos === 1 ? 'pedido pago' : 'pedidos pagos'}</div></div>
       </div>
       <a class="kpi ${r.aEnviar ? 'chama' : ''}" href="#/pedidos?filtro=pago"><span class="etiqueta">A enviar</span><div><div class="valor">${r.aEnviar}</div><div class="sub">${r.aguardando} aguardando pagamento</div></div></a>
-      <a class="kpi" href="#/acessos"><span class="etiqueta">Visitantes hoje</span><div><div class="valor">${r.visitas ? numeroBr(r.visitas.pessoas) : '—'}</div><div class="sub">${r.visitas ? `${numeroBr(r.visitas.paginas)} páginas vistas` : 'contador desligado'}</div></div></a>
+      <a class="kpi" href="#/acessos"><span class="etiqueta">Visitantes hoje</span><div><div class="valor">${r.visitas ? numeroBr(r.visitas.pessoas) : '—'}</div><div class="sub" id="kpi-agora">${r.visitas ? (r.visitas.agora ? `<i class="ponto"></i> ${r.visitas.agora} na loja agora` : `${numeroBr(r.visitas.paginas)} páginas vistas`) : 'contador desligado'}</div></div></a>
       <div class="kpi"><span class="etiqueta">7 dias</span><div><div class="valor">${dinheiroCurto(r.semana.porMoeda.BRL || 0)}</div><div class="sub">${r.semana.pedidos} ${r.semana.pedidos === 1 ? 'pedido' : 'pedidos'}</div></div></div>
       <div class="kpi"><span class="etiqueta">30 dias</span><div><div class="valor">${dinheiroCurto(r.mes.porMoeda.BRL || 0)}</div><div class="sub">${r.mes.pedidos} ${r.mes.pedidos === 1 ? 'pedido' : 'pedidos'}${r.mes.porMoeda.EUR || r.mes.porMoeda.USD ? ' + exterior' : ''}</div></div></div>
     </div>
@@ -250,6 +250,18 @@ async function telaInicio() {
   </div>`;
   ligarInstalar();
   ligarNotificacoesInicio();
+  // Quem está na loja agora: atualiza sozinho a cada 20 s enquanto o Início estiver aberto.
+  clearInterval(telaInicio.relogio);
+  telaInicio.relogio = setInterval(async () => {
+    if (!viva()) { clearInterval(telaInicio.relogio); return; }
+    if (document.visibilityState !== 'visible') return;
+    const novo = await api.resumo().catch(() => null);
+    const caixa = $('#kpi-agora');
+    if (!novo?.visitas || !caixa) return;
+    caixa.innerHTML = novo.visitas.agora ? `<i class="ponto"></i> ${novo.visitas.agora} na loja agora` : `${numeroBr(novo.visitas.paginas)} páginas vistas`;
+    const valor = caixa.previousElementSibling;
+    if (valor) valor.textContent = numeroBr(novo.visitas.pessoas);
+  }, 20000);
   desenharCarrinhos(viva);
   desenharResumoInscritos(viva);
 }
