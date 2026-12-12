@@ -615,3 +615,8 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .cartao-numero b { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); font: 700 12px var(--mono); text-transform: uppercase; color: var(--destaque); pointer-events: none; }
 .cartao-seguro { margin: 0; }
 .campo-erro { border-color: #e5484d !important; }
+
+/* Botão EN / PT da Europe Collection */
+.botao-idioma { position: fixed; left: 16px; bottom: 16px; z-index: 40; display: flex; border: 1px solid var(--linha); background: var(--preto); }
+.botao-idioma button { min-width: 44px; min-height: 40px; border: 0; background: none; color: var(--cinza); font: 700 13px var(--mono); letter-spacing: .06em; cursor: pointer; }
+.botao-idioma button[aria-pressed="true"] { background: var(--destaque); color: var(--preto); }
