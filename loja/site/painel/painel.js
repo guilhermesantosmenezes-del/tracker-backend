@@ -1057,9 +1057,9 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       </section>
 
       ${p.categoria === 'acessorio' ? `<section class="secao">
-        <div class="titulo-secao"><h2>Brinde</h2></div>
+        <div class="titulo-secao"><h2>Brinde no checkout</h2></div>
         <div class="cartao">
-          <label class="chave" style="padding:2px 0"><span class="rotulo"><b>Pode ser brinde</b><small>Sai mais barato (ou de graça) para quem compra camiseta.</small></span><input type="checkbox" id="brinde" ${p.brinde ? 'checked' : ''}></label>
+          <label class="chave" style="padding:2px 0"><span class="rotulo"><b>Mostrar no checkout</b><small>Entra na lista de brindes do checkout para quem compra camiseta, com o preço cheio riscado e o preço com desconto.</small></span><input type="checkbox" id="brinde" ${p.brinde ? 'checked' : ''}></label>
           <div id="brinde-precos" ${p.brinde ? '' : 'hidden'}>
             <div class="duas">
               <label class="campo"><span>Com 1 camiseta</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde="com1" value="${campoDinheiro(p.brinde?.com1 ?? 5)}"></div></label>
