@@ -64,6 +64,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET catalogo') r = await catalogoDoPainel(env);
     else if (rota === 'PUT produtos/:chave') r = await salvarProduto(env, chave, await lerJson(request));
     else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
+    else if (rota === 'PUT categorias') r = await salvarCategorias(env, await lerJson(request));
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
     else if (rota === 'POST imagens') r = await receberImagem(request, url, env);
     else if (rota === 'GET acessos') r = await acessos(env, Number(url.searchParams.get('dias')) || 7);
@@ -181,6 +182,8 @@ function normalizarProduto(id, p) {
       preco_de: numero(v.preco_de, 0.01) || null,
       precos_exterior: exterior,
       disponivel: v.disponivel !== false,
+      // Quantidade em estoque: sem número = sem controle (ilimitado).
+      ...(estoqueDe(v.estoque) !== null ? { estoque: estoqueDe(v.estoque) } : {}),
     };
   });
   if (!variantes.length) throw new ErroCliente('O produto precisa de pelo menos uma variação.');
@@ -207,7 +210,74 @@ function normalizarProduto(id, p) {
     },
     ...(p.url_nuvemshop ? { url_nuvemshop: texto(p.url_nuvemshop, 300) } : {}),
     ...(p.oculto ? { oculto: true } : {}),
+    ...(p.esgotado ? { esgotado: true } : {}),
+    ...(p.categoria === 'acessorio' && slug(p.subcategoria) ? { subcategoria: slug(p.subcategoria) } : {}),
+    ...(destaquesDe(p.destaques).length ? { destaques: destaquesDe(p.destaques) } : {}),
+    ...(p.categoria === 'acessorio' && brindeDe(p.brinde) ? { brinde: brindeDe(p.brinde) } : {}),
   };
+}
+
+const estoqueDe = (v) => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Math.trunc(Number(v));
+  return Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
+};
+
+// Destaques (as caixinhas da página do produto): até 4 pares [título, texto].
+function destaquesDe(lista) {
+  return (Array.isArray(lista) ? lista : [])
+    .map((d) => (Array.isArray(d) ? [texto(d[0], 40), texto(d[1], 140)] : [texto(d?.titulo, 40), texto(d?.texto, 140)]))
+    .filter(([t, x]) => t || x)
+    .slice(0, 4);
+}
+
+// Brinde: preço de 1 unidade com 1 camiseta (com1) e com 2 ou mais (com2), em reais.
+function brindeDe(b) {
+  if (!b || typeof b !== 'object') return null;
+  const com1 = numero(b.com1 ?? b.com_1, 0, 100000);
+  const com2 = numero(b.com2 ?? b.com_2, 0, 100000);
+  if (com1 === null || com2 === null) return null;
+  return { com1, com2 };
+}
+
+// Categorias de acessório (cinzeiros, bolsas...): ficam em regras.categorias_acessorio.
+export function categoriasDeAcessorio(catalogo) {
+  return catalogo.regras?.categorias_acessorio || catalogo.categorias_acessorios || [];
+}
+
+async function salvarCategorias(env, corpo) {
+  const vistos = new Set();
+  const lista = (Array.isArray(corpo?.categorias) ? corpo.categorias : []).map((c) => {
+    const nome = texto(c?.nome, 40);
+    const id = slug(c?.id) || slug(nome);
+    return { id, nome };
+  }).filter((c) => c.id && c.nome && !vistos.has(c.id) && vistos.add(c.id)).slice(0, 30);
+  const atual = structuredClone(await catalogoAtual(env));
+  atual.regras = { ...(atual.regras || {}), categorias_acessorio: lista };
+  delete atual.categorias_acessorios;
+  // Acessório de categoria apagada fica sem categoria.
+  const ids = new Set(lista.map((c) => c.id));
+  for (const p of atual.produtos) if (p.subcategoria && !ids.has(p.subcategoria)) delete p.subcategoria;
+  await gravarCatalogo(env, atual);
+  return { categorias: lista };
+}
+
+// Pedido pago: baixa a quantidade das variações que têm estoque controlado.
+export async function baixarEstoque(env, itens) {
+  if (!env.PEDIDOS || !Array.isArray(itens) || !itens.length) return [];
+  const atual = structuredClone(await catalogoAtual(env));
+  const zerados = [];
+  let mudou = false;
+  for (const item of itens) {
+    const produto = atual.produtos.find((p) => p.id === item.id);
+    const variante = produto?.variantes.find((v) => v.id === item.variante);
+    if (!variante || typeof variante.estoque !== 'number') continue;
+    variante.estoque = Math.max(0, variante.estoque - (Number(item.qtd) || 1));
+    mudou = true;
+    if (variante.estoque === 0) zerados.push(`${produto.nome}${variante.valores.length ? ` (${variante.valores.join(', ')})` : ''}`);
+  }
+  if (mudou) await gravarCatalogo(env, atual);
+  return zerados;
 }
 
 async function salvarProduto(env, id, corpo) {
@@ -334,6 +404,7 @@ async function alterarPedido(env, numeroPedido, corpo) {
   if (mudouStatus && pedido.status === 'pago') {
     await esquecerCarrinho(env, pedido.cliente?.email);
     if (pedido.cupom) await marcarCupomUsado(env, pedido.cliente?.email, pedido.numero);
+    if (!pedido.estoqueBaixado) { await baixarEstoque(env, pedido.itens); pedido.estoqueBaixado = true; }
   }
   // Peça da Europe Collection: cria o pedido na Printful ao marcar como pago, ou de novo pelo botão do app se tiver falhado.
   if ((mudouStatus && pedido.status === 'pago') || (corpo.printful === 'enviar' && STATUS_VENDA.includes(pedido.status))) {

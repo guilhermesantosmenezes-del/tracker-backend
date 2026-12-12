@@ -347,3 +347,31 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .icone-botao.perigo svg { stroke: var(--erro); }
 .botao.perigo svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .kpi .sub .ponto { display: inline-block; vertical-align: 1px; margin-right: 4px; }
+
+/* Estoque com quantidade, esgotado geral, categorias, brinde e destaques */
+.esgotado-geral input:checked { background: var(--erro); }
+.estoque.apagado { opacity: .45; }
+.estoque-cab, .linha-estoque { display: grid; grid-template-columns: minmax(0, 1fr) 76px 56px; gap: 10px; align-items: center; }
+.estoque-cab { font: 700 11px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--suave); padding-bottom: 6px; }
+.estoque-cab span:not(:first-child) { text-align: center; }
+.linha-estoque { padding: 8px 0; border-top: 1px solid var(--linha); }
+.linha-estoque .rotulo { font-size: 14.5px; cursor: pointer; }
+.linha-estoque .rotulo small { display: block; font-size: 12px; }
+.linha-estoque .zerou { color: var(--erro); }
+.linha-estoque .qtd { min-height: 40px; padding: 8px 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.linha-estoque .chave { padding: 0; justify-content: center; }
+.subfiltros { margin-top: -6px; }
+.subfiltros .filtro { padding: 6px 12px; font-size: 13px; }
+.subfiltros .editar-cats { color: var(--acento); border-color: color-mix(in srgb, var(--acento) 45%, transparent); text-decoration: none; }
+.categorias { padding-top: 4px; padding-bottom: 4px; }
+.categoria { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--linha); }
+.categoria:first-child { border-top: 0; }
+.cat-nome { flex: 1; text-align: left; background: none; border: 0; padding: 6px 0; color: var(--texto); cursor: pointer; font: inherit; }
+.cat-nome small { display: block; color: var(--suave); font-size: 12.5px; }
+.categoria .filtro { padding: 6px 12px; }
+.categoria .filtro:disabled { opacity: .3; }
+.destaques { display: grid; gap: 12px; }
+.destaque { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 6px 10px; }
+.destaque .num { grid-row: span 2; align-self: start; margin-top: 12px; font: 700 13px var(--mono); color: var(--acento); }
+.destaque .entrada { min-height: 42px; padding: 9px 12px; }
+.destaque .entrada:first-of-type { font-weight: 600; }
