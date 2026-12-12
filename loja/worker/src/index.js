@@ -180,11 +180,11 @@ async function freteMelhorEnvio(cep, itens, env) {
     return freteBrasilTabela(tabelaFrete, cep, itens);
   }
   const servicos = await resposta.json();
-  // Só as transportadoras que coletam ou têm ponto de postagem na cidade da loja (FRETE_TRANSPORTADORAS).
-  const permitidas = String(env.FRETE_TRANSPORTADORAS || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  // Só os serviços que podem ser postados na cidade da loja (FRETE_SERVICOS, ids do Melhor Envio).
+  const permitidos = String(env.FRETE_SERVICOS || '').split(',').map((t) => t.trim()).filter(Boolean);
   const opcoes = servicos
     .filter((s) => !s.error && s.price)
-    .filter((s) => !permitidas.length || permitidas.includes(String(s.company?.name || '').toLowerCase()))
+    .filter((s) => !permitidos.length || permitidos.includes(String(s.id)))
     .map((s) => ({
       id: `me-${s.id}`,
       // "Jadlog .Package", "Correios PAC", "Loggi Express": transportadora primeiro, sem repetir o nome.
@@ -476,7 +476,7 @@ async function rotaAdminAgencias(request, url, env) {
   for (const e of empresas) {
     const r = await fetch(`${base}/api/v2/me/shipment/agencies?company=${e.id}&country=BR&state=${uf}&city=${encodeURIComponent(cidade)}`, { headers: cabecalhos });
     const ag = await r.json().catch(() => []);
-    resultado.push({ id: e.id, nome: e.name, servicos: (e.services || []).map((s) => `${s.id} ${s.name}`), agencias: Array.isArray(ag) ? ag.map((a) => `${a.name} · ${a.address?.address || ''} ${a.address?.number || ''} · ${a.address?.city?.city || ''}`) : ag });
+    resultado.push({ id: e.id, nome: e.name, servicos: (e.services || []).map((s) => `${s.id} ${s.name}`), agencias: Array.isArray(ag) ? ag.map((a) => `${a.name} · ${a.address?.address || ''} ${a.address?.number || ''} · ${a.address?.city?.city || ''}`) : ag, ...(url.searchParams.get('bruto') ? { bruto: ag } : {}) });
   }
   return { cidade, uf, resultado };
 }

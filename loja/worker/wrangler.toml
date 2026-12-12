@@ -27,9 +27,11 @@ EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
 EMAIL_RESPOSTA = "contato@suaparanoia.com.br"
 # "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
 MELHOR_ENVIO_SANDBOX = "nao"
-# Transportadoras com agência ou ponto de postagem em Ponte Nova (conferido no Melhor Envio em 12/12/2026).
-# Loggi, Azul, LATAM, Total Express, Buslog e iMile não têm ponto aqui.
-FRETE_TRANSPORTADORAS = "Correios,Jadlog,JeT"
+# Serviços do Melhor Envio que podem ser postados em Ponte Nova (conferido em 12/12/2026 em GET /api/admin/agencias):
+# 1 Correios PAC, 2 Correios SEDEX, 3 Jadlog .Package, 4 Jadlog .Com, 33 J&T Standard.
+# Fora: Jadlog .Package Centralizado (27, os pontos daqui não aceitam), Mini Envios (17), Loggi, Azul, LATAM,
+# Total Express, Buslog e iMile (sem ponto na cidade).
+FRETE_SERVICOS = "1,2,3,4,33"
 PAYPAL_SANDBOX = "sim"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).

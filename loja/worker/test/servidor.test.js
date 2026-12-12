@@ -348,3 +348,14 @@ test('Europe Collection paga vai sozinha para a Printful, e o envio dela marca o
   const final = JSON.parse(PEDIDOS.dados.get(`pedido:${numero}`));
   assert.deepEqual([final.status, final.rastreio, final.linkRastreio], ['enviado', 'PT123', 'https://dhl/PT123']);
 });
+
+test('frete: só os serviços de FRETE_SERVICOS aparecem', async () => {
+  simularApis({ 'melhorenvio.com.br/api/v2/me/shipment/calculate': [
+    { id: 27, name: '.Package Centralizado', price: '15.00', delivery_time: 5, company: { name: 'Jadlog' } },
+    { id: 3, name: '.Package', price: '19.00', delivery_time: 5, company: { name: 'Jadlog' } },
+    { id: 31, name: 'Express', price: '14.00', delivery_time: 4, company: { name: 'Loggi' } },
+  ] });
+  const env = { MELHOR_ENVIO_TOKEN: 'tok', CEP_ORIGEM: '35430-205', FRETE_SERVICOS: '1,2,3,4,33' };
+  const { opcoes } = await (await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '01310100' } }, env)).json();
+  assert.deepEqual(opcoes.map((o) => o.id), ['me-3']);
+});
