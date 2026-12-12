@@ -624,3 +624,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .topo > .botao-idioma.no-topo { grid-column: 1; grid-row: 1; justify-self: start; align-self: center; margin-left: 56px; z-index: 2; }
 .botao-idioma.no-topo button { min-width: 34px; min-height: 30px; font-size: 12px; }
 @media (max-width: 600px) { .topo > .botao-idioma.no-topo { margin-left: 48px; } .botao-idioma.no-topo button { min-width: 30px; min-height: 28px; font-size: 11px; } }
+.brinde-aviso { margin: 16px 0 0; padding: 12px 14px; border: 1px dashed var(--destaque); color: var(--branco); font-size: 14px; line-height: 1.45; }
+.brinde-aviso strong { color: var(--destaque); }
+.card-selo.destaque { background: var(--destaque); color: var(--preto); border-color: var(--destaque); }

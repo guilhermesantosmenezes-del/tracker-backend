@@ -40,6 +40,16 @@ export function precoVariante(variante, moeda = 'BRL') {
 }
 
 // Recebe itens já validados: [{ produto, variante, qtd }].
+// Preços de brinde do produto ({ com1, com2 } em R$), ou null. Aceita também com_1/com_2.
+export function precosDoBrinde(produto) {
+  const b = produto?.brinde;
+  if (!b || produto.colecao) return null;
+  const com1 = Number(b.com1 ?? b.com_1);
+  const com2 = Number(b.com2 ?? b.com_2);
+  if (!Number.isFinite(com1) || !Number.isFinite(com2)) return null;
+  return { com1: Math.max(0, com1), com2: Math.max(0, com2) };
+}
+
 export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0 } = {}) {
   const linhas = itens.map(({ produto, variante, qtd }) => ({
     id: produto.id,
@@ -50,8 +60,23 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
     preco: precoVariante(variante, moeda),
     categoria: produto.categoria,
     colecao: produto.colecao || null,
+    brinde: precosDoBrinde(produto),
   }));
   const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
+
+  // Brinde: com 1 camiseta no carrinho, 1 unidade de cada produto-brinde sai pelo preço "com1";
+  // com 2 ou mais, pelo "com2" (normalmente grátis). Só em real. Unidades extras pagam o preço normal.
+  const camisetas = linhas.filter((l) => !l.colecao && l.categoria === 'camiseta').reduce((s, l) => s + l.qtd, 0);
+  const jaUsado = new Set();
+  let descontoBrinde = 0;
+  for (const l of linhas) {
+    if (!l.brinde || moeda !== 'BRL' || !camisetas || jaUsado.has(l.id)) continue;
+    jaUsado.add(l.id);
+    const preco = camisetas >= 2 ? l.brinde.com2 : l.brinde.com1;
+    const desconto = Math.max(0, l.preco - preco);
+    if (desconto > 0) { l.precoBrinde = preco; descontoBrinde += desconto; }
+  }
+  descontoBrinde = arredondar(descontoBrinde);
 
   const categorias = regras.desconto_quantidade_categorias || [];
   const elegiveis = linhas.filter((l) => !l.colecao && categorias.includes(l.categoria));
@@ -63,14 +88,14 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
 
   // Cupom (ex.: 10% na primeira compra): só em real, fora da Europe Collection,
   // e não soma com o desconto por quantidade. Vale o que for maior para o cliente.
-  const baseCupom = linhas.filter((l) => !l.colecao).reduce((s, l) => s + l.preco * l.qtd, 0);
+  const baseCupom = linhas.filter((l) => !l.colecao).reduce((s, l) => s + l.preco * l.qtd, 0) - descontoBrinde;
   const pctCupom = moeda === 'BRL' ? cupomPercentual || 0 : 0;
   let descontoCupom = arredondar(baseCupom * pctCupom / 100);
   const cupomAplicado = descontoCupom > 0 && descontoCupom > descontoQuantidade;
   if (cupomAplicado) descontoQuantidade = 0; else descontoCupom = 0;
 
   const pctPix = pix && moeda === 'BRL' ? regras.desconto_pix_percentual || 0 : 0;
-  const descontoPix = arredondar((subtotal - descontoQuantidade - descontoCupom) * pctPix / 100);
+  const descontoPix = arredondar((subtotal - descontoBrinde - descontoQuantidade - descontoCupom) * pctPix / 100);
 
   // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%" (só quando já há camiseta no carrinho).
   const proximaFaixa = qtdElegivel > 0 && [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
@@ -85,7 +110,9 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
     percentualCupom: cupomAplicado ? pctCupom : 0,
     cupomIgnorado: pctCupom > 0 && !cupomAplicado,
     descontoPix,
-    totalProdutos: arredondar(subtotal - descontoQuantidade - descontoCupom - descontoPix),
+    descontoBrinde,
+    camisetas,
+    totalProdutos: arredondar(subtotal - descontoBrinde - descontoQuantidade - descontoCupom - descontoPix),
     proximaFaixa: proximaFaixa ? { faltam: proximaFaixa.minimo - qtdElegivel, percentual: proximaFaixa.percentual } : null,
   };
 }

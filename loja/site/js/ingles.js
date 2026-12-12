@@ -12,6 +12,10 @@ export const idiomaEscolhido = () => { try { return localStorage.getItem(CHAVE) 
 export function escolherIdioma(idioma) { try { localStorage.setItem(CHAVE, idioma); } catch { /* modo privado */ } }
 
 const DIC = {
+  'Feita sob encomenda': 'Made to order',
+  'produzida depois do pagamento': 'made after you pay',
+  'Enviada da Europa': 'Ships from Europe',
+  'sem taxa de importação': 'no import fees',
   'A gente conta as visitas para melhorar a loja: só as páginas vistas e o tempo em cada uma, com um número anônimo. Sem nome, e-mail ou IP.': 'We count visits to improve the shop: only the pages seen and the time on each, with an anonymous number. No name, email or IP.',
   'Saiba mais': 'Learn more',
   'Não contar': "Don't count",

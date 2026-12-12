@@ -239,12 +239,14 @@ async function rotaCheckout(corpo, env) {
       const europa = produto?.colecao === 'europa';
       return {
         id: l.id, variante: l.variante, nome: l.detalhe ? `${l.nome} (${l.detalhe})` : l.nome, qtd: l.qtd, preco: l.preco,
+        ...(l.precoBrinde != null ? { precoBrinde: l.precoBrinde } : {}),
         // Peça da Europe Collection: vai para a Printful quando o pagamento cair.
         ...(europa ? { europa: true, ...(variante?.printful_sync_id ? { printful_sync_id: variante.printful_sync_id } : {}) } : {}),
       };
     }),
     subtotal: carrinho.subtotal,
-    descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0)),
+    descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0) + (carrinho.descontoBrinde || 0)),
+    ...(carrinho.descontoBrinde ? { brinde: carrinho.descontoBrinde } : {}),
     ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, desconto: carrinho.descontoCupom } } : {}),
     frete: { id: frete.id, nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
     total: arredondar(carrinho.totalProdutos + frete.preco),

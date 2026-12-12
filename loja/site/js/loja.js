@@ -3,8 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete,
-} from './frete-calc.js';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
@@ -21,7 +20,7 @@ const PAISES = [
   ['CH', 'Suíça'], ['SE', 'Suécia'], ['NO', 'Noruega'], ['DK', 'Dinamarca'], ['PL', 'Polônia'], ['JP', 'Japão'], ['AU', 'Austrália'],
 ];
 
-const estado = { malha: {}, produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
+const estado = { malha: {}, qualidadePorModelo: {}, fichaPorModelo: {}, produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
 const $conteudo = document.getElementById('conteudo');
 
 // ---------- utilidades ----------
@@ -158,8 +157,13 @@ function partesDoNome(p) {
   return b ? { tipo: a.trim(), nome: b.trim() } : { tipo: '', nome: a.trim() };
 }
 
+// À venda: variação ligada, produto não marcado como esgotado e, se o app controla a quantidade, com estoque.
+function aVenda(p, v) {
+  return !!v && !!v.disponivel && !p.esgotado && (v.estoque == null || v.estoque > 0);
+}
+
 function precoEuro(p, variante) {
-  const v = variante || p.variantes.find((x) => x.disponivel) || p.variantes[0];
+  const v = variante || p.variantes.find((x) => aVenda(p, x)) || p.variantes[0];
   return v.precos_exterior?.EUR;
 }
 
@@ -195,7 +199,7 @@ function card(p) {
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
-        ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : ''}</div>
+        ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
     </a>
@@ -214,7 +218,7 @@ function precoDoCard(p, variantes) {
 // Adicionar ao carrinho direto da vitrine: no computador aparece ao passar o mouse na foto,
 // no celular pelo botão + no canto da foto.
 function escolhaRapida(p) {
-  if (!p.variantes.some((v) => v.disponivel)) return '';
+  if (!p.variantes.some((v) => aVenda(p, v))) return '';
   const linhas = p.opcoes.map((o, i) => (o.valores.length < 2 ? '' : `
       <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="false">${esc(bonito(val))}</button>`).join('')}</div>`)).join('');
   return `
@@ -241,7 +245,7 @@ function ligarEscolhaRapida(raiz) {
         const i = Number(b.dataset.op);
         b.setAttribute('aria-pressed', String(escolha[i] === b.dataset.valor));
         const outra = [...escolha]; outra[i] = b.dataset.valor;
-        b.disabled = !p.variantes.some((v) => v.disponivel && v.valores.every((val, j) => !outra[j] || val === outra[j]));
+        b.disabled = !p.variantes.some((v) => aVenda(p, v) && v.valores.every((val, j) => !outra[j] || val === outra[j]));
       });
       // O preço do card acompanha a escolha (Básica x Oversized).
       const possiveis = p.variantes.filter((v) => v.valores.every((val, j) => !escolha[j] || val === escolha[j]));
@@ -262,7 +266,7 @@ function ligarEscolhaRapida(raiz) {
       const falta = p.opcoes.find((o, i) => !escolha[i]);
       if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return; }
       const v = p.opcoes.length ? p.variantes.find((x) => x.valores.every((val, i) => val === escolha[i])) : p.variantes[0];
-      if (!v || !v.disponivel) { erro.textContent = 'Essa combinação esgotou.'; erro.hidden = false; return; }
+      if (!v || !aVenda(p, v)) { erro.textContent = 'Essa combinação esgotou.'; erro.hidden = false; return; }
       adicionarItem(p, v);
       b.textContent = 'Adicionado';
       setTimeout(() => { b.textContent = 'Adicionar ao carrinho'; }, 1600);
@@ -296,8 +300,21 @@ function paginacao(total, atual, link) {
     ${atual > 1 ? `<a href="${link(atual - 1)}" data-pagina="${atual - 1}" aria-label="Página anterior">‹</a>` : ''}${itens}${atual < paginas ? `<a href="${link(atual + 1)}" data-pagina="${atual + 1}" aria-label="Próxima página">›</a>` : ''}</nav>`;
 }
 
-function gradeDaPagina(cat, pagina) {
-  const lista = produtosDoEstilo(cat);
+// Categorias de acessório criadas no app (cinzeiros, bolsas...), só as que têm peça.
+function categoriasAcessorio() {
+  const lista = estado.regras.categorias_acessorio || estado.categoriasAcessorios || [];
+  const acessorios = produtosDoEstilo('acessorio');
+  return lista.filter((c) => acessorios.some((p) => p.subcategoria === c.id));
+}
+
+function abasAcessorio(atual) {
+  const cats = categoriasAcessorio();
+  if (cats.length < 2) return '';
+  return `<nav class="filtros sub" aria-label="Tipos de acessório"><a href="#/c/acessorio" ${!atual ? 'aria-current="page"' : ''}>Todos</a>${cats.map((c) => `<a href="#/c/acessorio?sub=${encodeURIComponent(c.id)}" ${c.id === atual ? 'aria-current="page"' : ''}>${esc(c.nome)}</a>`).join('')}</nav>`;
+}
+
+function gradeDaPagina(cat, pagina, sub = '') {
+  const lista = produtosDoEstilo(cat).filter((p) => !sub || p.subcategoria === sub);
   const total = Math.max(1, Math.ceil(lista.length / POR_PAGINA));
   const atual = Math.min(Math.max(1, pagina), total);
   return { lista, atual, itens: lista.slice((atual - 1) * POR_PAGINA, atual * POR_PAGINA) };
@@ -306,14 +323,16 @@ function gradeDaPagina(cat, pagina) {
 function paginaEstilo(cat) {
   const nomeEstilo = ESTILOS.find(([c]) => c === cat)?.[1];
   if (!nomeEstilo || !produtosDoEstilo(cat).length) return paginaNaoEncontrada();
-  const { lista, atual, itens } = gradeDaPagina(cat, Number(parametrosDaUrl().get('pagina')) || 1);
-  document.title = `${nomeEstilo} | PARANOIA`;
+  const sub = cat === 'acessorio' ? categoriasAcessorio().find((c) => c.id === parametrosDaUrl().get('sub')) : null;
+  const { lista, atual, itens } = gradeDaPagina(cat, Number(parametrosDaUrl().get('pagina')) || 1, sub?.id);
+  document.title = `${sub ? sub.nome : nomeEstilo} | PARANOIA`;
   $conteudo.innerHTML = `
     <section class="secao pagina-estilo">
       <div class="secao-titulo"><h1>${esc(nomeEstilo)}</h1><span>${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div>
       ${abasEstilo(cat, (c) => `#/c/${c}`)}
+      ${cat === 'acessorio' ? abasAcessorio(sub?.id) : ''}
       <div class="grade paginada">${itens.map(card).join('')}</div>
-      ${paginacao(lista.length, atual, (n) => `#/c/${cat}${n > 1 ? `?pagina=${n}` : ''}`)}
+      ${paginacao(lista.length, atual, (n) => `#/c/${cat}${sub || n > 1 ? '?' : ''}${sub ? `sub=${encodeURIComponent(sub.id)}` : ''}${sub && n > 1 ? '&' : ''}${n > 1 ? `pagina=${n}` : ''}`)}
     </section>`;
   ligarEscolhaRapida($conteudo);
 }
@@ -344,13 +363,14 @@ function paginaInicial() {
     ${acessorios.length ? `
     <section class="secao acessorios" id="acessorios">
       <div class="secao-titulo"><h2>Acessórios</h2><span>${acessorios.length} peças</span></div>
+      ${abasAcessorio('')}
       <div class="grade paginada">${acessorios.slice(0, POR_PAGINA).map(card).join('')}</div>
       ${acessorios.length > POR_PAGINA ? '<a class="nota" href="#/c/acessorio">Ver todos os acessórios</a>' : ''}
     </section>` : ''}
     <section class="secao modelos">
       <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
       <div class="modelos-grade">
-        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', '\u00a0')}</p><p>Mais encorpada, corte largo.</p></div>
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', '\u00a0')}</p><p>Mais encorpada, corte largo, gola canelada de 2,7 cm.</p></div>
         <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', '\u00a0')}</p><p>Mais leve, corte tradicional.</p></div>
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
@@ -470,6 +490,60 @@ function paginaEuropa() {
     </section>`;
 }
 
+// Boxes de destaque (até 4) e ficha técnica. Na camiseta, a malha e a gola mudam com o modelo:
+// a Oversized tem gola canelada de 2,7 cm; a Básica não mostra gola.
+function desenharDestaques(p, modelo) {
+  const camiseta = p.categoria === 'camiseta' && !ehEuropa(p);
+  const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
+  const doModelo = camiseta && estado.malha[modelo]
+    ? [[`Malha ${estado.malha[modelo]}`, modelo === 'Oversized' ? 'encorpada, corte largo' : 'mais leve, corte tradicional'], ...(estado.qualidadePorModelo[modelo] || [])]
+    : [];
+  const proprios = p.destaques?.length ? p.destaques : roupa && !ehEuropa(p) ? estado.qualidade : [];
+  const boxes = [...doModelo, ...proprios].filter((d) => d?.[0]).slice(0, 4);
+  const $d = document.getElementById('destaques');
+  if ($d) {
+    $d.hidden = !boxes.length;
+    $d.innerHTML = boxes.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d || '')}</li>`).join('');
+  }
+  const ficha = [...(p.ficha_tecnica || []), ...(camiseta ? estado.fichaPorModelo[modelo] || [] : [])];
+  const $f = document.getElementById('ficha');
+  if ($f) {
+    $f.hidden = !ficha.length;
+    document.getElementById('ficha-lista').innerHTML = ficha.map((t) => `<li>${esc(t)}</li>`).join('');
+  }
+}
+
+// Aviso de brinde na página do produto.
+function textoBrinde(p) {
+  const b = precosDoBrinde(p);
+  if (!b || ehEuropa(p)) return '';
+  const valor = (v) => (v > 0 ? `por ${brl(v)}` : 'grátis');
+  return `<p class="brinde-aviso"><strong>Brinde com camiseta.</strong> Com 1 camiseta no carrinho, sai ${valor(b.com1)}. Com 2 ou mais, sai ${valor(b.com2)}. Vale 1 unidade por pedido.</p>`;
+}
+
+// Peças que o visitante abriu neste aparelho (mais recente primeiro). Fica só no navegador.
+const CHAVE_VISTOS = 'paranoia-vistos';
+function lerVistos() {
+  try { return JSON.parse(localStorage.getItem(CHAVE_VISTOS)) || []; } catch { return []; }
+}
+function registrarVisto(id) {
+  try { localStorage.setItem(CHAVE_VISTOS, JSON.stringify([id, ...lerVistos().filter((x) => x !== id)].slice(0, 20))); } catch { /* sem armazenamento */ }
+}
+
+// Complete o look: primeiro as peças que a pessoa já viu (a mais recente na frente).
+// Quem ainda não viu nada recebe 2 roupas e 2 acessórios.
+function completeOLook(p) {
+  const europa = ehEuropa(p);
+  const pode = (x) => x && x.id !== p.id && ehEuropa(x) === europa && !x.oculto && x.variantes.some((v) => aVenda(x, v));
+  const vistos = lerVistos().map(produtoPorId).filter(pode);
+  const roupas = estado.produtos.filter((x) => pode(x) && x.categoria !== 'acessorio');
+  const acessorios = estado.produtos.filter((x) => pode(x) && x.categoria === 'acessorio');
+  const padrao = [roupas[0], roupas[1], acessorios[0], acessorios[1], ...roupas.slice(2), ...acessorios.slice(2)].filter(Boolean);
+  const lista = [];
+  for (const x of [...vistos, ...padrao]) if (!lista.includes(x)) lista.push(x);
+  return lista.slice(0, 4);
+}
+
 function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
@@ -479,15 +553,16 @@ function paginaProduto(id) {
   const escolha = p.opcoes.map((o, i) => {
     if (o.valores.length === 1) return o.valores[0];
     if (/tamanho/i.test(o.nome)) return '';
-    return o.valores.find((val) => p.variantes.some((v) => v.disponivel && v.valores[i] === val)) || '';
+    return o.valores.find((val) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === val)) || '';
   });
   const varianteEscolhida = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
-  const temEstoque = (i, valor) => p.variantes.some((v) => v.disponivel && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
+  const temEstoque = (i, valor) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
 
   const { tipo, nome } = partesDoNome(p);
   const europa = ehEuropa(p);
   const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
-  const relacionados = estado.produtos.filter((x) => x.id !== p.id && ehEuropa(x) === europa && x.categoria !== p.categoria).slice(0, 4);
+  const relacionados = completeOLook(p);
+  registrarVisto(p.id);
   $conteudo.innerHTML = `
     <section class="produto">
       <div class="produto-fotos">
@@ -506,7 +581,8 @@ function paginaProduto(id) {
           : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
              ${bandeiras(BANDEIRAS_BR)}
              ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
-        ${roupa && !europa ? `<ul class="qualidade"><li id="malha" hidden></li>${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>` : ''}
+        ${textoBrinde(p)}
+        <ul class="qualidade" id="destaques" hidden></ul>
         ${europa ? '' : `<div class="frete">
           <span class="rotulo" style="margin-top:0">Calcular frete e prazo</span>
           <form id="form-frete">
@@ -518,7 +594,7 @@ function paginaProduto(id) {
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
         ${p.descricao ? `<p class="descricao">${esc(p.descricao).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
-        ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
+        <details class="ficha" id="ficha" hidden><summary>Ficha técnica</summary><ul id="ficha-lista"></ul></details>
       </div>
     </section>
     ${relacionados.length ? `<section class="secao relacionados"><div class="secao-titulo"><h2>Complete o look</h2></div><div class="grade">${relacionados.map(card).join('')}</div></section>` : ''}
@@ -545,12 +621,7 @@ function paginaProduto(id) {
     document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p);
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
     const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
-    const $malha = document.getElementById('malha');
-    if ($malha && p.categoria === 'camiseta') {
-      const modelo = iModelo >= 0 ? escolha[iModelo] : '';
-      $malha.hidden = !estado.malha[modelo];
-      $malha.innerHTML = estado.malha[modelo] ? `<strong>Malha ${esc(estado.malha[modelo])}</strong>${modelo === 'Oversized' ? 'encorpada, corte largo' : 'mais leve, corte tradicional'}` : '';
-    }
+    desenharDestaques(p, iModelo >= 0 ? escolha[iModelo] : '');
     document.getElementById('pix-barra').textContent = !europa && pctPix() ? `${brl(precoPix(preco))} no Pix` : '';
     desenharAvisoEstoque(p, p.opcoes.some((o, i) => !escolha[i]) ? null : varianteEscolhida());
   };
@@ -562,7 +633,7 @@ function paginaProduto(id) {
     const erro = document.getElementById('erro-escolha');
     if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return false; }
     const v = varianteEscolhida();
-    if (!v || !v.disponivel) { erro.textContent = 'Essa combinação esgotou. Escolha outra.'; erro.hidden = false; return false; }
+    if (!v || !aVenda(p, v)) { erro.textContent = 'Essa combinação esgotou. Escolha outra.'; erro.hidden = false; return false; }
     adicionarItem(p, v);
     return true;
   };
@@ -585,7 +656,7 @@ function paginaProduto(id) {
     alvo.innerHTML = '<p class="nota">Calculando…</p>';
     try {
       // Junta com o que já está no carrinho, para o frete grátis aparecer certo.
-      const v = varianteEscolhida() || p.variantes.find((x) => x.disponivel);
+      const v = varianteEscolhida() || p.variantes.find((x) => aVenda(p, x));
       const opcoes = await calcularFrete({ pais: 'BR', cep }, [...itensDoCarrinho(), { id: p.id, variante: v.id, qtd: 1 }]);
       alvo.innerHTML = listaFrete(opcoes);
     } catch (erro) {
@@ -646,6 +717,17 @@ async function recuperarCarrinho(id) {
   } catch { avisar('Não deu para recuperar o carrinho agora.'); }
 }
 
+// Dica do brinde no carrinho: quanto falta para o brinde sair mais barato ou grátis.
+function dicaBrinde(conta) {
+  const brindes = conta.linhas.filter((l) => l.brinde && !l.colecao);
+  if (!brindes.length) return '';
+  const nomes = [...new Set(brindes.map((l) => l.nome))].join(', ');
+  const valor = (v) => (v > 0 ? `por ${brl(v)}` : 'grátis');
+  if (!conta.camisetas) return `<p class="dica-desconto">Com 1 camiseta no carrinho, ${esc(nomes)} sai ${valor(brindes[0].brinde.com1)}. Com 2 ou mais, sai ${valor(brindes[0].brinde.com2)}.</p>`;
+  if (conta.camisetas === 1 && brindes.some((l) => l.brinde.com2 < l.brinde.com1)) return `<p class="dica-desconto">Leve mais 1 camiseta e ${esc(nomes)} sai ${valor(brindes[0].brinde.com2)}.</p>`;
+  return '';
+}
+
 async function paginaCarrinho() {
   document.title = 'Carrinho | PARANOIA';
   const voltar = parametrosDaUrl().get('voltar');
@@ -672,6 +754,7 @@ async function paginaCarrinho() {
         <div class="barra-frete-trilho"><div style="width:${progresso}%"></div></div>
       </div>`}
       ${conta.proximaFaixa ? `<p class="dica-desconto">Leve mais ${conta.proximaFaixa.faltam} camiseta${conta.proximaFaixa.faltam > 1 ? 's' : ''} e ganhe ${conta.proximaFaixa.percentual}% de desconto em todas.</p>` : ''}
+      ${temEuropa ? '' : dicaBrinde(conta)}
       ${linhas.map((l) => `
         <div class="carrinho-linha">
           <a href="#/p/${l.p.id}"><img src="${esc(pequena(l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
@@ -686,6 +769,7 @@ async function paginaCarrinho() {
       <div class="carrinho-acoes">
         <div class="resumo">
           <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
+          ${conta.descontoBrinde ? `<div class="desconto"><span>Brinde com camiseta</span><span>−${brl(conta.descontoBrinde)}</span></div>` : ''}
           ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% de desconto por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
           <div><span>Frete</span><span>${temEuropa || falta > 0 ? 'calculado no próximo passo' : 'grátis'}</span></div>
           <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos, moeda)}</span></div>
@@ -933,7 +1017,7 @@ const CONSENTIMENTO_ESTOQUE = 'Aceito receber um e-mail da PARANOIA quando esta 
 function desenharAvisoEstoque(p, v) {
   const alvo = document.getElementById('aviso-estoque');
   if (!alvo) return;
-  const esgotado = v && !v.disponivel;
+  const esgotado = v && !aVenda(p, v);
   document.getElementById('comprar').disabled = !!esgotado;
   document.getElementById('comprar').textContent = esgotado ? 'Esgotado' : 'Adicionar ao carrinho';
   if (!esgotado) { alvo.innerHTML = ''; return; }
@@ -1006,6 +1090,7 @@ function resumoCheckout() {
     ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
     <div class="resumo">
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
+      ${conta.descontoBrinde ? `<div class="desconto"><span>Brinde com camiseta</span><span>−${brl(conta.descontoBrinde)}</span></div>` : ''}
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
       ${conta.descontoCupom ? `<div class="desconto"><span>Cupom ${esc(estado.cupom.codigo)} (${conta.percentualCupom}%)</span><span>−${brl(conta.descontoCupom)}</span></div>` : ''}
       ${conta.cupomIgnorado ? '<p class="nota">O desconto por quantidade é maior que o do cupom, então ele foi usado no lugar.</p>' : ''}
@@ -1376,6 +1461,9 @@ async function iniciar() {
   estado.regras = catalogo.regras;
   estado.qualidade = catalogo.qualidade || [];
   estado.malha = catalogo.malha_por_modelo || {};
+  estado.categoriasAcessorios = catalogo.categorias_acessorios || [];
+  estado.qualidadePorModelo = catalogo.qualidade_por_modelo || {};
+  estado.fichaPorModelo = catalogo.ficha_por_modelo || {};
   estado.tabelaFrete = tabela;
   estado.carrinho = estado.carrinho.filter((i) => produtoPorId(i.id));
   salvarCarrinho();
