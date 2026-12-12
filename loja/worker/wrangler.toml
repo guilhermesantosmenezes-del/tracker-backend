@@ -26,7 +26,7 @@ EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
 # Para onde vão as respostas do cliente.
 EMAIL_RESPOSTA = "contato@suaparanoia.com.br"
 # "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
-MELHOR_ENVIO_SANDBOX = "sim"
+MELHOR_ENVIO_SANDBOX = "nao"
 PAYPAL_SANDBOX = "sim"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).

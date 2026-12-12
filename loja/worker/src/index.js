@@ -171,8 +171,12 @@ async function freteMelhorEnvio(cep, itens, env) {
     }),
   });
   if (!resposta.ok) {
-    console.error('Melhor Envio respondeu', resposta.status, await resposta.text());
-    throw new Error('Falha no Melhor Envio');
+    const texto = await resposta.text();
+    console.error('Melhor Envio respondeu', resposta.status, texto);
+    if (env.PEDIDOS) await env.PEDIDOS.put('melhorenvio:ultimo-erro', JSON.stringify({ em: new Date().toISOString(), base, status: resposta.status, resposta: texto.slice(0, 500) }), { expirationTtl: 60 * 60 * 24 * 30 });
+    if (resposta.status === 422) throw new ErroCliente('Não achamos esse CEP. Confira os números.');
+    // Melhor Envio fora do ar: a venda não para, vale a tabela aproximada.
+    return freteBrasilTabela(tabelaFrete, cep, itens);
   }
   const servicos = await resposta.json();
   const opcoes = servicos
