@@ -66,8 +66,8 @@ function registrar(tipo, pagina) {
     } catch { v = ''; }
   }
   const utm = new URLSearchParams(location.search).get('utm_source') || '';
-  const r = registrar.primeira || tipo === 'ping' ? '' : document.referrer;
-  if (tipo !== 'ping') registrar.primeira = true;
+  const r = registrar.primeira || tipo === 'ping' || tipo === 'saiu' ? '' : document.referrer;
+  if (tipo !== 'ping' && tipo !== 'saiu') registrar.primeira = true;
   navigator.sendBeacon(`${API}/api/visita`, JSON.stringify({ t: tipo, p: pagina, r, u: utm, v, s }));
   if (tipo === 'pagina') { registrar.pagina = pagina; registrar.desde = Date.now(); }
   manterPresenca();
@@ -83,10 +83,15 @@ function manterPresenca() {
     if (document.visibilityState !== 'visible' || !registrar.pagina) return;
     if (Date.now() - registrar.desde > 30 * 60000) return;
     registrar('ping', registrar.pagina);
-  }, 20000);
+  }, 10000);
+  // Saiu (tela bloqueada, outro app, aba fechada): avisa na hora. Voltou: avisa na hora também.
+  const sair = () => { if (registrar.pagina) registrar('saiu', registrar.pagina); };
   document.addEventListener('visibilitychange', () => {
-    if (registrar.pagina) registrar('ping', registrar.pagina);
+    if (!registrar.pagina) return;
+    if (document.visibilityState === 'hidden') sair();
+    else registrar('ping', registrar.pagina);
   });
+  addEventListener('pagehide', sair);
 }
 
 function lerCarrinho() {

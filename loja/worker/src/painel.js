@@ -40,7 +40,7 @@ const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
 const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
 const STATUS_VENDA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
 const STATUS_A_ENVIAR = ['pago', 'em produção', 'embalado'];
-const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping', 'esquecer'];
+const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping', 'esquecer', 'saiu'];
 const DIA_MS = 86400000;
 const FUSO_BRASIL_MS = -3 * 3600000;
 
@@ -73,6 +73,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
     else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
     else if (rota === 'GET esperas') r = await esperas(env);
+    else if (rota === 'GET agora') r = await quemEstaAgora(env);
     else if (recurso === 'notificacoes' && (r = await rotaNotificacoes(env, m, chave, m === 'GET' ? null : await lerJson(request).catch(() => ({}))))) { /* resposta em r */ }
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
@@ -376,9 +377,10 @@ async function resumo(env) {
   if (env.ACESSOS) {
     await prepararBanco(env);
     const linha = await env.ACESSOS.prepare(
-      "SELECT COUNT(DISTINCT visitante) AS pessoas, SUM(tipo = 'pagina') AS paginas, COUNT(DISTINCT CASE WHEN COALESCE(ate, quando) >= ? THEN visita END) AS agora FROM visitas WHERE dia = ?",
-    ).bind(Date.now() - ONLINE_MS, hoje).first();
-    visitas = { pessoas: linha?.pessoas || 0, paginas: linha?.paginas || 0, agora: linha?.agora || 0 };
+      "SELECT COUNT(DISTINCT visitante) AS pessoas, SUM(tipo = 'pagina') AS paginas, 0 AS agora FROM visitas WHERE dia = ?",
+    ).bind(hoje).first();
+    const online = await env.ACESSOS.prepare(`SELECT COUNT(*) AS n FROM (${SQL_ONLINE})`).bind(Date.now() - 35 * 60000, Date.now() - ONLINE_MS).first();
+    visitas = { pessoas: linha?.pessoas || 0, paginas: linha?.paginas || 0, agora: online?.n || 0 };
   }
   return {
     hoje: somar(doPeriodo(hoje)),
@@ -411,6 +413,7 @@ export async function prepararBanco(env) {
       origem TEXT, pais TEXT, aparelho TEXT, visitante TEXT, visita TEXT, ate INTEGER)`),
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_dia ON visitas (dia)'),
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_visita ON visitas (visita, quando)'),
+    env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_quando ON visitas (quando)'),
     // Número fixo de cada navegador que aceitou o aviso de privacidade (0001, 0002...).
     env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitantes (
       id TEXT PRIMARY KEY, numero INTEGER UNIQUE NOT NULL, primeira INTEGER NOT NULL, ultima INTEGER NOT NULL,
@@ -462,6 +465,13 @@ async function registrarVisita(request, env, cors) {
     await env.ACESSOS.prepare('DELETE FROM visitas WHERE visita = ? AND visitante = visita').bind(visita).run();
     return vazio;
   }
+  if (tipo === 'saiu') {
+    // Fechou a aba, bloqueou a tela ou trocou de app: sai do "na loja agora" na hora.
+    // Fica uma linha "saiu"; se a pessoa voltar, o próximo aviso do site a põe online de novo.
+    await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, visitante, visita) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(agora, hojeNoBrasil(agora), 'saiu', pagina, fixo.length >= 8 ? fixo : visita, visita).run();
+    return vazio;
+  }
   if (tipo === 'ping') {
     // A pessoa continua na página: atualiza o "até quando" da última página dessa visita.
     await env.ACESSOS.prepare(
@@ -511,7 +521,7 @@ async function acessos(env, dias) {
         COUNT(DISTINCT CASE WHEN tipo = 'checkout' THEN visitante END) AS checkout,
         COUNT(DISTINCT CASE WHEN tipo = 'compra' THEN visitante END) AS compraram
       FROM visitas WHERE dia >= ?`),
-    env.ACESSOS.prepare('SELECT COUNT(DISTINCT visita) AS pessoas FROM visitas WHERE COALESCE(ate, quando) >= ?').bind(Date.now() - ONLINE_MS),
+    env.ACESSOS.prepare(`SELECT COUNT(*) AS pessoas FROM (${SQL_ONLINE})`).bind(Date.now() - 35 * 60000, Date.now() - ONLINE_MS),
   ]);
   const totais = {
     pessoas: funil.results[0]?.visitaram || 0, // pessoas diferentes no período todo
@@ -533,10 +543,17 @@ async function acessos(env, dias) {
 
 // Últimas visitas com o caminho de cada uma. "visitante" é um número sorteado pelo navegador
 // a cada visita (some quando a aba fecha): dá para ver o caminho, não quem é a pessoa.
-const ONLINE_MS = 60000; // sem aviso há mais de 1 minuto = saiu
+// Visitas na loja agora: aviso recente e sem um "saiu" depois dele.
+const SQL_ONLINE = `SELECT visita, MAX(CASE WHEN tipo != 'saiu' THEN COALESCE(ate, quando) END) AS vivo,
+    MAX(CASE WHEN tipo = 'saiu' THEN quando END) AS saiu, MAX(quando) AS ultima
+  FROM visitas WHERE quando >= ? GROUP BY visita HAVING vivo >= ? AND (saiu IS NULL OR saiu < vivo)`;
+const ONLINE_MS = 35000; // sem aviso há mais de 35 s = saiu (o site avisa a cada 10 s e na hora em que a pessoa sai)
 
 // Junta as linhas de uma visita em passos, com o tempo em cada página.
-function montarVisita(linhas, numeros, voltas, agora) {
+function montarVisita(todas, numeros, voltas, agora) {
+  const saiuEm = Math.max(0, ...todas.filter((l) => l.tipo === 'saiu').map((l) => l.quando));
+  const linhas = todas.filter((l) => l.tipo !== 'saiu');
+  if (!linhas.length) linhas.push({ ...todas[0], tipo: 'pagina' });
   const primeiro = linhas[0];
   const fim = Math.max(...linhas.map((l) => l.ate || l.quando));
   const paginas = linhas.filter((l) => l.tipo === 'pagina');
@@ -548,7 +565,7 @@ function montarVisita(linhas, numeros, voltas, agora) {
     }
     return { quando: l.quando, tipo: l.tipo, pagina: l.pagina, tempo };
   });
-  const online = agora - fim < ONLINE_MS;
+  const online = agora - fim < ONLINE_MS && saiuEm < fim;
   const quem = numeros.get(primeiro.visitante);
   const numero = quem?.numero || null;
   return {
@@ -583,6 +600,20 @@ async function numerosEVoltas(env, ids) {
 }
 
 // Últimas visitas com o caminho de cada uma.
+// Consulta leve para o app perguntar a cada 3 s: só as visitas que estão na loja agora.
+// Lê só as linhas dos últimos 35 min (índice por quando), para caber folgado no plano grátis do D1.
+async function quemEstaAgora(env) {
+  if (!env.ACESSOS) return { ativo: false, pessoas: [] };
+  await prepararBanco(env);
+  const agora = Date.now();
+  const r = await env.ACESSOS.prepare(`${SQL_ONLINE} ORDER BY ultima DESC LIMIT 50`).bind(agora - 35 * 60000, agora - ONLINE_MS).all();
+  const pessoas = r.results.map((l) => ({ visita: l.visita, ultima: l.ultima }));
+  const ultima = await env.ACESSOS.prepare('SELECT MAX(quando) AS q FROM visitas').first(); // 1 linha, pelo índice
+  // "marca" muda sempre que alguém entra, sai ou troca de página: o app só recarrega a lista quando ela muda.
+  const marca = `${pessoas.map((p) => `${p.visita}:${p.ultima}`).join(',')}|${ultima?.q || 0}`;
+  return { ativo: true, agora, online: pessoas.length, marca };
+}
+
 async function caminhos(env, horas) {
   if (!env.ACESSOS) return { ativo: false, visitas: [] };
   await prepararBanco(env);

@@ -42,6 +42,7 @@ const real = {
   salvarProduto: async (id, produto) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: produto }),
   esperas: async () => (await chamar('/api/painel/esperas')).esperas,
   apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
+  agora: () => chamar('/api/painel/agora'),
   notificacoes: () => chamar('/api/painel/notificacoes'),
   ativarNotificacoes: (inscricao, aparelho) => chamar('/api/painel/notificacoes', { metodo: 'POST', corpo: { inscricao, aparelho } }),
   desativarNotificacoes: (endpoint) => chamar('/api/painel/notificacoes', { metodo: 'DELETE', corpo: { endpoint } }),
@@ -212,6 +213,7 @@ function esperasDemo(d) {
 
 const SO_LIGADO = 'Na demonstração não há notificações. Ligue o app à loja em Ajustes > Servidor da loja.';
 const demonstracao = {
+  async agora() { return { ativo: true, online: 0, hoje: 0, marca: 'demo' }; },
   async notificacoes() { return { demonstracao: true, ajustes: { vendas: true, carrinhos: true, visitas: 'desligado' }, aparelhos: [] }; },
   async ativarNotificacoes() { throw new Error(SO_LIGADO); },
   async desativarNotificacoes() { return { ok: true }; },

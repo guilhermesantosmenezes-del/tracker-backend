@@ -250,18 +250,18 @@ async function telaInicio() {
   </div>`;
   ligarInstalar();
   ligarNotificacoesInicio();
-  // Quem está na loja agora: atualiza sozinho a cada 20 s enquanto o Início estiver aberto.
-  clearInterval(telaInicio.relogio);
-  telaInicio.relogio = setInterval(async () => {
-    if (!viva()) { clearInterval(telaInicio.relogio); return; }
-    if (document.visibilityState !== 'visible') return;
-    const novo = await api.resumo().catch(() => null);
+  // Quem está na loja agora: pergunta a cada 3 s (consulta leve) enquanto o Início estiver aberto e na tela.
+  let primeiraOlhada = true;
+  vigiarAgora(viva, async (r) => {
     const caixa = $('#kpi-agora');
-    if (!novo?.visitas || !caixa) return;
-    caixa.innerHTML = novo.visitas.agora ? `<i class="ponto"></i> ${novo.visitas.agora} na loja agora` : `${numeroBr(novo.visitas.paginas)} páginas vistas`;
+    if (!caixa) return;
+    if (r.online) caixa.innerHTML = `<i class="ponto"></i> ${r.online} na loja agora`;
+    else if (caixa.querySelector('.ponto')) caixa.textContent = 'ninguém na loja agora';
+    if (primeiraOlhada) { primeiraOlhada = false; return; }
+    const novo = await api.resumo().catch(() => null); // alguém entrou: atualiza o total do dia
     const valor = caixa.previousElementSibling;
-    if (valor) valor.textContent = numeroBr(novo.visitas.pessoas);
-  }, 20000);
+    if (novo?.visitas && valor && viva()) valor.textContent = numeroBr(novo.visitas.pessoas);
+  });
   desenharCarrinhos(viva);
   desenharResumoInscritos(viva);
 }
@@ -1162,7 +1162,7 @@ function rotuloDoPasso(passo) {
 }
 
 const numeroVisitante = (n) => String(n).padStart(4, '0');
-const estaOnline = (v, agora) => v.online ?? agora - v.fim < 60000;
+const estaOnline = (v, agora) => v.online ?? agora - v.fim < 35000;
 function duracao(ms) {
   const seg = Math.round(ms / 1000);
   if (seg < 60) return `${seg} s`;
@@ -1272,19 +1272,41 @@ async function desenharAoVivo(viva) {
     <div class="titulo-secao"><h2>Agora na loja</h2><span class="ao-vivo">${naLoja} ${naLoja === 1 ? 'pessoa' : 'pessoas'}</span></div>
     <a class="botao claro largo" href="#/acessos/visitantes" style="margin-bottom:12px">Todos os visitantes e históricos</a>
     ${r.visitas.length ? r.visitas.map((v) => cartaoVisita(v, agora)).join('') : '<div class="cartao vazio"><strong>Ninguém nas últimas 24 horas</strong>Quando alguém entrar, aparece aqui na hora.</div>'}
-    <p class="nota">Últimas 24 horas. Toque numa visita para ver cada passo. Atualiza sozinho a cada 15 segundos.</p>`;
+    <p class="nota">Últimas 24 horas. Toque numa visita para ver cada passo. Atualiza sozinho, na hora em que alguém entra, sai ou troca de página.</p>`;
   $$('#ao-vivo details').forEach((d, i) => { d.dataset.id = r.visitas[i].id; if (abertos.has(d.dataset.id)) d.open = true; });
   $$('a[data-aba="acessos"]', $abas).forEach((a) => a.toggleAttribute('data-ao-vivo', naLoja > 0));
 }
 
-let relogioAoVivo = null;
+// Tempo real sem custo: a cada 3 s o app faz uma pergunta leve ("mudou alguma coisa?").
+// Só quando muda (alguém entrou, saiu ou trocou de página) ele recarrega a lista completa.
+let relogioAgora = null;
+function vigiarAgora(viva, aoMudar) {
+  clearInterval(relogioAgora);
+  let ultimaMarca = null;
+  let ocupado = false;
+  const olhar = async () => {
+    if (!viva()) { clearInterval(relogioAgora); return; }
+    if (document.visibilityState !== 'visible' || ocupado) return;
+    ocupado = true;
+    try {
+      const r = await api.agora().catch(() => null);
+      if (r && viva() && r.marca !== ultimaMarca) { ultimaMarca = r.marca; await aoMudar(r); }
+    } finally { ocupado = false; }
+  };
+  relogioAgora = setInterval(olhar, 3000);
+  document.addEventListener('visibilitychange', olhar);
+  olhar();
+}
+
 function acompanharAoVivo(viva) {
-  clearInterval(relogioAoVivo);
+  let primeira = true;
+  vigiarAgora(viva, async () => {
+    if (primeira) { primeira = false; return; } // a tela já desenhou a lista ao abrir
+    await desenharAoVivo(viva);
+  });
   desenharAoVivo(viva);
-  relogioAoVivo = setInterval(() => {
-    if (!viva()) { clearInterval(relogioAoVivo); return; }
-    if (document.visibilityState === 'visible') desenharAoVivo(viva);
-  }, 15000);
+  // Também redesenha a cada 30 s para o "há X min" andar.
+  const relogio = setInterval(() => { if (!viva()) clearInterval(relogio); else if (document.visibilityState === 'visible') desenharAoVivo(viva); }, 30000);
 }
 
 async function telaAcessos() {
