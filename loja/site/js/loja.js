@@ -509,8 +509,11 @@ function desenharDestaques(p, modelo) {
   const doModelo = camiseta && estado.malha[modelo]
     ? [[`Malha ${estado.malha[modelo]}`, modelo === 'Oversized' ? 'encorpada, corte largo' : 'mais leve, corte tradicional'], ...(estado.qualidadePorModelo[modelo] || [])]
     : [];
-  const proprios = p.destaques?.length ? p.destaques : roupa && !ehEuropa(p) ? estado.qualidade : [];
-  const boxes = [...doModelo, ...proprios].filter((d) => d?.[0]).slice(0, 4);
+  // O que ele preenche no app aparece exatamente assim: primeiro os destaques do modelo escolhido,
+  // depois os do produto. Só sem nenhum dos dois o site monta a lista padrão.
+  const porModelo = p.destaques_por_modelo?.[modelo];
+  const editados = porModelo?.some((d) => d?.[0]) ? porModelo : p.destaques?.some((d) => d?.[0]) ? p.destaques : null;
+  const boxes = (editados || [...doModelo, ...(roupa && !ehEuropa(p) ? estado.qualidade : [])]).filter((d) => d?.[0]).slice(0, 4);
   const $d = document.getElementById('destaques');
   if ($d) {
     $d.hidden = !boxes.length;
