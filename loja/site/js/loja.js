@@ -7,6 +7,7 @@ import {
 } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -517,7 +518,7 @@ function paginaProduto(id) {
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
-        ${p.descricao ? `<p class="descricao">${esc(p.descricao)}</p>` : ''}
+        ${p.descricao ? `<p class="descricao">${esc(p.descricao).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
         ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
     </section>
@@ -1151,6 +1152,17 @@ const TROCAS = `
 
 // ---------- rotas ----------
 
+// Páginas que ficam em inglês (com botão para o português): a Europe Collection, as peças dela,
+// e carrinho, checkout e confirmação quando o carrinho tem peça de lá.
+function paginaDaEuropa(caminho) {
+  if (caminho === '/eu-collection') return true;
+  if (caminho.startsWith('/p/')) return ehEuropa(produtoPorId(caminho.slice(3)));
+  if (['/carrinho', '/checkout', '/obrigado'].includes(caminho)) return temEuropaNoCarrinho() || caminho === '/obrigado' && /"moeda":"EUR"/.test(sessionStorage.getItem('paranoia-ultimo-pedido') || '');
+  return false;
+}
+quandoTrocarIdioma(() => rotear());
+window.paranoiaSemTraducao = textosSemTraducao;
+
 function rotear() {
   // Guarda a página aberta: se a página recarregar sem o endereço (#), a pessoa volta para onde estava.
   try { if (location.hash && location.hash !== '#/') sessionStorage.setItem('paranoia-rota', location.hash); else sessionStorage.removeItem('paranoia-rota'); } catch { /* sem sessionStorage */ }
@@ -1186,6 +1198,7 @@ function rotear() {
   else paginaNaoEncontrada();
   registrar('pagina', caminho || '/');
   ligarEscolhaRapida($conteudo);
+  aplicarIdioma(paginaDaEuropa(caminho));
   // Menu: marca onde a pessoa está.
   document.querySelectorAll('#gaveta a, .topo-menu a').forEach((l) => {
     const alvo = l.getAttribute('href') || '';

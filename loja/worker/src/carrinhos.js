@@ -134,25 +134,37 @@ export function emailDoCarrinho(c, env) {
   const voltar = `${env.SITE_URL || ''}/#/carrinho?voltar=${c.id}`;
   const sair = `${env.API_URL || ''}/api/carrinho/${c.id}/sair`;
   const foto = (src) => (src && src.startsWith('/') ? `${env.API_URL || ''}${src}` : src);
+  const en = c.moeda === 'EUR';
+  const t = en ? {
+    oi: 'Hi', deixou: 'You left these items in your PARANOIA cart:', terminar: 'To finish your order', sair: 'Don\'t want these reminders?',
+    lang: 'en', titulo: 'You left something in your cart', corpo: 'We saved the items you picked. Tap the button to continue where you stopped.',
+    botao: 'Back to cart', rodape: 'You got this email because you asked for a reminder at checkout. It is the only one we send about this cart.',
+    sairLink: 'Stop reminders', assunto: 'Your items are still in your cart',
+  } : {
+    oi: 'Oi', deixou: 'Você deixou estas peças no carrinho da PARANOIA:', terminar: 'Para terminar a compra', sair: 'Não quer mais esse tipo de lembrete?',
+    lang: 'pt-BR', titulo: 'Ficou alguma coisa no carrinho', corpo: 'Guardamos as peças que você escolheu. É só tocar no botão para continuar de onde parou.',
+    botao: 'Voltar para o carrinho', rodape: 'Você recebeu este e-mail porque pediu um lembrete no checkout. É o único que mandamos sobre este carrinho.',
+    sairLink: 'Não quero mais lembretes', assunto: 'Suas peças ainda estão no carrinho',
+  };
   const texto = [
-    `Oi${nome ? `, ${nome}` : ''}!`, '',
-    'Você deixou estas peças no carrinho da PARANOIA:',
+    `${t.oi}${nome ? `, ${nome}` : ''}!`, '',
+    t.deixou,
     ...c.itens.map((i) => `${i.qtd}× ${i.nome} · ${brl(i.preco * i.qtd)}`), '',
-    `Para terminar a compra: ${voltar}`, '',
-    `Não quer mais esse tipo de lembrete? ${sair}`,
+    `${t.terminar}: ${voltar}`, '',
+    `${t.sair} ${sair}`,
   ].join('\n');
-  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
+  const html = `<!doctype html><html lang="${t.lang}"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
   <p style="font:700 13px 'Courier New',monospace;letter-spacing:.1em;color:#e8c547;margin:0 0 24px">PARANOIA</p>
-  <h1 style="font-size:26px;margin:0 0 16px;color:#ffffff">Ficou alguma coisa no carrinho</h1>
-  <p style="font-size:16px;line-height:1.5;margin:0 0 20px">Oi${nome ? `, ${esc(nome)}` : ''}! Guardamos as peças que você escolheu. É só tocar no botão para continuar de onde parou.</p>
+  <h1 style="font-size:26px;margin:0 0 16px;color:#ffffff">${t.titulo}</h1>
+  <p style="font-size:16px;line-height:1.5;margin:0 0 20px">${t.oi}${nome ? `, ${esc(nome)}` : ''}! ${t.corpo}</p>
   ${c.itens.map((i) => `<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 12px"><tr>
     ${i.foto ? `<td style="width:72px;padding:0 12px 0 0;vertical-align:top"><img src="${esc(foto(i.foto))}" width="72" height="90" alt="" style="display:block;object-fit:cover;background:#2c2c2c"></td>` : ''}
     <td style="vertical-align:top;font-size:15px;line-height:1.4">${i.qtd}× ${esc(i.nome)}<br><b>${brl(i.preco * i.qtd)}</b></td></tr></table>`).join('')}
-  <p style="margin:24px 0 0"><a href="${esc(voltar)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">Voltar para o carrinho</a></p>
-  <p style="margin:28px 0 0;font-size:12px;color:#9b9890">Você recebeu este e-mail porque pediu um lembrete no checkout. É o único que mandamos sobre este carrinho. <a href="${esc(sair)}" style="color:#9b9890">Não quero mais lembretes</a>.</p>
+  <p style="margin:24px 0 0"><a href="${esc(voltar)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">${t.botao}</a></p>
+  <p style="margin:28px 0 0;font-size:12px;color:#9b9890">${t.rodape} <a href="${esc(sair)}" style="color:#9b9890">${t.sairLink}</a>.</p>
 </div></body></html>`;
-  return { assunto: 'Suas peças ainda estão no carrinho', texto, html };
+  return { assunto: t.assunto, texto, html };
 }
 
 // Lista para o app de gestão.
