@@ -386,3 +386,10 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .linha-brinde .prefixo > i { left: 8px; top: 12px; font-size: 11px; }
 .linha-brinde .chave { padding: 0; justify-content: center; }
 .linha-brinde.fora .rotulo, .linha-brinde.fora .prefixo { opacity: .4; }
+
+.grupo-modelo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 14px 0 6px; border-top: 1px solid var(--linha); }
+.grupo-modelo b { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; }
+.grupo-modelo span { font: 700 13px var(--mono); color: var(--acento); }
+.grupo-modelo small { flex-basis: 100%; color: var(--suave); font-size: 12.5px; }
+.estoque-cab + .grupo-modelo { border-top: 0; padding-top: 4px; }
+.linha-estoque .chave, .linha-brinde .chave { border-top: 0; }

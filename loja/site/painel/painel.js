@@ -915,30 +915,24 @@ function produtoNovo(categoria = 'camiseta') {
   };
 }
 
-// Quais opções definem o preço. Calculado uma vez ao abrir o produto, a partir dos preços que ele já tem:
-// "Modelo" (Básica, Oversized) quando basta; a única opção (copo 190 mL e 450 mL); ou a combinação
-// que separa os preços existentes (ex.: Modelo + Cor, Oversized Preto 149,90 e Off-white 119,90).
+// Quais opções definem o preço. Com "Modelo", só ele (Básica e Oversized; tamanho e cor não mudam o preço,
+// pedido do Guilherme). Sem "Modelo": a única opção (copo 190 mL e 450 mL) ou a que já separa os preços.
 function calcularOpcoesDePreco(p) {
   const n = p.opcoes.length;
   if (!n) return [];
-  const uniforme = (idx) => {
+  const modelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+  if (modelo >= 0) return [p.opcoes[modelo].nome];
+  if (n === 1) return [p.opcoes[0].nome];
+  const uniforme = (i) => {
     const grupos = new Map();
     for (const v of p.variantes) {
-      const k = idx.map((i) => v.valores[i]).join('|');
-      if (!grupos.has(k)) grupos.set(k, new Set());
-      grupos.get(k).add(v.preco);
+      if (!grupos.has(v.valores[i])) grupos.set(v.valores[i], new Set());
+      grupos.get(v.valores[i]).add(v.preco);
     }
-    return [...grupos.values()].every((c) => c.size === 1);
+    return [...grupos.values()].every((c) => c.size === 1) && new Set([...grupos.values()].map((c) => [...c][0])).size > 1;
   };
-  const modelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
-  if (n === 1) return [p.opcoes[0].nome];
-  if (modelo < 0 && uniforme([])) return [];
-  const candidatos = [];
-  for (let m = 1; m < 1 << n; m++) candidatos.push([...Array(n).keys()].filter((i) => m & (1 << i)));
-  // Menos opções primeiro; empate: a que inclui "Modelo".
-  candidatos.sort((a, b) => a.length - b.length || Number(b.includes(modelo)) - Number(a.includes(modelo)));
-  const achado = candidatos.find(uniforme) || (modelo >= 0 ? [modelo] : []);
-  return achado.map((i) => p.opcoes[i].nome);
+  const achado = p.opcoes.findIndex((o, i) => uniforme(i));
+  return achado >= 0 ? [p.opcoes[achado].nome] : [];
 }
 const indicesDePreco = (p) => {
   if (!p._precoPor) p._precoPor = calcularOpcoesDePreco(p);
@@ -957,7 +951,12 @@ const completarPrecos = (p, precos) => { for (const g of gruposDePreco(p)) preco
 function precosAtuais(p) {
   const tabela = {};
   for (const g of gruposDePreco(p)) {
-    const v = p.variantes.find((x) => grupoDe(p, x) === g);
+    const doGrupo = p.variantes.filter((x) => grupoDe(p, x) === g);
+    const contagem = new Map();
+    for (const x of doGrupo) contagem.set(x.preco, (contagem.get(x.preco) || 0) + 1);
+    // Preços misturados no mesmo grupo (veio assim da Nuvemshop): começa pelo maior, o preço cheio do modelo.
+    const maisComum = Math.max(...contagem.keys());
+    const v = doGrupo.find((x) => x.preco === maisComum) || doGrupo[0];
     const guardado = p.precosPorModelo?.[g];
     tabela[g] = guardado || { preco: v?.preco ?? p.variantes[0]?.preco ?? 119.9, preco_de: v?.preco_de || null, USD: v?.precos_exterior?.USD ?? null, EUR: v?.precos_exterior?.EUR ?? null };
   }
@@ -1021,6 +1020,15 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   $app.classList.add('sem-abas');
   $abas.hidden = true;
 
+  const idxModelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+  const ordemModelo = (v) => p.opcoes[idxModelo].valores.indexOf(v.valores[idxModelo]);
+  const cabecaModelo = (modelo) => {
+    const cores = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'cor');
+    const doModelo = p.variantes.filter((v) => v.valores[idxModelo] === modelo);
+    const listaCores = cores >= 0 ? [...new Set(doModelo.map((v) => v.valores[cores]))] : [];
+    const preco = precos?.[modelo]?.preco;
+    return `<div class="grupo-modelo"><b>${esc(modelo)}</b>${preco ? `<span>${dinheiro(preco)}</span>` : ''}${listaCores.length ? `<small>${listaCores.length === 1 ? 'Cor' : 'Cores'}: ${listaCores.map(esc).join(', ')}</small>` : ''}</div>`;
+  };
   const etiquetaEstoque = () => (p.esgotado ? 'produto esgotado' : `${p.variantes.filter((v) => !varianteEsgotada(p, v)).length} de ${p.variantes.length} à venda`);
   const desenhar = () => {
     if (!viva()) return;
@@ -1049,7 +1057,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       <section class="secao">
         <div class="titulo-secao"><h2>Preço</h2></div>
         <div class="cartao">
-          ${misturados ? '<p class="nota" style="margin:0 0 10px">Este produto tinha preços diferentes no mesmo modelo. Ao salvar, todos ficam com o preço abaixo.</p>' : ''}
+          ${misturados ? '<p class="nota" style="margin:0 0 10px">Este produto tinha preços diferentes no mesmo modelo (por cor ou tamanho). Ao salvar, todos ficam com o preço abaixo.</p>' : ''}
           ${Object.entries(precos).map(([g, t]) => `<div class="preco-modelo">
             ${g ? `<h3>${esc(g)}</h3>` : ''}
             <div class="duas">
@@ -1081,8 +1089,8 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         </div>
         <div class="cartao estoque ${p.esgotado ? 'apagado' : ''}" id="lista-estoque" style="margin-top:10px">
           <div class="estoque-cab"><span>Opção</span><span>Qtd.</span><span>À venda</span></div>
-          ${p.variantes.map((v, i) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<div class="linha-estoque">
-            <label class="rotulo" for="disp-${i}">${esc(v.valores.join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}<small class="zerou" data-zerou="${i}" ${v.estoque === 0 ? '' : 'hidden'}>acabou · esgotada</small></label>
+          ${p.variantes.map((v, i) => ({ v, i })).sort((x, y) => (idxModelo >= 0 ? ordemModelo(x.v) - ordemModelo(y.v) : 0) || x.i - y.i).map(({ v, i }, k, lista) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; const novoGrupo = idxModelo >= 0 && (k === 0 || lista[k - 1].v.valores[idxModelo] !== v.valores[idxModelo]); return `${novoGrupo ? cabecaModelo(v.valores[idxModelo]) : ''}<div class="linha-estoque">
+            <label class="rotulo" for="disp-${i}">${esc((idxModelo >= 0 ? v.valores.filter((_, j) => j !== idxModelo) : v.valores).join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}<small class="zerou" data-zerou="${i}" ${v.estoque === 0 ? '' : 'hidden'}>acabou · esgotada</small></label>
             <input class="entrada qtd" inputmode="numeric" data-qtd="${i}" value="${v.estoque ?? ''}" placeholder="—" aria-label="Quantidade de ${esc(v.valores.join(' ') || 'peças')}">
             <span class="chave"><input type="checkbox" id="disp-${i}" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></span>
           </div>`; }).join('')}
