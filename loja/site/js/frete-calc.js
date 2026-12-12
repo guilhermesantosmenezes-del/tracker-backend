@@ -65,17 +65,20 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
   const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
 
   // Brinde: com 1 camiseta no carrinho, 1 unidade de cada produto-brinde sai pelo preço "com1";
-  // com 2 ou mais, pelo "com2" (normalmente grátis). Só em real. Unidades extras pagam o preço normal.
+  // com 2 ou mais, pelo "com2" (normalmente grátis). Só em real, 1 unidade de 1 produto por pedido.
   const camisetas = linhas.filter((l) => !l.colecao && l.categoria === 'camiseta').reduce((s, l) => s + l.qtd, 0);
-  const jaUsado = new Set();
+  // Só UM brinde por pedido: vale o que dá o maior desconto. Os outros pagam o preço cheio.
   let descontoBrinde = 0;
-  for (const l of linhas) {
-    if (!l.brinde || moeda !== 'BRL' || !camisetas || jaUsado.has(l.id)) continue;
-    jaUsado.add(l.id);
-    const preco = camisetas >= 2 ? l.brinde.com2 : l.brinde.com1;
-    const desconto = Math.max(0, l.preco - preco);
-    if (desconto > 0) { l.precoBrinde = preco; descontoBrinde += desconto; }
+  let escolhido = null;
+  if (moeda === 'BRL' && camisetas) {
+    for (const l of linhas) {
+      if (!l.brinde) continue;
+      const preco = camisetas >= 2 ? l.brinde.com2 : l.brinde.com1;
+      const desconto = Math.max(0, l.preco - preco);
+      if (desconto > descontoBrinde) { descontoBrinde = desconto; escolhido = { l, preco }; }
+    }
   }
+  if (escolhido) escolhido.l.precoBrinde = escolhido.preco;
   descontoBrinde = arredondar(descontoBrinde);
 
   const categorias = regras.desconto_quantidade_categorias || [];

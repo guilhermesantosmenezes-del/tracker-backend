@@ -518,7 +518,7 @@ function textoBrinde(p) {
   const b = precosDoBrinde(p);
   if (!b || ehEuropa(p)) return '';
   const valor = (v) => (v > 0 ? `por ${brl(v)}` : 'grátis');
-  return `<p class="brinde-aviso"><strong>Brinde com camiseta.</strong> Com 1 camiseta no carrinho, sai ${valor(b.com1)}. Com 2 ou mais, sai ${valor(b.com2)}. Vale 1 unidade por pedido.</p>`;
+  return `<p class="brinde-aviso"><strong>Brinde com camiseta.</strong> Com 1 camiseta no carrinho, sai ${valor(b.com1)}. Com 2 ou mais, sai ${valor(b.com2)}. Vale 1 brinde por pedido.</p>`;
 }
 
 // Peças que o visitante abriu neste aparelho (mais recente primeiro). Fica só no navegador.
@@ -723,7 +723,7 @@ function dicaBrinde(conta) {
   if (!brindes.length) return '';
   const nomes = [...new Set(brindes.map((l) => l.nome))].join(', ');
   const valor = (v) => (v > 0 ? `por ${brl(v)}` : 'grátis');
-  if (!conta.camisetas) return `<p class="dica-desconto">Com 1 camiseta no carrinho, ${esc(nomes)} sai ${valor(brindes[0].brinde.com1)}. Com 2 ou mais, sai ${valor(brindes[0].brinde.com2)}.</p>`;
+  if (!conta.camisetas) return `<p class="dica-desconto">Com 1 camiseta no carrinho, 1 brinde (${esc(nomes)}) sai ${valor(brindes[0].brinde.com1)}. Com 2 ou mais, sai ${valor(brindes[0].brinde.com2)}.</p>`;
   if (conta.camisetas === 1 && brindes.some((l) => l.brinde.com2 < l.brinde.com1)) return `<p class="dica-desconto">Leve mais 1 camiseta e ${esc(nomes)} sai ${valor(brindes[0].brinde.com2)}.</p>`;
   return '';
 }
@@ -890,10 +890,10 @@ function paginaCheckout() {
     const lista = estado.produtos.filter((p) => !ehEuropa(p) && precosDoBrinde(p) && p.variantes.some((v) => aVenda(p, v)));
     if ($pais.value !== 'BR' || temEuropa || !camisetas || !lista.length) { alvo.hidden = true; alvo.innerHTML = ''; return; }
     const noCarrinho = (p) => estado.carrinho.find((i) => i.id === p.id);
-    const algum = lista.some(noCarrinho);
+    const escolhido = lista.find(noCarrinho)?.id || '';
     alvo.hidden = false;
     alvo.innerHTML = `<legend>Brindes com a camiseta</legend>
-      <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, cada item abaixo sai pelo preço da direita. Vale 1 unidade de cada. Marque os que quiser.</p>
+      <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, escolha 1 brinde, que sai pelo preço da direita.</p>
       <div class="escolhas">
       ${lista.map((p) => {
         const b = precosDoBrinde(p);
@@ -901,17 +901,17 @@ function paginaCheckout() {
         const v = (item && acharVariante(p, item.variante)) || p.variantes.find((x) => aVenda(p, x));
         const especial = camisetas >= 2 ? b.com2 : b.com1;
         const variantes = p.variantes.filter((x) => aVenda(p, x));
-        return `<label class="escolha brinde-item"><input type="checkbox" data-brinde="${esc(p.id)}" ${item ? 'checked' : ''}>
+        return `<label class="escolha brinde-item"><input type="radio" name="brinde" data-brinde="${esc(p.id)}" ${item && p.id === escolhido ? 'checked' : ''}>
           <img src="${esc(pequena(p.miniatura))}" alt="" width="48" height="60" loading="lazy">
           <span>${esc(partesDoNome(p).nome)}${variantes.length > 1 ? `<select class="campo" data-brinde-var="${esc(p.id)}" aria-label="Modelo de ${esc(partesDoNome(p).nome)}">${variantes.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(bonito(x.valores.join(', ')))}</option>`).join('')}</select>` : ''}</span>
           <span class="valor"><s>${brl(v.preco)}</s> <b class="${especial > 0 ? '' : 'gratis'}">${especial > 0 ? brl(especial) : 'Grátis'}</b></span></label>`;
       }).join('')}
-      <label class="escolha"><input type="checkbox" id="sem-brinde" ${algum ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
+      <label class="escolha"><input type="radio" name="brinde" id="sem-brinde" ${escolhido ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
       </div>`;
     const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
     alvo.querySelectorAll('[data-brinde]').forEach((c) => c.addEventListener('change', () => {
       const p = produtoPorId(c.dataset.brinde);
-      estado.carrinho = estado.carrinho.filter((i) => i.id !== p.id);
+      estado.carrinho = estado.carrinho.filter((i) => !lista.some((x) => x.id === i.id));
       if (c.checked) {
         const escolhida = alvo.querySelector(`[data-brinde-var="${CSS.escape(p.id)}"]`)?.value;
         const v = p.variantes.find((x) => x.id === escolhida && aVenda(p, x)) || p.variantes.find((x) => aVenda(p, x));
@@ -926,7 +926,6 @@ function paginaCheckout() {
       });
     });
     document.getElementById('sem-brinde').addEventListener('change', (ev) => {
-      if (!ev.target.checked) { ev.target.checked = !lista.some(noCarrinho); return; }
       estado.carrinho = estado.carrinho.filter((i) => !lista.some((p) => p.id === i.id));
       mudou();
     });

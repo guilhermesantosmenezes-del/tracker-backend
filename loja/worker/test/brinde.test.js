@@ -15,14 +15,14 @@ test('brinde: preço normal sem camiseta', () => {
   assert.equal(c.totalProdutos, 15);
 });
 
-test('brinde: R$5 com 1 camiseta, só 1 unidade de cada', () => {
+test('brinde: R$5 com 1 camiseta, só 1 unidade de 1 produto (o de maior desconto)', () => {
   const c = calcularCarrinho(regras, [item(camiseta, 1, 119.9), item(caneca, 2, 15), item(chaveiro, 1, 10)]);
-  assert.equal(c.descontoBrinde, 15); // caneca 15→5 (1 unidade) e chaveiro 10→5
-  assert.equal(c.totalProdutos, 119.9 + 15 + 5 + 5);
+  assert.equal(c.descontoBrinde, 10); // só a caneca 15→5; chaveiro paga cheio
+  assert.equal(c.totalProdutos, 119.9 + 5 + 15 + 10);
 });
 
 test('brinde: grátis com 2 ou mais camisetas, não muda com 3', () => {
-  const c2 = calcularCarrinho(regras, [item(camiseta, 2, 119.9), item(caneca, 1, 15)]);
+  const c2 = calcularCarrinho(regras, [item(camiseta, 2, 119.9), item(caneca, 1, 15), item(chaveiro, 1, 10)]);
   assert.equal(c2.descontoBrinde, 15);
   const c3 = calcularCarrinho(regras, [item(camiseta, 3, 119.9), item(caneca, 1, 15)]);
   assert.equal(c3.descontoBrinde, 15);
