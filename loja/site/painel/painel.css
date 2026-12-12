@@ -336,3 +336,13 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .chip button::after, .foto button::after { content: ''; position: absolute; inset: -7px; }
 .foto button { width: 32px; height: 32px; }
 .titulo-secao a { padding: 12px 0 12px 12px; margin: -12px 0 -12px -12px; }
+
+/* Excluir produto: arrastar o item para a esquerda e lixeira no topo */
+.deslizar { position: relative; overflow: hidden; }
+.deslizar > .item { -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; position: relative; z-index: 1; background: var(--sup); touch-action: pan-y; transition: transform .22s ease; will-change: transform; }
+.deslizar + .deslizar > .item { border-top: 1px solid var(--linha); }
+.excluir-atras { position: absolute; inset: 0 0 0 auto; width: 104px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 0; background: var(--erro); color: #1b1b1b; font: 700 12.5px/1 var(--larga); cursor: pointer; }
+.excluir-atras svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cab-acoes { display: flex; gap: 8px; margin-left: auto; }
+.icone-botao.perigo svg { stroke: var(--erro); }
+.botao.perigo svg { width: 18px; height: 18px; vertical-align: -3px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

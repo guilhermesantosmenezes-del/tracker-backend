@@ -246,7 +246,13 @@ const demonstracao = {
     return { produto: structuredClone(limpo), avisados };
   },
   async esperas() { const d = await estadoDemo(); await espera(80); return Object.fromEntries(Object.entries(esperasDemo(d)).filter(([, n]) => n > 0)); },
-  async apagarProduto(id) { const d = await estadoDemo(); d.catalogo.produtos = d.catalogo.produtos.filter((p) => p.id !== id); guardarDemo(); await espera(); },
+  async apagarProduto(id) {
+    const d = await estadoDemo();
+    const p = d.catalogo.produtos.find((x) => x.id === id);
+    if (p) d.catalogo.apagados = { ...(d.catalogo.apagados || {}), [id]: { nome: p.nome, miniatura: p.miniatura || '' } };
+    d.catalogo.produtos = d.catalogo.produtos.filter((x) => x.id !== id);
+    guardarDemo(); await espera();
+  },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },
   async enviarImagem(blob) {
