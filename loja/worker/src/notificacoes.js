@@ -23,7 +23,7 @@ const AJUSTES_PADRAO = { vendas: true, carrinhos: true, visitas: 'desligado' };
 // Ícones escolhidos pelo Guilherme.
 const ICONE = { venda: '🛒💣', visita: '💥', carrinho: '💭🛒' };
 const MODOS_VISITA = ['desligado', 'cada', 'hora'];
-const INTERVALO_VISITA_MS = 10 * 60 * 1000; // no máximo um aviso de visita a cada 10 minutos
+const INTERVALO_VISITA_MS = 5 * 60 * 1000; // no máximo um aviso de visita a cada 5 minutos
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deB64url = (texto) => {
@@ -96,6 +96,7 @@ export async function notificar(env, { titulo, texto, url = './', tag, imagem })
   if (!inscricoes.length) return { enviados: 0, aparelhos: 0 };
   const mensagem = JSON.stringify({ titulo, texto, url, tag, ...(imagem ? { imagem } : {}) });
   const mortos = new Set();
+  const respostas = [];
   let enviados = 0;
   await Promise.all(inscricoes.map(async (i) => {
     try {
@@ -112,10 +113,13 @@ export async function notificar(env, { titulo, texto, url = './', tag, imagem })
         body: await cifrarMensagem(i, mensagem),
       });
       if (r.status === 404 || r.status === 410) mortos.add(i.endpoint);
-      else if (r.ok) enviados += 1;
-      else console.log('push recusado', r.status, (await r.text()).slice(0, 200));
-    } catch (erro) { console.log('push falhou', erro.message); }
+      if (r.ok) enviados += 1;
+      const detalhe = r.ok ? '' : (await r.text()).slice(0, 200);
+      if (!r.ok) console.log('push recusado', r.status, detalhe);
+      respostas.push({ aparelho: i.aparelho, status: r.status, detalhe });
+    } catch (erro) { console.log('push falhou', erro.message); respostas.push({ aparelho: i.aparelho, status: 0, detalhe: erro.message }); }
   }));
+  await env.PEDIDOS.put('push-ultimo-envio', JSON.stringify({ em: new Date().toISOString(), titulo, respostas }));
   if (mortos.size) await env.PEDIDOS.put('push-inscricoes', JSON.stringify(inscricoes.filter((i) => !mortos.has(i.endpoint))));
   return { enviados, aparelhos: inscricoes.length - mortos.size };
 }
@@ -221,13 +225,14 @@ export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais }) 
     }
     const mais = ultima.juntas ? ` (+${ultima.juntas} desde o último aviso)` : '';
     const de = origem && origem !== 'direto' ? ` pelo ${origem}` : '';
-    await env.PEDIDOS.put('push-visita', JSON.stringify({ em: agora, juntas: 0 }));
-    await notificar(env, {
+    const r = await notificar(env, {
       titulo: `${ICONE.visita} Alguém entrou no site`,
       texto: `${aparelho || 'Visitante'}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}${mais}`,
       url: './#/acessos',
       tag: 'visita',
     });
+    // Só conta a janela se o aviso chegou a algum aparelho (antes, um aviso sem aparelho ativado bloqueava os próximos).
+    if (r.enviados) await env.PEDIDOS.put('push-visita', JSON.stringify({ em: agora, juntas: 0 }));
   } catch (erro) { console.log('aviso de visita falhou', erro.message); }
 }
 
@@ -258,8 +263,8 @@ export async function resumoDeVisitas(env) {
 export async function rotaNotificacoes(env, metodo, chave, corpo) {
   if (!env.PEDIDOS) throw new ErroCliente('Falta o KV PEDIDOS.');
   if (metodo === 'GET' && !chave) {
-    const [{ publica }, inscricoes, ajustes] = await Promise.all([chavesVapid(env), lerInscricoes(env), lerAjustes(env)]);
-    return { chavePublica: publica, ajustes, aparelhos: inscricoes.map((i) => ({ aparelho: i.aparelho, criadoEm: i.criadoEm, final: i.endpoint.slice(-12) })) };
+    const [{ publica }, inscricoes, ajustes, ultimoEnvio] = await Promise.all([chavesVapid(env), lerInscricoes(env), lerAjustes(env), env.PEDIDOS.get('push-ultimo-envio', 'json')]);
+    return { chavePublica: publica, ajustes, ultimoEnvio, aparelhos: inscricoes.map((i) => ({ aparelho: i.aparelho, criadoEm: i.criadoEm, final: i.endpoint.slice(-12) })) };
   }
   if (metodo === 'POST' && !chave) {
     const i = corpo?.inscricao;
