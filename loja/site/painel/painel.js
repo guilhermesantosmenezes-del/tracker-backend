@@ -915,8 +915,23 @@ function produtoNovo(categoria = 'camiseta') {
   };
 }
 
-// Preço é definido por "Modelo" (Básica, Oversized) quando o produto tem essa opção; senão, um preço só.
-const indiceModelo = (p) => p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+// Qual opção define o preço: "Modelo" (Básica, Oversized) quando existe; senão a única opção do produto
+// (ex.: copo 190 mL e 450 mL); senão a opção que já separa preços diferentes. Sem nenhuma, um preço só.
+function indiceModelo(p) {
+  const modelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+  if (modelo >= 0) return modelo;
+  if (p.opcoes.length === 1) return 0;
+  return p.opcoes.findIndex((o, i) => {
+    const porValor = new Map();
+    for (const v of p.variantes) {
+      const k = v.valores[i];
+      if (!porValor.has(k)) porValor.set(k, new Set());
+      porValor.get(k).add(v.preco);
+    }
+    const precos = [...porValor.values()];
+    return precos.every((c) => c.size === 1) && new Set(precos.map((c) => [...c][0])).size > 1;
+  });
+}
 const grupoDe = (p, v) => (indiceModelo(p) >= 0 ? v.valores[indiceModelo(p)] : '');
 const gruposDePreco = (p) => (indiceModelo(p) >= 0 ? p.opcoes[indiceModelo(p)].valores : ['']);
 
