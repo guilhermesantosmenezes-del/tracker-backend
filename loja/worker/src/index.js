@@ -28,7 +28,7 @@ import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 import { rotaAvisoEstoque } from './estoque.js';
 import { rotaInstagram } from './instagram.js';
-import { enviarParaPrintful, lerAvisoPrintful } from './printful.js';
+import { enviarParaPrintful, lerAvisoPrintful, listarProdutosPrintful } from './printful.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -58,6 +58,7 @@ export default {
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
       else if (rota === 'POST /api/webhook/printful') resposta = await rotaWebhookPrintful(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
+      else if (rota === 'GET /api/admin/printful') resposta = await rotaAdminPrintful(request, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
       else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
@@ -138,6 +139,7 @@ async function freteEuropa(pais, destino, itens, env) {
   } catch (erro) {
     // Sem resposta da Printful, a venda não para: usa a tabela aproximada.
     console.error('Frete Printful falhou, usando a tabela', erro.message);
+    if (env.PEDIDOS) await env.PEDIDOS.put('printful:ultimo-erro', JSON.stringify({ em: new Date().toISOString(), pais, itens: itens.filter(ehDaEuropa).map((i) => i.produto.id), erro: erro.message }), { expirationTtl: 60 * 60 * 24 * 30 });
     return freteEuropaTabela(tabelaFrete, pais, itens);
   }
 }
@@ -451,6 +453,13 @@ async function rotaWebhookPrintful(request, url, env) {
     ...(soEuropa ? { status: 'enviado', rastreio: envio.rastreio, linkRastreio: envio.linkRastreio } : {}),
   });
   return { ok: true };
+}
+
+// Diagnóstico: os produtos da loja na Printful, com os ids das variações (só com a senha do app).
+async function rotaAdminPrintful(request, env) {
+  const senha = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ADMIN_SENHA || !senhasIguais(senha, env.ADMIN_SENHA)) throw new ErroCliente('Senha errada.');
+  return listarProdutosPrintful(env);
 }
 
 async function rotaAdminPedidos(request, env) {

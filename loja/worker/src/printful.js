@@ -83,3 +83,19 @@ export async function lerAvisoPrintful(request, url, env) {
   if (!numero || !envio.tracking_number) return null;
   return { numero, rastreio: String(envio.tracking_number).slice(0, 60), transportadora: String(envio.carrier || ''), linkRastreio: String(envio.tracking_url || '') };
 }
+
+// Diagnóstico (só com a senha do app): lista os produtos da loja na Printful com os ids das variações.
+export async function listarProdutosPrintful(env) {
+  if (!env.PRINTFUL_TOKEN) throw new ErroCliente('Falta o PRINTFUL_TOKEN.');
+  const r = await fetch(`${API}/sync/products?limit=100`, { headers: cabecalhos(env) });
+  const lista = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ErroCliente(`Printful ${r.status}: ${String(lista.error?.message || lista.result || '').slice(0, 200)}`);
+  const produtos = [];
+  for (const p of lista.result || []) {
+    const det = await (await fetch(`${API}/sync/products/${p.id}`, { headers: cabecalhos(env) })).json();
+    produtos.push({ id: p.id, nome: p.name, external_id: p.external_id, ignorado: p.is_ignored, miniatura: p.thumbnail_url,
+      variantes: (det.result?.sync_variants || []).map((v) => ({ id: v.id, nome: v.name, external_id: v.external_id, variant_id: v.variant_id, sincronizada: v.synced, ignorada: v.is_ignored, preco: v.retail_price, moeda: v.currency, cor: v.color, tamanho: v.size, produto: v.product?.name, arquivos: (v.files || []).map((f) => ({ tipo: f.type, url: f.url, previa: f.preview_url, miniatura: f.thumbnail_url, w: f.width, h: f.height })) })) });
+  }
+  const modelos = await (await fetch(`${API}/product-templates?limit=100`, { headers: cabecalhos(env) })).json().catch(() => ({}));
+  return { produtos, modelos: (modelos.result?.items || []).map((m) => ({ id: m.id, titulo: m.title, produto: m.product_id, miniatura: m.mockup_file_url, variantes: m.available_variant_ids?.length })), erroModelos: modelos.error?.message };
+}
