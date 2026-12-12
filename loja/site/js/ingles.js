@@ -12,6 +12,9 @@ export const idiomaEscolhido = () => { try { return localStorage.getItem(CHAVE) 
 export function escolherIdioma(idioma) { try { localStorage.setItem(CHAVE, idioma); } catch { /* modo privado */ } }
 
 const DIC = {
+  'A gente conta as visitas para melhorar a loja: só as páginas vistas e o tempo em cada uma, com um número anônimo. Sem nome, e-mail ou IP.': 'We count visits to improve the shop: only the pages seen and the time on each, with an anonymous number. No name, email or IP.',
+  'Saiba mais': 'Learn more',
+  'Não contar': "Don't count",
   '· 11% off levando 3 camisetas · Enviamos para o exterior': '· Prices in euro · Ships within Europe',
   // Erros do servidor
   'A lista de espera desta peça está cheia. Fale com a gente no WhatsApp.': 'The waiting list for this item is full. Message us on WhatsApp.',
