@@ -210,6 +210,7 @@ async function telaInicio() {
   <div class="tela">
     <p class="etiqueta" style="margin:2px 2px 12px">${saudacao} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
     ${avisos.map((a) => `<div class="demo-faixa" style="text-transform:none;letter-spacing:0;font-family:var(--larga);font-weight:600">${esc(a)}</div>`).join('')}
+    ${cartaoNotificacoesInicio()}
     <div class="kpis">
       <div class="kpi destaque">
         <span class="etiqueta">Vendas hoje</span>
@@ -248,6 +249,7 @@ async function telaInicio() {
     <section class="secao" id="inscritos-resumo"></section>
   </div>`;
   ligarInstalar();
+  ligarNotificacoesInicio();
   desenharCarrinhos(viva);
   desenharResumoInscritos(viva);
 }
@@ -329,6 +331,103 @@ function ligarInstalar() {
     await estado.instalar.userChoice;
     estado.instalar = null;
     $('#cartao-instalar')?.remove();
+  });
+}
+
+// ---------- notificações no celular ----------
+
+const pushSuportado = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const nomeDoAparelho = () => (/iphone/i.test(navigator.userAgent) ? 'iPhone' : /ipad/i.test(navigator.userAgent) ? 'iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computador');
+const chaveEmBytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
+
+function porQueNaoDa() {
+  if (modoDemo()) return 'Na demonstração não há notificações. Ligue o app à loja em Ajustes > Servidor da loja.';
+  if (ehIphone() && !instalado()) return 'No iPhone, as notificações só funcionam com o app na Tela de Início. No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone novo e volte aqui.';
+  if (!pushSuportado()) return ehIphone() ? 'Este iPhone precisa do iOS 16.4 ou mais novo para receber notificações. Atualize em Ajustes > Geral > Atualização de Software.' : 'Este navegador não recebe notificações. No Android, use o Chrome.';
+  if (Notification.permission === 'denied') return ehIphone() ? 'As notificações foram bloqueadas. Para liberar: Ajustes do iPhone > Notificações > PARANOIA > Permitir Notificações.' : 'As notificações foram bloqueadas. Para liberar: toque no cadeado ao lado do endereço > Permissões > Notificações.';
+  return '';
+}
+
+async function inscricaoAtual() {
+  if (!pushSuportado()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+// Pede permissão logo no toque (o iPhone exige) e registra este aparelho no servidor da loja.
+async function ativarNotificacoes() {
+  const motivo = porQueNaoDa();
+  if (motivo) throw new Error(motivo);
+  const permissao = await Notification.requestPermission();
+  if (permissao !== 'granted') throw new Error(porQueNaoDa() || 'Você não permitiu as notificações. Toque de novo e escolha “Permitir”.');
+  const info = await api.notificacoes();
+  const reg = await navigator.serviceWorker.ready;
+  let inscricao = await reg.pushManager.getSubscription();
+  const chave = chaveEmBytes(info.chavePublica);
+  const outraChave = inscricao?.options?.applicationServerKey && new Uint8Array(inscricao.options.applicationServerKey).join() !== chave.join();
+  if (inscricao && outraChave) { await inscricao.unsubscribe(); inscricao = null; }
+  if (!inscricao) inscricao = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  await api.ativarNotificacoes(inscricao.toJSON(), nomeDoAparelho());
+  localStorage.setItem('painel-notificacoes', '1');
+  return inscricao;
+}
+
+function cartaoNotificacoesInicio() {
+  // No iPhone fora da Tela de Início não dá: o cartão "Instale no celular" aparece no lugar.
+  if (porQueNaoDa() || Notification.permission !== 'default' || localStorage.getItem('painel-sem-notificacoes')) return '';
+  return `<section class="secao cartao" id="cartao-notificacoes">
+    <div class="titulo-secao" style="margin:0 0 6px"><h2>Aviso de venda no celular</h2><button class="filtro" style="padding:10px 12px" id="dispensar-notif">Agora não</button></div>
+    <p class="nota" style="margin:0">Receba uma notificação na hora em que alguém comprar. Dá para receber também quando alguém entrar no site.</p>
+    <button class="botao largo" style="margin-top:12px" id="ativar-notif-inicio">Ativar notificações</button>
+  </section>`;
+}
+
+function ligarNotificacoesInicio() {
+  $('#dispensar-notif')?.addEventListener('click', () => { localStorage.setItem('painel-sem-notificacoes', '1'); $('#cartao-notificacoes').remove(); });
+  $('#ativar-notif-inicio')?.addEventListener('click', async (e) => {
+    const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
+    if (ok) { vibrar(); avisar('Notificações ligadas neste aparelho.'); $('#cartao-notificacoes')?.remove(); }
+  });
+}
+
+const OPCOES_VISITA = [['desligado', 'Não avisar'], ['cada', 'A cada visitante'], ['hora', 'Resumo de hora em hora']];
+
+async function secaoNotificacoes() {
+  const caixa = $('#secao-notificacoes');
+  if (!caixa) return;
+  const [info, inscricao] = await Promise.all([api.notificacoes().catch(() => null), inscricaoAtual().catch(() => null)]);
+  if (!caixa.isConnected) return;
+  const motivo = porQueNaoDa();
+  const ligado = Boolean(inscricao) && Notification.permission === 'granted' && !modoDemo();
+  const a = info?.ajustes || { vendas: true, visitas: 'desligado' };
+  const outros = (info?.aparelhos || []).length - (ligado ? 1 : 0);
+  caixa.innerHTML = `<div class="titulo-secao" style="margin:0"><h2>Notificações</h2>${ligado ? '<span class="pilula pago">ligadas</span>' : ''}</div>
+    <p class="nota">${ligado ? 'Este aparelho recebe os avisos, mesmo com o app fechado.' : motivo ? esc(motivo) : 'Receba no celular um aviso de venda nova e, se quiser, de quem entra no site.'}${outros > 0 ? ` Outros aparelhos ligados: ${outros}.` : ''}</p>
+    ${ligado ? '' : `<button class="botao largo" id="ativar-notif" ${motivo && !ehIphone() && !modoDemo() && Notification.permission !== 'denied' ? 'disabled' : ''}>Ativar notificações neste aparelho</button>`}
+    ${info && !info.demonstracao ? `
+    <label class="chave" style="margin-top:6px"><span class="rotulo">Venda nova<small>Na hora em que o pagamento é aprovado.</small></span><input type="checkbox" id="notif-vendas" ${a.vendas ? 'checked' : ''}></label>
+    <label class="campo"><span>Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select><small class="nota" style="display:block;margin-top:6px">Para não lotar o celular, chega no máximo 1 aviso de visita a cada 10 minutos.</small></label>
+    ${ligado ? '<div class="botoes" style="margin-top:14px"><button class="botao claro pequeno" id="testar-notif">Mandar um teste</button><button class="botao claro pequeno" id="desligar-notif">Desligar neste aparelho</button></div>' : ''}` : ''}`;
+  $('#ativar-notif')?.addEventListener('click', async (e) => {
+    const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
+    if (ok) { vibrar(); avisar('Notificações ligadas neste aparelho.'); secaoNotificacoes(); }
+  });
+  const salvarAjustes = async () => {
+    const salvos = await tentar(() => api.ajustesNotificacoes({ vendas: $('#notif-vendas').checked, visitas: $('#notif-visitas').value }));
+    if (salvos) avisar('Preferência salva.');
+  };
+  $('#notif-vendas')?.addEventListener('change', salvarAjustes);
+  $('#notif-visitas')?.addEventListener('change', salvarAjustes);
+  $('#testar-notif')?.addEventListener('click', async (e) => {
+    const r = await tentar(() => api.testarNotificacao(), e.currentTarget);
+    if (r) avisar(r.enviados ? 'Teste enviado. Deve chegar em alguns segundos.' : 'O teste não saiu. Toque em “Desligar” e ative de novo.', !r.enviados);
+  });
+  $('#desligar-notif')?.addEventListener('click', async (e) => {
+    const atual = await inscricaoAtual();
+    if (atual) { await tentar(() => api.desativarNotificacoes(atual.endpoint), e.currentTarget); await atual.unsubscribe().catch(() => {}); }
+    localStorage.removeItem('painel-notificacoes');
+    avisar('Este aparelho não recebe mais notificações.');
+    secaoNotificacoes();
   });
 }
 
@@ -1246,6 +1345,8 @@ async function telaAjustes() {
       <button class="botao largo" style="margin-top:16px">Salvar regras</button>
     </form>` : ''}
 
+    <section class="secao cartao" id="secao-notificacoes"><div class="titulo-secao" style="margin:0"><h2>Notificações</h2></div><p class="nota">Carregando…</p></section>
+
     <section class="secao cartao">
       <div class="titulo-secao" style="margin:0"><h2>Servidor da loja</h2></div>
       <p class="nota">${modoDemo() ? 'Agora o app está em <b>demonstração</b>: nada do que você muda vai para a loja.' : `Ligado a <b>${esc(enderecoApi())}</b>.`}</p>
@@ -1259,6 +1360,7 @@ async function telaAjustes() {
     <p class="nota" style="text-align:center;margin-top:20px">PARANOIA · gestão da loja · v1</p>
   </div>`;
   ligarInstalar();
+  secaoNotificacoes();
   $('#form-regras')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = Object.fromEntries(new FormData(e.target));
