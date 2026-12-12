@@ -375,3 +375,14 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .destaque .num { grid-row: span 2; align-self: start; margin-top: 12px; font: 700 13px var(--mono); color: var(--acento); }
 .destaque .entrada { min-height: 42px; padding: 9px 12px; }
 .destaque .entrada:first-of-type { font-weight: 600; }
+
+.brinde-modelos { margin-top: 14px; border-top: 1px solid var(--linha); padding-top: 10px; }
+.brinde-cab, .linha-brinde { display: grid; grid-template-columns: minmax(0, 1fr) 78px 78px 54px; gap: 8px; align-items: center; }
+.brinde-cab { padding-bottom: 4px; }
+.linha-brinde { padding: 8px 0; border-top: 1px solid var(--linha); }
+.linha-brinde .rotulo { font-size: 14px; }
+.linha-brinde .rotulo small { display: block; color: var(--suave); font-size: 12px; }
+.linha-brinde .entrada { min-height: 40px; padding: 8px 6px 8px 30px; font-size: 15px; }
+.linha-brinde .prefixo > i { left: 8px; top: 12px; font-size: 11px; }
+.linha-brinde .chave { padding: 0; justify-content: center; }
+.linha-brinde.fora .rotulo, .linha-brinde.fora .prefixo { opacity: .4; }

@@ -944,7 +944,7 @@ function aplicarPrecos(p, tabela) {
     v.preco_de = Number(t.preco_de) || null;
     v.precos_exterior = {};
     if (Number(t.USD)) v.precos_exterior.USD = Number(t.USD);
-    if (Number(t.EUR)) v.precos_exterior.EUR = Number(t.EUR);
+    if (Number(t.EUR) && p.colecao === 'europa') v.precos_exterior.EUR = Number(t.EUR);
   }
 }
 
@@ -1024,7 +1024,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
             </div>
             <div class="duas">
               <label class="campo" style="margin-top:8px"><span>Exterior US$</span><div class="prefixo"><i>$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="USD" value="${campoDinheiro(t.USD)}"></div></label>
-              <label class="campo" style="margin-top:8px"><span>Europa €</span><div class="prefixo"><i>€</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="EUR" value="${campoDinheiro(t.EUR)}"></div></label>
+              ${p.colecao === 'europa' ? '' : '<span></span>'}${p.colecao !== 'europa' ? '' : `<label class="campo" style="margin-top:8px"><span>Europa €</span><div class="prefixo"><i>€</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="EUR" value="${campoDinheiro(t.EUR)}"></div></label>`}
             </div></div>`).join('')}
         </div>
       </section>
@@ -1066,6 +1066,16 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
               <label class="campo"><span>Com 2 ou mais</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde="com2" value="${campoDinheiro(p.brinde?.com2 ?? 0)}"></div></label>
             </div>
             <p class="nota" style="margin:8px 0 0">0 = grátis. Vale para 1 unidade por pedido; a partir de 2 camisetas o preço não muda. Sem camiseta, cobra o preço normal.</p>
+            ${p.variantes.length > 1 ? `<div class="brinde-modelos">
+              <div class="estoque-cab brinde-cab"><span>Modelo</span><span>1 cam.</span><span>2+</span><span>Mostrar</span></div>
+              ${p.variantes.map((v, i) => `<div class="linha-brinde ${v.brinde === false ? 'fora' : ''}" data-linha-brinde="${i}">
+                <span class="rotulo">${esc(v.valores.join(' · ') || 'Único')}<small>cheio ${dinheiro(v.preco || 0)}</small></span>
+                <div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde-v="${i}:com1" value="${v.brinde ? campoDinheiro(v.brinde.com1) : ''}" placeholder="${campoDinheiro(p.brinde?.com1 ?? 5)}" aria-label="Preço com 1 camiseta"></div>
+                <div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde-v="${i}:com2" value="${v.brinde ? campoDinheiro(v.brinde.com2) : ''}" placeholder="${campoDinheiro(p.brinde?.com2 ?? 0)}" aria-label="Preço com 2 ou mais"></div>
+                <span class="chave"><input type="checkbox" data-brinde-mostrar="${i}" ${v.brinde === false ? '' : 'checked'} aria-label="Mostrar este modelo no checkout"></span>
+              </div>`).join('')}
+              <p class="nota" style="margin:8px 0 0">No checkout, cada modelo ligado aparece como uma opção, com o preço cheio riscado. Em branco, usa os preços de cima.</p>
+            </div>` : ''}
           </div>
         </div>
       </section>` : ''}
@@ -1119,7 +1129,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       else if (campo === 'ficha') p.ficha_tecnica = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
       else if (campo === 'peso_kg') p.peso_kg = numeroDe(el.value);
       else p[campo] = el.value;
-      if (campo === 'categoria') desenhar(); // acessório mostra tipo e brinde
+      if (campo === 'categoria' || campo === 'colecao') desenhar(); // acessório mostra tipo e brinde; só Europe tem euro
     }));
     $$('[data-caixa]').forEach((el) => el.addEventListener('input', () => { p.caixa_cm[el.dataset.caixa] = numeroDe(el.value); }));
     $$('[data-preco]').forEach((el) => el.addEventListener('input', () => { precos[el.dataset.preco][el.dataset.chave] = numeroDe(el.value); }));
@@ -1150,7 +1160,28 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       $('#brinde-precos').hidden = !p.brinde;
       vibrar();
     });
-    $$('[data-brinde]').forEach((el) => el.addEventListener('input', () => { if (p.brinde) p.brinde[el.dataset.brinde] = numeroDe(el.value); }));
+    $$('[data-brinde]').forEach((el) => el.addEventListener('input', () => {
+      if (p.brinde) p.brinde[el.dataset.brinde] = numeroDe(el.value);
+      $$(`[data-brinde-v$="${el.dataset.brinde}"]`).forEach((x) => { x.placeholder = el.value || '0,00'; });
+    }));
+    $$('[data-brinde-mostrar]').forEach((el) => el.addEventListener('change', () => {
+      const i = Number(el.dataset.brindeMostrar);
+      const v = p.variantes[i];
+      if (el.checked) { if (v.brinde === false) lerBrindeDoModelo(i); } else v.brinde = false;
+      $(`[data-linha-brinde="${i}"]`).classList.toggle('fora', !el.checked);
+      vibrar();
+    }));
+    const lerBrindeDoModelo = (i) => {
+      const v = p.variantes[i];
+      const linha = $(`[data-linha-brinde="${i}"]`);
+      const c1 = numeroDe(linha.querySelector('[data-brinde-v$=com1]').value);
+      const c2 = numeroDe(linha.querySelector('[data-brinde-v$=com2]').value);
+      v.brinde = c1 === null && c2 === null ? undefined : { com1: c1 ?? p.brinde?.com1 ?? 0, com2: c2 ?? p.brinde?.com2 ?? 0 };
+    };
+    $$('[data-brinde-v]').forEach((el) => el.addEventListener('input', () => {
+      const i = Number(el.dataset.brindeV.split(':')[0]);
+      if (p.variantes[i].brinde !== false) lerBrindeDoModelo(i);
+    }));
     $$('[data-destaque]').forEach((el) => el.addEventListener('input', () => {
       const [i, j] = el.dataset.destaque.split(':').map(Number);
       p.destaques = [0, 1, 2, 3].map((k) => p.destaques?.[k] ? [...p.destaques[k]] : ['', '']);
@@ -1259,6 +1290,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       const envio = structuredClone(p);
       envio.destaques = (p.destaques || []).map(([t, x]) => [t.trim(), x.trim()]).filter(([t, x]) => t || x);
       if (envio.categoria !== 'acessorio') { delete envio.brinde; delete envio.subcategoria; }
+      if (!envio.brinde || envio.variantes.length < 2) envio.variantes.forEach((v) => { v.brinde = undefined; });
       delete envio.precosPorModelo;
       if (!envio.miniatura || !envio.imagens.includes(envio.miniatura)) envio.miniatura = envio.imagens[0] || '';
       if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
