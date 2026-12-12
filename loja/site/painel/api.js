@@ -42,6 +42,11 @@ const real = {
   salvarProduto: async (id, produto) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: produto }),
   esperas: async () => (await chamar('/api/painel/esperas')).esperas,
   apagarProduto: (id) => chamar(`/api/painel/produtos/${encodeURIComponent(id)}`, { metodo: 'DELETE' }),
+  notificacoes: () => chamar('/api/painel/notificacoes'),
+  ativarNotificacoes: (inscricao, aparelho) => chamar('/api/painel/notificacoes', { metodo: 'POST', corpo: { inscricao, aparelho } }),
+  desativarNotificacoes: (endpoint) => chamar('/api/painel/notificacoes', { metodo: 'DELETE', corpo: { endpoint } }),
+  ajustesNotificacoes: async (ajustes) => (await chamar('/api/painel/notificacoes/ajustes', { metodo: 'PUT', corpo: ajustes })).ajustes,
+  testarNotificacao: () => chamar('/api/painel/notificacoes/teste', { metodo: 'POST', corpo: {} }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
   // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
@@ -205,7 +210,13 @@ function esperasDemo(d) {
   return d.esperas;
 }
 
+const SO_LIGADO = 'Na demonstração não há notificações. Ligue o app à loja em Ajustes > Servidor da loja.';
 const demonstracao = {
+  async notificacoes() { return { demonstracao: true, ajustes: { vendas: true, visitas: 'desligado' }, aparelhos: [] }; },
+  async ativarNotificacoes() { throw new Error(SO_LIGADO); },
+  async desativarNotificacoes() { return { ok: true }; },
+  async ajustesNotificacoes(a) { return { vendas: true, visitas: 'desligado', ...a }; },
+  async testarNotificacao() { throw new Error(SO_LIGADO); },
   async entrar() { await espera(); localStorage.setItem(CHAVE_TOKEN, 'demo'); },
   async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
   async pedidos() { const d = await estadoDemo(); await espera(); return structuredClone(d.pedidos); },

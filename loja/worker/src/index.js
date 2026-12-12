@@ -28,6 +28,7 @@ import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 import { rotaAvisoEstoque } from './estoque.js';
 import { rotaInstagram } from './instagram.js';
+import { avisarVendaNova, resumoDeVisitas } from './notificacoes.js';
 import { enviarParaPrintful, lerAvisoPrintful, listarProdutosPrintful } from './printful.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
@@ -76,7 +77,7 @@ export default {
 
   // De hora em hora: lembrete de carrinho abandonado (cron no wrangler.toml).
   async scheduled(evento, env, ctx) {
-    ctx.waitUntil(usarCatalogo(env).then(() => lembrarCarrinhos(env)));
+    ctx.waitUntil(usarCatalogo(env).then(() => Promise.all([lembrarCarrinhos(env), resumoDeVisitas(env)])));
   },
 };
 
@@ -271,6 +272,7 @@ async function rotaCheckout(corpo, env) {
 async function pedidoDemonstracao(pedido, env) {
   pedido.status = 'demonstração (sem cobrança)';
   await salvarPedido(env, pedido);
+  await avisarVendaNova(env, pedido, { teste: true });
   return { numero: pedido.numero, total: pedido.total, moeda: pedido.moeda, demonstracao: true };
 }
 
@@ -439,6 +441,7 @@ async function atualizarPedido(env, numero, mudancas) {
     if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero);
     const printful = await enviarParaPrintful(env, novo);
     if (printful) novo.printful = printful;
+    await avisarVendaNova(env, novo); // notificação no celular do lojista (e e-mail, se o Resend estiver ligado)
   } else if (novo.status !== atual.status && novo.status === 'enviado') {
     // A Printful despachou: o cliente recebe o código de rastreio por e-mail.
     novo.historico = [...(atual.historico || []), { status: novo.status, em: novo.atualizadoEm }];

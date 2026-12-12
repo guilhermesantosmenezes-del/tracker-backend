@@ -32,6 +32,7 @@ import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
+import { rotaNotificacoes, avisarVisitaNova, lerAjustes } from './notificacoes.js';
 
 class ErroAcesso extends Error {}
 
@@ -72,6 +73,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
     else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
     else if (rota === 'GET esperas') r = await esperas(env);
+    else if (recurso === 'notificacoes' && (r = await rotaNotificacoes(env, m, chave, m === 'GET' ? null : await lerJson(request).catch(() => ({}))))) { /* resposta em r */ }
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {
@@ -465,11 +467,20 @@ async function registrarVisita(request, env, cors) {
   // Guarda só 90 dias de visitas. A limpeza roda de vez em quando, sem custo extra.
   if (Math.random() < 0.01) await env.ACESSOS.prepare('DELETE FROM visitas WHERE quando < ?').bind(agora - 90 * DIA_MS).run();
   if (fixo.length >= 8) await numeroDoVisitante(env, fixo, agora);
+  // Visita nova (primeira página dela): pode virar notificação no celular, se o lojista ligou.
+  const avisarVisita = tipo === 'pagina' && env.PEDIDOS && (await lerAjustes(env)).visitas === 'cada'
+    && !(await env.ACESSOS.prepare('SELECT 1 FROM visitas WHERE visita = ? LIMIT 1').bind(visita).first());
   await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante, visita, ate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(agora, hojeNoBrasil(agora), tipo, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
       /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador',
       fixo.length >= 8 ? fixo : visita, visita, agora)
     .run();
+  if (avisarVisita) {
+    await avisarVisitaNova(env, {
+      pagina, origem: origemDaVisita(corpo.r, corpo.u), pais: texto(request.cf?.country, 2),
+      aparelho: /mobile|iphone|android/i.test(agente) ? 'Celular' : /ipad|tablet/i.test(agente) ? 'Tablet' : 'Computador',
+    });
+  }
   return vazio;
 }
 
