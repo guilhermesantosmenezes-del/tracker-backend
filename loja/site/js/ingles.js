@@ -12,6 +12,7 @@ export const idiomaEscolhido = () => { try { return localStorage.getItem(CHAVE) 
 export function escolherIdioma(idioma) { try { localStorage.setItem(CHAVE, idioma); } catch { /* modo privado */ } }
 
 const DIC = {
+  '· 11% off levando 3 camisetas · Enviamos para o exterior': '· Prices in euro · Ships within Europe',
   // Erros do servidor
   'A lista de espera desta peça está cheia. Fale com a gente no WhatsApp.': 'The waiting list for this item is full. Message us on WhatsApp.',
   'A senha precisa ter pelo menos 8 caracteres.': 'The password needs at least 8 characters.',
@@ -235,7 +236,16 @@ function desenharBotao(europa) {
       escolherIdioma(idioma);
       aoTrocar();
     });
-    document.body.append(botao);
+    const menu = document.getElementById('menu-botao');
+    const direita = document.querySelector('.topo-direita');
+    const colocar = () => {
+      if (!menu || !direita) { document.body.append(botao); return; }
+      botao.classList.add('no-topo');
+      if (matchMedia('(max-width: 860px)').matches) menu.after(botao);
+      else direita.prepend(botao);
+    };
+    colocar();
+    matchMedia('(max-width: 860px)').addEventListener('change', colocar);
   }
   botao.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.idioma === idiomaEscolhido())));
 }

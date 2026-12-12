@@ -518,7 +518,7 @@ function paginaProduto(id) {
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
-        ${p.descricao ? `<p class="descricao">${esc(p.descricao)}</p>` : ''}
+        ${p.descricao ? `<p class="descricao">${esc(p.descricao).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
         ${p.ficha_tecnica?.length ? `<details class="ficha"><summary>Ficha técnica</summary><ul>${p.ficha_tecnica.map((t) => `<li>${esc(t)}</li>`).join('')}</ul></details>` : ''}
       </div>
     </section>
