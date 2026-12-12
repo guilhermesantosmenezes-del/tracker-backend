@@ -205,8 +205,9 @@ def main():
             print('    pulado (sem variações ou sem fotos)')
             continue
         if not any(v['disponivel'] for v in p['variantes']):
-            print('    pulado (esgotado)')
-            continue
+            # Esgotado entra também, marcado, para o Guilherme religar pelo app.
+            print('    esgotado')
+            p['esgotado'] = True
         if s in europa:
             # Feitos sob encomenda por um fornecedor na Europa.
             p['colecao'] = 'europa'

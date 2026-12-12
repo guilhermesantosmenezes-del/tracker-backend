@@ -6700,6 +6700,982 @@
           "sem taxa de importação"
         ]
       ]
+    },
+    {
+      "id": "camiseta-oversized-dont-forget",
+      "nome": "Don't Forget",
+      "nome_completo": "Camiseta Oversized • Don't Forget",
+      "categoria": "camiseta",
+      "preco": 110,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Marrom",
+            "Off-White"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1480483025",
+          "valores": [
+            "P",
+            "Marrom"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483026",
+          "valores": [
+            "P",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483027",
+          "valores": [
+            "M",
+            "Marrom"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483028",
+          "valores": [
+            "M",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483029",
+          "valores": [
+            "G",
+            "Marrom"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483031",
+          "valores": [
+            "G",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483032",
+          "valores": [
+            "GG",
+            "Marrom"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480483033",
+          "valores": [
+            "GG",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-dont-forget-1.webp",
+        "img/produtos/camiseta-oversized-dont-forget-2.webp",
+        "img/produtos/camiseta-oversized-dont-forget-3.webp",
+        "img/produtos/camiseta-oversized-dont-forget-4.webp",
+        "img/produtos/camiseta-oversized-dont-forget-5.webp",
+        "img/produtos/camiseta-oversized-dont-forget-6.webp"
+      ],
+      "descricao": "A Camiseta Don't Forget Oversized foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-dont-forget/",
+      "miniatura": "img/produtos/camiseta-oversized-dont-forget-1-p.webp",
+      "esgotado": true,
+      "destaques": [
+        [
+          "100% algodão fio penteado",
+          "toque macio e respirável"
+        ],
+        [
+          "Estampa DTF",
+          "cores vivas e duráveis"
+        ]
+      ]
+    },
+    {
+      "id": "camiseta-oversized-love-to-burn-dia-dos-namorados",
+      "nome": "Love to Burn • Dia dos Namorados",
+      "nome_completo": "Camiseta Oversized • Love to Burn • Dia dos Namorados",
+      "categoria": "camiseta",
+      "preco": 149.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1530672205",
+          "valores": [
+            "P"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530672208",
+          "valores": [
+            "M"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530672210",
+          "valores": [
+            "G"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530672212",
+          "valores": [
+            "GG"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-love-to-burn-dia-dos-namorados-1.webp",
+        "img/produtos/camiseta-oversized-love-to-burn-dia-dos-namorados-2.webp",
+        "img/produtos/camiseta-oversized-love-to-burn-dia-dos-namorados-3.webp"
+      ],
+      "descricao": "Camiseta Oversized Love to Burn foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-love-to-burn-dia-dos-namorados/",
+      "miniatura": "img/produtos/camiseta-oversized-love-to-burn-dia-dos-namorados-1-p.webp",
+      "esgotado": true,
+      "destaques": [
+        [
+          "100% algodão fio penteado",
+          "toque macio e respirável"
+        ],
+        [
+          "Estampa DTF",
+          "cores vivas e duráveis"
+        ]
+      ]
+    },
+    {
+      "id": "camiseta-oversized-old-trauma",
+      "nome": "Old Trauma",
+      "nome_completo": "Camiseta Oversized • Old Trauma",
+      "categoria": "camiseta",
+      "preco": 110,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto",
+            "Off-White"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1480605877",
+          "valores": [
+            "P",
+            "Preto"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605882",
+          "valores": [
+            "P",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605885",
+          "valores": [
+            "M",
+            "Preto"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605887",
+          "valores": [
+            "M",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605890",
+          "valores": [
+            "G",
+            "Preto"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605893",
+          "valores": [
+            "G",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605896",
+          "valores": [
+            "GG",
+            "Preto"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1480605899",
+          "valores": [
+            "GG",
+            "Off-White"
+          ],
+          "preco": 110,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 19.9,
+            "EUR": 18.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-old-trauma-1.webp",
+        "img/produtos/camiseta-oversized-old-trauma-2.webp",
+        "img/produtos/camiseta-oversized-old-trauma-3.webp",
+        "img/produtos/camiseta-oversized-old-trauma-4.webp",
+        "img/produtos/camiseta-oversized-old-trauma-5.webp",
+        "img/produtos/camiseta-oversized-old-trauma-6.webp"
+      ],
+      "descricao": "A Camiseta Old Traauma Oversized foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-old-trauma/",
+      "miniatura": "img/produtos/camiseta-oversized-old-trauma-1-p.webp",
+      "esgotado": true,
+      "destaques": [
+        [
+          "100% algodão fio penteado",
+          "toque macio e respirável"
+        ],
+        [
+          "Estampa DTF",
+          "cores vivas e duráveis"
+        ]
+      ]
+    },
+    {
+      "id": "copo-lagoinha-unholy-doomed",
+      "nome": "Unholy Doomed Club",
+      "nome_completo": "Copo Lagoinha • Unholy Doomed Club",
+      "categoria": "acessorio",
+      "preco": 45,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "190mL",
+            "450mL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1569430392",
+          "valores": [
+            "190mL"
+          ],
+          "preco": 45,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 13.0,
+            "EUR": 12.0
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1569430393",
+          "valores": [
+            "450mL"
+          ],
+          "preco": 75,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 13.9,
+            "EUR": 12.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/copo-lagoinha-unholy-doomed-1.webp",
+        "img/produtos/copo-lagoinha-unholy-doomed-2.webp",
+        "img/produtos/copo-lagoinha-unholy-doomed-3.webp",
+        "img/produtos/copo-lagoinha-unholy-doomed-4.webp",
+        "img/produtos/copo-lagoinha-unholy-doomed-5.webp",
+        "img/produtos/copo-lagoinha-unholy-doomed-6.webp"
+      ],
+      "descricao": "Fabricados em vidro transparente de alta qualidade, ideal para servir água, sucos, refrigerantes, cervejas e diversas outras bebidas. Não exponha o vidro a mudanças bruscas de temperatura para evitar choque térmico.",
+      "ficha_tecnica": [
+        "Conteúdo: 3 copos lagoinha",
+        "Material: vidro incolor",
+        "Tamanhos: 190 mL ou 450 mL",
+        "Cuidados: lave com esponja macia e sabão neutro; evite produtos abrasivos",
+        "Evite choque térmico, quedas e impactos"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/copo-lagoinha-unholy-doomed-h6dz8/",
+      "miniatura": "img/produtos/copo-lagoinha-unholy-doomed-1-p.webp",
+      "esgotado": true,
+      "subcategoria": "copos",
+      "destaques": [
+        [
+          "Kit com 3 copos",
+          "vidro transparente"
+        ],
+        [
+          "190 mL ou 450 mL",
+          "escolha o tamanho"
+        ],
+        [
+          "Lavar à mão",
+          "esponja macia e sabão neutro"
+        ]
+      ]
+    },
+    {
+      "id": "kit-casal-love-to-burn-dia-dos-namorados",
+      "nome": "Love to Burn • Dia dos Namorados",
+      "nome_completo": "KIT CASAL • Love to Burn • Dia dos Namorados",
+      "categoria": "camiseta",
+      "preco": 360,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Segunda Camiseta",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1530662205",
+          "valores": [
+            "P",
+            "P"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662206",
+          "valores": [
+            "P",
+            "M"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662207",
+          "valores": [
+            "P",
+            "G"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662208",
+          "valores": [
+            "P",
+            "GG"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662210",
+          "valores": [
+            "M",
+            "P"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662212",
+          "valores": [
+            "M",
+            "M"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662216",
+          "valores": [
+            "M",
+            "G"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662220",
+          "valores": [
+            "M",
+            "GG"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662221",
+          "valores": [
+            "G",
+            "P"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662222",
+          "valores": [
+            "G",
+            "M"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662223",
+          "valores": [
+            "G",
+            "G"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662226",
+          "valores": [
+            "G",
+            "GG"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662229",
+          "valores": [
+            "GG",
+            "P"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662231",
+          "valores": [
+            "GG",
+            "M"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662232",
+          "valores": [
+            "GG",
+            "G"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530662233",
+          "valores": [
+            "GG",
+            "GG"
+          ],
+          "preco": 360,
+          "preco_de": 449.8,
+          "precos_exterior": {
+            "USD": 66.9,
+            "EUR": 60.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-1.webp",
+        "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-2.webp",
+        "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-3.webp",
+        "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-4.webp",
+        "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-5.webp"
+      ],
+      "descricao": "Camiseta Oversized Love to Burn foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade Bolsa de Crochê Distopia desenvolvida para quem busca estilo, conforto e estética punk. Produzida em Fio de Malha 25mm",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/kit-casal-love-to-burn-dia-dos-namorados/",
+      "miniatura": "img/produtos/kit-casal-love-to-burn-dia-dos-namorados-1-p.webp",
+      "esgotado": true,
+      "destaques": [
+        [
+          "100% algodão fio penteado",
+          "toque macio e respirável"
+        ],
+        [
+          "Estampa DTF",
+          "cores vivas e duráveis"
+        ]
+      ]
+    },
+    {
+      "id": "kit-solteiro-love-to-burn-dia-dos-namorados",
+      "nome": "Love to Burn • Dia dos Namorados",
+      "nome_completo": "KIT SOLTEIRO • Love to Burn • Dia dos Namorados",
+      "categoria": "camiseta",
+      "preco": 240,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1530646982",
+          "valores": [
+            "P"
+          ],
+          "preco": 240,
+          "preco_de": 300,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 40.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530646987",
+          "valores": [
+            "M"
+          ],
+          "preco": 240,
+          "preco_de": 300,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 40.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530646991",
+          "valores": [
+            "G"
+          ],
+          "preco": 240,
+          "preco_de": 300,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 40.9
+          },
+          "disponivel": false
+        },
+        {
+          "id": "1530646993",
+          "valores": [
+            "GG"
+          ],
+          "preco": 240,
+          "preco_de": 300,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 40.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/kit-solteiro-love-to-burn-dia-dos-namorados-1.webp",
+        "img/produtos/kit-solteiro-love-to-burn-dia-dos-namorados-2.webp",
+        "img/produtos/kit-solteiro-love-to-burn-dia-dos-namorados-3.webp",
+        "img/produtos/kit-solteiro-love-to-burn-dia-dos-namorados-4.webp"
+      ],
+      "descricao": "Camiseta Oversized Love to Burn foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade Bolsa de Crochê Distopia desenvolvida para quem busca estilo, conforto e estética punk. Produzida em Fio de Malha 25mm",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 240 g/m²",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/kit-solteiro-love-to-burn-dia-dos-namorados/",
+      "miniatura": "img/produtos/kit-solteiro-love-to-burn-dia-dos-namorados-1-p.webp",
+      "esgotado": true,
+      "destaques": [
+        [
+          "100% algodão fio penteado",
+          "toque macio e respirável"
+        ],
+        [
+          "Estampa DTF",
+          "cores vivas e duráveis"
+        ]
+      ]
+    },
+    {
+      "id": "urban-crossbody-bag-bad-to-my-world",
+      "nome": "Urban crossbody bag - Bad To My World",
+      "nome_completo": "Urban crossbody bag - Bad To My World",
+      "categoria": "acessorio",
+      "preco": 297.23,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460224",
+          "valores": [],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": false
+        }
+      ],
+      "imagens": [
+        "img/produtos/urban-crossbody-bag-bad-to-my-world-1.webp"
+      ],
+      "descricao": "Looking for a compact and travel-friendly crossbody bag? The Urban Crossbody Bag | QD815 is a practical choice for both men and women, designed with life on the go in mind. Its sleek, functional design makes it ideal for travel, commuting, or everyday use. The adjustable shoulder strap ensures comfortable wear, while the secure zip closure keeps your essentials safe. Despite its compact size, it offers enough space to neatly organize your daily necessities while maintaining a clean, modern look. 100% recycled polyester. One size: 9″ x 6. 30″ x 2. 56″ (23 cm x 16 cm x 6. 5 cm). Two-way zippered opening for easy access. Zippered internal mesh pocket. Premium finish internal lining. Outer zippered front pocket with rain flap and internal slip pockets. Adjustable cross-body strap. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/urban-crossbody-bag-bad-to-my-world/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/urban-crossbody-bag-bad-to-my-world-1-p.webp",
+      "esgotado": true,
+      "subcategoria": "bolsas",
+      "destaques": [
+        [
+          "Feita sob encomenda",
+          "produzida depois do pagamento"
+        ],
+        [
+          "Enviada da Europa",
+          "sem taxa de importação"
+        ]
+      ]
     }
   ],
   "regras": {

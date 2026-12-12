@@ -493,6 +493,7 @@ function paginaEuropa() {
 // Boxes de destaque (até 4) e ficha técnica. Na camiseta, a malha e a gola mudam com o modelo:
 // a Oversized tem gola canelada de 2,7 cm; a Básica não mostra gola.
 function desenharDestaques(p, modelo) {
+  if (!modelo && /oversized/i.test(p.nome_completo || p.nome)) modelo = 'Oversized';
   const camiseta = p.categoria === 'camiseta' && !ehEuropa(p);
   const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
   const doModelo = camiseta && estado.malha[modelo]
