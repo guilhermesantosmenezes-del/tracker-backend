@@ -315,3 +315,48 @@ test('excluir produto: some da loja e o app ainda sabe nome e foto para os pedid
   assert.ok(doApp.apagados[NMA.id].miniatura);
   assert.equal((await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'DELETE', token })).status, 400);
 });
+
+test('estoque, esgotado, categorias, brinde e destaques: o app grava e o pagamento baixa a quantidade', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const produto = structuredClone(NMA);
+  produto.variantes.forEach((v, i) => { v.estoque = i === 0 ? 2 : null; });
+  produto.destaques = [['Malha', '100% algodão'], ['', ''], ['Gola', 'canelada'], ['a', 'b'], ['c', 'd'], ['e', 'f']];
+  produto.brinde = { com1: 5, com2: 0 }; // camiseta não pode ser brinde
+  const salvo = (await (await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: produto, token })).json()).produto;
+  assert.equal(salvo.variantes[0].estoque, 2);
+  assert.ok(!('estoque' in salvo.variantes[1]));
+  assert.equal(salvo.destaques.length, 4);
+  assert.ok(!salvo.brinde);
+
+  // Categorias de acessório
+  const cats = await (await chamar(env, '/api/painel/categorias', { metodo: 'PUT', corpo: { categorias: [{ nome: 'Cinzeiros' }, { nome: 'Copos e canecas', id: 'copos' }, { nome: 'Cinzeiros' }] }, token })).json();
+  assert.deepEqual(cats.categorias, [{ id: 'cinzeiros', nome: 'Cinzeiros' }, { id: 'copos', nome: 'Copos e canecas' }]);
+  const caneca = { nome: 'Caneca esmaltada', categoria: 'acessorio', subcategoria: 'copos', brinde: { com_1: 5, com_2: 0 }, opcoes: [], variantes: [{ id: 'unica', valores: [], preco: 15 }], novo: true };
+  const c = (await (await chamar(env, '/api/painel/produtos/caneca-esmaltada', { metodo: 'PUT', corpo: caneca, token })).json()).produto;
+  assert.equal(c.subcategoria, 'copos');
+  assert.deepEqual(c.brinde, { com1: 5, com2: 0 });
+
+  // Pedido pago pelo app baixa o estoque
+  const cliente = { nome: 'Maria Teste', email: 'maria@exemplo.com', pais: 'BR', cep: '30140-071', endereco: 'Rua A, 10', cidade: 'BH', estado: 'MG' };
+  const itens = [{ id: NMA.id, variante: NMA.variantes[0].id, qtd: 2 }];
+  const frete = (await (await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens, destino: { pais: 'BR', cep: '30140071' } } })).json()).opcoes[0];
+  const pedido = await (await chamar(env, '/api/checkout', { metodo: 'POST', corpo: { itens, cliente, freteId: frete.id } })).json();
+  await chamar(env, `/api/painel/pedidos/${pedido.numero}`, { metodo: 'PATCH', corpo: { status: 'pago' }, token });
+  await chamar(env, `/api/painel/pedidos/${pedido.numero}`, { metodo: 'PATCH', corpo: { status: 'aguardando pagamento' }, token });
+  await chamar(env, `/api/painel/pedidos/${pedido.numero}`, { metodo: 'PATCH', corpo: { status: 'pago' }, token });
+  const depois = await (await chamar(env, '/api/painel/catalogo', { token })).json();
+  assert.equal(depois.produtos.find((p) => p.id === NMA.id).variantes[0].estoque, 0); // baixou uma vez só
+  const r = await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens: [{ ...itens[0], qtd: 1 }], destino: { pais: 'BR', cep: '30140071' } } });
+  assert.equal(r.status, 400);
+
+  // Esgotado geral
+  await chamar(env, `/api/painel/produtos/${NMA.id}`, { metodo: 'PUT', corpo: { ...salvo, esgotado: true }, token });
+  const r2 = await chamar(env, '/api/frete', { metodo: 'POST', corpo: { itens: [{ id: NMA.id, variante: NMA.variantes[1].id, qtd: 1 }], destino: { pais: 'BR', cep: '30140071' } } });
+  assert.equal(r2.status, 400);
+  // Apagar categoria tira a categoria do acessório
+  await chamar(env, '/api/painel/categorias', { metodo: 'PUT', corpo: { categorias: [{ nome: 'Cinzeiros' }] }, token });
+  const fim = await (await chamar(env, '/api/painel/catalogo', { token })).json();
+  assert.ok(!fim.produtos.find((p) => p.id === 'caneca-esmaltada').subcategoria);
+  assert.equal(fim.regras.categorias_acessorio.length, 1);
+});

@@ -51,7 +51,7 @@ function perguntar({ titulo, texto = '', campos = [], sim = 'Confirmar', nao = '
     fundo.innerHTML = `<form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
       <h2 id="dialogo-titulo">${esc(titulo)}</h2>
       ${texto ? `<p class="nota">${esc(texto)}</p>` : ''}
-      ${campos.map((c, i) => `<label class="campo"><span>${esc(c.rotulo)}</span><input class="entrada" name="c${i}" placeholder="${esc(c.exemplo || '')}" ${c.tipo ? `inputmode="${c.tipo}"` : ''} required></label>`).join('')}
+      ${campos.map((c, i) => `<label class="campo"><span>${esc(c.rotulo)}</span><input class="entrada" name="c${i}" placeholder="${esc(c.exemplo || '')}" value="${esc(c.valor || '')}" ${c.tipo ? `inputmode="${c.tipo}"` : ''} required></label>`).join('')}
       <div class="botoes"><button type="button" class="botao claro pequeno" data-nao>${esc(nao)}</button><button class="botao pequeno ${perigo ? 'perigo-cheio' : ''}">${esc(sim)}</button></div>
     </form>`;
     document.body.append(fundo);
@@ -677,6 +677,77 @@ async function telaPedido(numero) {
 
 const NOMES_CATEGORIA = { camiseta: 'Camiseta', 'manga-longa': 'Manga longa', moletom: 'Moletom', acessorio: 'Acessório' };
 
+// Categorias de acessório (cinzeiros, bolsas...). A loja usa a mesma lista para as abas.
+const CATEGORIAS_PADRAO = ['Cinzeiros', 'Bolsas', 'Garrafas', 'Copos e canecas', 'Chaveiros', 'Isqueiros'];
+function categoriasAcessorio(catalogo = estado.catalogo) {
+  return catalogo?.regras?.categorias_acessorio || catalogo?.categorias_acessorios || [];
+}
+async function gravarCategorias(lista, botao) {
+  const salvas = await tentar(() => api.salvarCategorias(lista), botao);
+  if (!salvas) return null;
+  estado.catalogo.regras = { ...(estado.catalogo.regras || {}), categorias_acessorio: salvas };
+  const ids = new Set(salvas.map((c) => c.id));
+  for (const p of estado.catalogo.produtos) if (p.subcategoria && !ids.has(p.subcategoria)) delete p.subcategoria;
+  return salvas;
+}
+async function novaCategoria() {
+  const resposta = await perguntar({ titulo: 'Nova categoria', texto: 'Ex.: Cinzeiros, Bolsas, Garrafas.', campos: [{ rotulo: 'Nome', exemplo: 'Cinzeiros' }], sim: 'Criar' });
+  if (!resposta?.[0]) return null;
+  const nome = resposta[0];
+  const atual = categoriasAcessorio();
+  if (atual.some((c) => c.nome.toLowerCase() === nome.toLowerCase())) { avisar('Já existe essa categoria.', true); return null; }
+  const salvas = await gravarCategorias([...atual, { nome }]);
+  return salvas ? salvas[salvas.length - 1] : null;
+}
+// Fora de venda: produto marcado como esgotado, opção desligada ou quantidade zerada.
+const varianteEsgotada = (p, v) => p.esgotado || !v.disponivel || v.estoque === 0;
+
+async function telaCategorias() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Categorias', { voltar: '#/produtos' }) + carregando(4);
+  const catalogo = await tentar(() => garantirCatalogo());
+  if (!catalogo || !viva()) return;
+  const desenhar = () => {
+    const lista = categoriasAcessorio();
+    const contar = (id) => estado.catalogo.produtos.filter((p) => p.categoria === 'acessorio' && p.subcategoria === id).length;
+    const semCategoria = estado.catalogo.produtos.filter((p) => p.categoria === 'acessorio' && !p.subcategoria).length;
+    $app.innerHTML = `${cabecalho('Categorias', { voltar: '#/produtos' })}
+    <div class="tela">
+      <p class="nota" style="margin:0 2px 14px">Viram abas na página de acessórios da loja. Toque no nome para renomear.</p>
+      ${lista.length ? `<div class="cartao categorias">${lista.map((c, i) => `<div class="categoria">
+        <button type="button" class="cat-nome" data-renomear="${i}"><b>${esc(c.nome)}</b><small>${contar(c.id)} ${contar(c.id) === 1 ? 'acessório' : 'acessórios'}</small></button>
+        <button type="button" class="filtro" data-subir="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Subir ${esc(c.nome)}">↑</button>
+        <button type="button" class="icone-botao perigo" data-apagar-cat="${i}" aria-label="Apagar ${esc(c.nome)}">${ICONE.lixo}</button>
+      </div>`).join('')}</div>` : `<div class="vazio"><strong>Nenhuma categoria ainda</strong>Crie as suas ou comece com as sugeridas.</div>
+      <button type="button" class="botao claro largo" id="sugeridas" style="margin-bottom:10px">Usar ${CATEGORIAS_PADRAO.join(', ')}</button>`}
+      <button type="button" class="botao largo" id="nova-cat" style="margin-top:14px">+ Nova categoria</button>
+      ${semCategoria ? `<p class="nota" style="margin-top:14px">${semCategoria} ${semCategoria === 1 ? 'acessório está' : 'acessórios estão'} sem categoria. Abra o produto e escolha em “Tipo de acessório”.</p>` : ''}
+    </div>`;
+    $('#nova-cat').addEventListener('click', async () => { if (await novaCategoria()) { vibrar(); desenhar(); } });
+    $('#sugeridas')?.addEventListener('click', async (e) => { if (await gravarCategorias(CATEGORIAS_PADRAO.map((nome) => ({ nome })), e.currentTarget)) desenhar(); });
+    $$('[data-renomear]').forEach((b) => b.addEventListener('click', async () => {
+      const i = Number(b.dataset.renomear);
+      const resposta = await perguntar({ titulo: 'Renomear categoria', campos: [{ rotulo: 'Nome', valor: lista[i].nome }], sim: 'Salvar' });
+      if (!resposta?.[0] || resposta[0] === lista[i].nome) return;
+      const nova = lista.map((c, j) => (j === i ? { ...c, nome: resposta[0] } : c));
+      if (await gravarCategorias(nova)) desenhar();
+    }));
+    $$('[data-subir]').forEach((b) => b.addEventListener('click', async () => {
+      const i = Number(b.dataset.subir);
+      const nova = [...lista];
+      [nova[i - 1], nova[i]] = [nova[i], nova[i - 1]];
+      if (await gravarCategorias(nova)) { vibrar(); desenhar(); }
+    }));
+    $$('[data-apagar-cat]').forEach((b) => b.addEventListener('click', async () => {
+      const c = lista[Number(b.dataset.apagarCat)];
+      const n = contar(c.id);
+      const ok = await perguntar({ titulo: `Apagar “${c.nome}”?`, texto: n ? `${n} ${n === 1 ? 'acessório fica' : 'acessórios ficam'} sem categoria. Os produtos não são apagados.` : 'Os produtos não são apagados.', sim: 'Apagar', perigo: true });
+      if (ok && (await gravarCategorias(lista.filter((x) => x.id !== c.id)))) desenhar();
+    }));
+  };
+  desenhar();
+}
+
 async function garantirCatalogo(forcar = false) {
   if (!estado.catalogo || forcar) estado.catalogo = await api.catalogo();
   return estado.catalogo;
@@ -767,19 +838,37 @@ async function telaProdutos() {
   if (!viva()) return;
   const esperando = (p) => p.variantes.reduce((n, v) => n + (esperas[`${p.id}|${v.id}`] || 0), 0);
   const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe'], ['esgotado', 'Com esgotado'], ['oculto', 'Escondidos']];
-  const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => !v.disponivel) : f === 'oculto' ? p.oculto : p.categoria === f && p.colecao !== 'europa');
+  const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => varianteEsgotada(p, v)) : f === 'oculto' ? p.oculto : p.categoria === f && p.colecao !== 'europa');
+  // Dentro de Acessórios: uma linha com as categorias (cinzeiros, bolsas...) e o atalho para editá-las.
+  function desenharSubfiltros() {
+    const caixa = $('#subfiltros');
+    if (!caixa) return;
+    caixa.hidden = estado.filtroProdutos !== 'acessorio';
+    if (caixa.hidden) return;
+    const acessorios = catalogo.produtos.filter((p) => passa(p, 'acessorio'));
+    const cats = categoriasAcessorio(catalogo);
+    const sem = acessorios.filter((p) => !p.subcategoria).length;
+    const atual = estado.subcategoria || '';
+    caixa.innerHTML = [['', 'Todos', acessorios.length], ...cats.map((c) => [c.id, c.nome, acessorios.filter((p) => p.subcategoria === c.id).length]), ...(sem && cats.length ? [['-', 'Sem categoria', sem]] : [])]
+      .map(([id, nome, n]) => `<button class="filtro" data-sub="${esc(id)}" aria-pressed="${id === atual}">${esc(nome)}<small>${n}</small></button>`).join('')
+      + '<a class="filtro editar-cats" href="#/categorias">✎ Categorias</a>';
+    $$('[data-sub]', caixa).forEach((b) => b.addEventListener('click', () => { estado.subcategoria = b.dataset.sub; vibrar(); desenharLista(); }));
+  }
   const desenharLista = () => {
     const termo = slug(estado.buscaProdutos);
-    const lista = catalogo.produtos.filter((p) => passa(p, estado.filtroProdutos) && (!termo || slug(p.nome_completo || p.nome).includes(termo)));
+    const sub = estado.filtroProdutos === 'acessorio' ? estado.subcategoria || '' : '';
+    const lista = catalogo.produtos.filter((p) => passa(p, estado.filtroProdutos) && (!sub || (sub === '-' ? !p.subcategoria : p.subcategoria === sub)) && (!termo || slug(p.nome_completo || p.nome).includes(termo)));
+    desenharSubfiltros();
     $('#lista-produtos').innerHTML = lista.length ? `<div class="lista">${lista.map((p) => {
-      const esgotadas = p.variantes.filter((v) => !v.disponivel).length;
+      const esgotadas = p.variantes.filter((v) => varianteEsgotada(p, v)).length;
       const tudoEsgotado = esgotadas === p.variantes.length;
+      const nomeSub = p.categoria === 'acessorio' && categoriasAcessorio(catalogo).find((c) => c.id === p.subcategoria)?.nome;
       const fila = esperando(p);
       return `<div class="deslizar" data-id="${esc(p.id)}"><button type="button" class="excluir-atras" data-excluir="${esc(p.id)}" tabindex="-1">${ICONE.lixo}Excluir</button><a class="item" href="#/produtos/${encodeURIComponent(p.id)}" draggable="false">
         ${p.miniatura ? `<img class="miniatura" src="${esc(foto(p.miniatura))}" alt="" loading="lazy">` : '<span class="miniatura vazia">sem foto</span>'}
         <div class="meio">
           <div class="linha1"><span class="nome">${esc(p.nome)}</span><span class="preco">${p.colecao === 'europa' ? dinheiro(p.variantes[0]?.precos_exterior?.EUR || 0, 'EUR') : dinheiro(p.preco)}</span></div>
-          <div class="linha2"><span>${NOMES_CATEGORIA[p.categoria] || ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
+          <div class="linha2"><span>${nomeSub ? esc(nomeSub) : NOMES_CATEGORIA[p.categoria] || ''}${p.brinde ? ' · brinde' : ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
           ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
         </div><span class="seta"></span></a></div>`;
     }).join('')}</div>` : '<div class="vazio"><strong>Nenhum produto</strong>Mude o filtro ou a busca.</div>';
@@ -788,6 +877,7 @@ async function telaProdutos() {
   <div class="tela">
     <div class="busca">${ICONE.busca}<input type="search" id="busca" placeholder="Buscar entre ${catalogo.produtos.length} produtos" value="${esc(estado.buscaProdutos)}" aria-label="Buscar produto"></div>
     <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro="${id}" aria-pressed="${id === estado.filtroProdutos}">${nome}<small>${catalogo.produtos.filter((p) => passa(p, id)).length}</small></button>`).join('')}</div>
+    <div class="filtros subfiltros" id="subfiltros" hidden></div>
     <div id="lista-produtos"></div>
   </div>`;
   desenharLista();
@@ -897,6 +987,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   $app.classList.add('sem-abas');
   $abas.hidden = true;
 
+  const etiquetaEstoque = () => (p.esgotado ? 'produto esgotado' : `${p.variantes.filter((v) => !varianteEsgotada(p, v)).length} de ${p.variantes.length} à venda`);
   const desenhar = () => {
     if (!viva()) return;
     const rolagem = window.scrollY;
@@ -917,6 +1008,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
           <label class="campo"><span>Categoria</span><select class="entrada" data-campo="categoria">${Object.entries(NOMES_CATEGORIA).map(([v, n]) => `<option value="${v}" ${p.categoria === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
           <label class="campo"><span>Coleção</span><select class="entrada" data-campo="colecao"><option value="">Loja Brasil</option><option value="europa" ${p.colecao === 'europa' ? 'selected' : ''}>Europe</option></select></label>
         </div>
+        ${p.categoria === 'acessorio' ? `<label class="campo"><span>Tipo de acessório</span><select class="entrada" id="subcategoria"><option value="">Sem categoria</option>${categoriasAcessorio().map((c) => `<option value="${esc(c.id)}" ${p.subcategoria === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="+">+ Nova categoria…</option></select></label>` : ''}
         <label class="chave" style="margin-top:6px"><span class="rotulo">Mostrar na loja<small>Desligado, o produto fica escondido e ninguém compra.</small></span><input type="checkbox" data-campo="visivel" ${p.oculto ? '' : 'checked'}></label>
       </div>
 
@@ -949,10 +1041,45 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       </section>
 
       <section class="secao">
-        <div class="titulo-secao"><h2>Estoque</h2><span class="etiqueta">${p.variantes.filter((v) => v.disponivel).length} de ${p.variantes.length} à venda</span></div>
-        <div class="cartao estoque">
-          ${p.variantes.map((v, i) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<label class="chave"><span class="rotulo">${esc(v.valores.join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}</span><input type="checkbox" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></label>`; }).join('')}
+        <div class="titulo-secao"><h2>Estoque</h2><span class="etiqueta" id="etiqueta-estoque">${etiquetaEstoque()}</span></div>
+        <div class="cartao">
+          <label class="chave esgotado-geral" style="padding:2px 0"><span class="rotulo"><b>Esgotado</b><small>Tira o produto todo de venda, sem mexer nas opções abaixo.</small></span><input type="checkbox" id="esgotado" ${p.esgotado ? 'checked' : ''}></label>
         </div>
+        <div class="cartao estoque ${p.esgotado ? 'apagado' : ''}" id="lista-estoque" style="margin-top:10px">
+          <div class="estoque-cab"><span>Opção</span><span>Qtd.</span><span>À venda</span></div>
+          ${p.variantes.map((v, i) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<div class="linha-estoque">
+            <label class="rotulo" for="disp-${i}">${esc(v.valores.join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}<small class="zerou" data-zerou="${i}" ${v.estoque === 0 ? '' : 'hidden'}>acabou · esgotada</small></label>
+            <input class="entrada qtd" inputmode="numeric" data-qtd="${i}" value="${v.estoque ?? ''}" placeholder="—" aria-label="Quantidade de ${esc(v.valores.join(' ') || 'peças')}">
+            <span class="chave"><input type="checkbox" id="disp-${i}" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></span>
+          </div>`; }).join('')}
+        </div>
+        <p class="nota" style="margin:8px 2px 0">Quantidade em branco: sem controle. Com número, cada venda paga desconta 1 e, no zero, a opção esgota sozinha.</p>
+      </section>
+
+      ${p.categoria === 'acessorio' ? `<section class="secao">
+        <div class="titulo-secao"><h2>Brinde</h2></div>
+        <div class="cartao">
+          <label class="chave" style="padding:2px 0"><span class="rotulo"><b>Pode ser brinde</b><small>Sai mais barato (ou de graça) para quem compra camiseta.</small></span><input type="checkbox" id="brinde" ${p.brinde ? 'checked' : ''}></label>
+          <div id="brinde-precos" ${p.brinde ? '' : 'hidden'}>
+            <div class="duas">
+              <label class="campo"><span>Com 1 camiseta</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde="com1" value="${campoDinheiro(p.brinde?.com1 ?? 5)}"></div></label>
+              <label class="campo"><span>Com 2 ou mais</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-brinde="com2" value="${campoDinheiro(p.brinde?.com2 ?? 0)}"></div></label>
+            </div>
+            <p class="nota" style="margin:8px 0 0">0 = grátis. Vale para 1 unidade por pedido; a partir de 2 camisetas o preço não muda. Sem camiseta, cobra o preço normal.</p>
+          </div>
+        </div>
+      </section>` : ''}
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Destaques</h2><span class="etiqueta">até 4 caixinhas</span></div>
+        <div class="cartao destaques">
+          ${[0, 1, 2, 3].map((i) => { const d = p.destaques?.[i] || ['', '']; return `<div class="destaque">
+            <span class="num">${i + 1}</span>
+            <input class="entrada" data-destaque="${i}:0" value="${esc(d[0])}" maxlength="40" placeholder="${['Ex.: Gola canelada', 'Ex.: 750 mL', 'Título', 'Título'][i]}" aria-label="Título do destaque ${i + 1}">
+            <input class="entrada" data-destaque="${i}:1" value="${esc(d[1])}" maxlength="140" placeholder="${['Ex.: ribana 2×1 de 2,7 cm', 'Ex.: aço inox, mantém gelado', 'Texto curto', 'Texto curto'][i]}" aria-label="Texto do destaque ${i + 1}">
+          </div>`; }).join('')}
+        </div>
+        <p class="nota" style="margin:8px 2px 0">Aparecem em caixinhas na página do produto. Deixe em branco o que não usar.</p>
       </section>
 
       <section class="secao">
@@ -992,10 +1119,43 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       else if (campo === 'ficha') p.ficha_tecnica = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
       else if (campo === 'peso_kg') p.peso_kg = numeroDe(el.value);
       else p[campo] = el.value;
+      if (campo === 'categoria') desenhar(); // acessório mostra tipo e brinde
     }));
     $$('[data-caixa]').forEach((el) => el.addEventListener('input', () => { p.caixa_cm[el.dataset.caixa] = numeroDe(el.value); }));
     $$('[data-preco]').forEach((el) => el.addEventListener('input', () => { precos[el.dataset.preco][el.dataset.chave] = numeroDe(el.value); }));
-    $$('[data-estoque]').forEach((el) => el.addEventListener('change', () => { p.variantes[el.dataset.estoque].disponivel = el.checked; vibrar(); }));
+    const recontar = () => { $('#etiqueta-estoque').textContent = etiquetaEstoque(); };
+    $$('[data-estoque]').forEach((el) => el.addEventListener('change', () => { p.variantes[el.dataset.estoque].disponivel = el.checked; vibrar(); recontar(); }));
+    $$('[data-qtd]').forEach((el) => el.addEventListener('input', () => {
+      const limpo = el.value.replace(/\D/g, '').slice(0, 6);
+      if (limpo !== el.value) el.value = limpo;
+      const v = p.variantes[el.dataset.qtd];
+      if (limpo === '') delete v.estoque; else v.estoque = Number(limpo);
+      $(`[data-zerou="${el.dataset.qtd}"]`).hidden = v.estoque !== 0;
+      recontar();
+    }));
+    $('#esgotado').addEventListener('change', (e) => {
+      if (e.target.checked) p.esgotado = true; else delete p.esgotado;
+      $('#lista-estoque').classList.toggle('apagado', !!p.esgotado);
+      vibrar(); recontar();
+    });
+    $('#subcategoria')?.addEventListener('change', async (e) => {
+      if (e.target.value !== '+') { if (e.target.value) p.subcategoria = e.target.value; else delete p.subcategoria; return; }
+      const criada = await novaCategoria();
+      if (criada) { p.subcategoria = criada.id; mudou = true; }
+      desenhar();
+    });
+    $('#brinde')?.addEventListener('change', (e) => {
+      if (e.target.checked) p.brinde = { com1: numeroDe($('[data-brinde="com1"]').value) ?? 5, com2: numeroDe($('[data-brinde="com2"]').value) ?? 0 };
+      else delete p.brinde;
+      $('#brinde-precos').hidden = !p.brinde;
+      vibrar();
+    });
+    $$('[data-brinde]').forEach((el) => el.addEventListener('input', () => { if (p.brinde) p.brinde[el.dataset.brinde] = numeroDe(el.value); }));
+    $$('[data-destaque]').forEach((el) => el.addEventListener('input', () => {
+      const [i, j] = el.dataset.destaque.split(':').map(Number);
+      p.destaques = [0, 1, 2, 3].map((k) => p.destaques?.[k] ? [...p.destaques[k]] : ['', '']);
+      p.destaques[i][j] = el.value;
+    }));
     $$('[data-opcao-nome]').forEach((el) => el.addEventListener('change', () => {
       p.opcoes[el.dataset.opcaoNome].nome = el.value.trim() || 'Opção';
       precos = { ...precosAtuais(p), ...precos };
@@ -1093,8 +1253,12 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       if (p.imagens.some((s) => s.startsWith('enviando:'))) { avisar('Espere as fotos terminarem de enviar.', true); return; }
       if (!p.nome.trim()) { avisar('Dê um nome ao produto.', true); $('[data-campo="nome"]').focus(); return; }
       if (Object.values(precos).some((t) => !(t.preco > 0))) { avisar('Preencha o preço.', true); return; }
+      if (p.brinde && [p.brinde.com1, p.brinde.com2].some((n) => n !== null && !(n >= 0))) { avisar('Confira os preços do brinde.', true); return; }
+      if (p.brinde) p.brinde = { com1: p.brinde.com1 ?? 0, com2: p.brinde.com2 ?? 0 };
       aplicarPrecos(p, precos);
       const envio = structuredClone(p);
+      envio.destaques = (p.destaques || []).map(([t, x]) => [t.trim(), x.trim()]).filter(([t, x]) => t || x);
+      if (envio.categoria !== 'acessorio') { delete envio.brinde; delete envio.subcategoria; }
       delete envio.precosPorModelo;
       if (!envio.miniatura || !envio.imagens.includes(envio.miniatura)) envio.miniatura = envio.imagens[0] || '';
       if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
@@ -1454,6 +1618,7 @@ function rotear() {
   if (!partes.length) return telaInicio();
   if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
   if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1], parametros) : telaProdutos();
+  if (partes[0] === 'categorias') { $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === 'produtos' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); return telaCategorias(); }
   if (partes[0] === 'inscritos') return telaInscritos();
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
