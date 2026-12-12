@@ -1,0 +1,1433 @@
+// App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
+// Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
+
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js';
+
+const $app = document.getElementById('app');
+const $abas = document.getElementById('abas');
+const estado = { catalogo: null, pedidos: null, filtroPedidos: 'todos', buscaProdutos: '', filtroProdutos: 'todos', diasAcessos: 7, instalar: null };
+
+// ---------- utilidades ----------
+
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const dinheiro = (v, moeda = 'BRL') => Number(v || 0).toLocaleString(moeda === 'BRL' ? 'pt-BR' : moeda === 'EUR' ? 'pt-PT' : 'en-US', { style: 'currency', currency: moeda });
+const dinheiroCurto = (v) => (v >= 10000 ? `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil` : dinheiro(v));
+const campoDinheiro = (v) => (v === null || v === undefined || v === '' ? '' : Number(v).toFixed(2).replace('.', ','));
+const numeroBr = (v) => Number(v || 0).toLocaleString('pt-BR');
+const slug = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+const foto = (src) => (!src ? '' : /^(https?:|data:|blob:)/.test(src) ? src : `../${src}`);
+const somaMoedas = (porMoeda = {}) => Object.entries(porMoeda).map(([m, v]) => dinheiro(v, m)).join(' + ') || dinheiro(0);
+// Cada troca de tela ganha um número; uma resposta que chega depois de o usuário ter saído é ignorada.
+let telaAtual = 0;
+const presa = () => { const id = telaAtual; return () => id === telaAtual; };
+const $ = (sel, raiz = $app) => raiz.querySelector(sel);
+const $$ = (sel, raiz = $app) => [...raiz.querySelectorAll(sel)];
+
+const ICONE = {
+  voltar: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  ajustes: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  atualizar: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
+  lixo: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+  olho: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  busca: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
+};
+
+function avisar(texto, ruim = false) {
+  const el = document.getElementById('aviso');
+  el.textContent = texto;
+  el.classList.toggle('ruim', ruim);
+  el.classList.add('visivel');
+  clearTimeout(avisar.t);
+  avisar.t = setTimeout(() => el.classList.remove('visivel'), Math.max(2600, texto.length * 55));
+}
+
+// Janela de pergunta do próprio app (mais bonita que a do navegador e funciona em qualquer lugar).
+// Devolve true/false, ou os valores digitados quando há campos.
+function perguntar({ titulo, texto = '', campos = [], sim = 'Confirmar', nao = 'Voltar', perigo = false }) {
+  return new Promise((responder) => {
+    const fundo = document.createElement('div');
+    fundo.className = 'dialogo-fundo';
+    fundo.innerHTML = `<form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">
+      <h2 id="dialogo-titulo">${esc(titulo)}</h2>
+      ${texto ? `<p class="nota">${esc(texto)}</p>` : ''}
+      ${campos.map((c, i) => `<label class="campo"><span>${esc(c.rotulo)}</span><input class="entrada" name="c${i}" placeholder="${esc(c.exemplo || '')}" ${c.tipo ? `inputmode="${c.tipo}"` : ''} required></label>`).join('')}
+      <div class="botoes"><button type="button" class="botao claro pequeno" data-nao>${esc(nao)}</button><button class="botao pequeno ${perigo ? 'perigo-cheio' : ''}">${esc(sim)}</button></div>
+    </form>`;
+    document.body.append(fundo);
+    const fechar = (valor) => { fundo.classList.add('saindo'); setTimeout(() => fundo.parentNode?.removeChild(fundo), 160); responder(valor); };
+    const form = fundo.querySelector('form');
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      fechar(campos.length ? campos.map((_, i) => form.elements[`c${i}`].value.trim()) : true);
+    });
+    fundo.querySelector('[data-nao]').addEventListener('click', () => fechar(campos.length ? null : false));
+    fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(campos.length ? null : false); });
+    (form.querySelector('input') || form.querySelector('button:not([data-nao])')).focus();
+  });
+}
+
+function vibrar() { navigator.vibrate?.(12); }
+
+function cabecalho(titulo, { voltar, direita = '', grande = false } = {}) {
+  return `<header class="cab">
+    ${voltar ? `<a class="voltar" href="${voltar}" aria-label="Voltar">${ICONE.voltar}</a>` : ''}
+    <h1 class="${grande ? 'grande' : ''}">${titulo}</h1>${direita}
+  </header>
+  ${modoDemo() ? '<div class="demo-faixa"><span><b>Demonstração</b> · dados de exemplo</span><a href="#/ajustes" style="color:var(--texto)">Ligar à loja →</a></div>' : ''}`;
+}
+
+const carregando = (n = 4) => `<div class="tela">${'<div class="carregando"></div>'.repeat(n)}</div>`;
+
+async function tentar(acao, botao) {
+  if (botao) botao.disabled = true;
+  try { return await acao(); } catch (erro) {
+    if (erro instanceof ErroDeEntrada) { telaEntrar(erro.message); return undefined; }
+    avisar(erro.message, true);
+    return undefined;
+  } finally { if (botao) botao.disabled = false; }
+}
+
+// Reduz a foto no próprio celular antes de enviar (mais rápido e não gasta espaço).
+// No iPhone, createImageBitmap com opções falha em versões antigas do Safari, e a foto da câmera
+// pode vir grande demais para o canvas: por isso há um segundo caminho com <img>.
+async function abrirImagem(arquivo) {
+  try { return await createImageBitmap(arquivo, { imageOrientation: 'from-image' }); } catch { /* tenta do outro jeito */ }
+  try { return await createImageBitmap(arquivo); } catch { /* tenta do outro jeito */ }
+  const endereco = URL.createObjectURL(arquivo);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = endereco;
+    await (img.decode ? img.decode() : new Promise((ok, erro) => { img.onload = ok; img.onerror = erro; }));
+    return img;
+  } catch { return null; } finally { setTimeout(() => URL.revokeObjectURL(endereco), 5000); }
+}
+
+async function reduzirFoto(arquivo, maior = 1600) {
+  const imagem = await abrirImagem(arquivo);
+  const largura = imagem?.naturalWidth || imagem?.width;
+  const altura = imagem?.naturalHeight || imagem?.height;
+  if (!imagem || !largura) {
+    // Não deu para abrir aqui (ex.: HEIC em navegador sem suporte). Se for JPG/PNG/WebP pequeno, manda como está.
+    if (['image/jpeg', 'image/png', 'image/webp'].includes(arquivo.type) && arquivo.size <= 5 * 1024 * 1024) return arquivo;
+    throw new Error('Não consegui abrir essa foto. No iPhone, vá em Ajustes > Câmera > Formatos e escolha "Mais compatível", ou tente outra foto.');
+  }
+  const escala = Math.min(1, maior / Math.max(largura, altura));
+  const tela = document.createElement('canvas');
+  tela.width = Math.max(1, Math.round(largura * escala));
+  tela.height = Math.max(1, Math.round(altura * escala));
+  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  imagem.close?.();
+  const blob = await new Promise((ok) => tela.toBlob(ok, 'image/jpeg', 0.84));
+  if (blob) return blob;
+  const dados = tela.toDataURL('image/jpeg', 0.84);
+  return (await fetch(dados)).blob();
+}
+
+// O campo de arquivo precisa estar na página: no iPhone, se não estiver, a foto tirada pela câmera
+// volta e o aviso de "foto escolhida" nunca chega (o Safari descarta o campo enquanto a câmera está aberta).
+function escolherFotos(multiplas = true) {
+  return new Promise((ok) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.multiple = multiplas;
+    input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
+    document.body.append(input);
+    let entregue = false;
+    const entregar = () => {
+      if (entregue) return;
+      entregue = true;
+      ok([...(input.files || [])]);
+      setTimeout(() => input.remove(), 1000);
+    };
+    input.addEventListener('change', entregar);
+    input.addEventListener('input', () => { if (input.files?.length) entregar(); });
+    input.addEventListener('cancel', entregar);
+    input.click();
+  });
+}
+
+function zapDoCliente(telefone, texto) {
+  let n = String(telefone || '').replace(/\D/g, '');
+  if (n.length >= 10 && n.length <= 11) n = `55${n}`;
+  return `https://wa.me/${n}?text=${encodeURIComponent(texto)}`;
+}
+
+// ---------- entrar ----------
+
+function telaEntrar(erro = '') {
+  $abas.hidden = true;
+  $app.className = 'app';
+  $app.innerHTML = `
+    <form class="entrar tela" id="form-entrar">
+      <img src="../img/logo.png" alt="PARANOIA" width="200" height="95">
+      <p class="etiqueta">Gestão da loja</p>
+      ${modoDemo() ? `
+        <p class="nota" style="text-align:center">O app ainda não está ligado ao servidor da loja. Dá para testar tudo com dados de exemplo, que ficam só neste aparelho.</p>
+        <button class="botao largo" style="margin-top:18px">Abrir demonstração</button>
+        <a class="botao claro largo" style="margin-top:10px" href="#/ajustes">Ligar à loja</a>` : `
+        <label class="campo"><span>Senha da loja</span><input class="entrada" type="password" id="senha" autocomplete="current-password" required></label>
+        <button class="botao largo" style="margin-top:16px">Entrar</button>`}
+      ${erro ? `<p class="erro" role="alert">${esc(erro)}</p>` : ''}
+    </form>`;
+  $('#form-entrar').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const botao = e.submitter;
+    botao.disabled = true;
+    try {
+      await api.entrar($('#senha')?.value || '');
+      location.hash = '#/';
+      rotear();
+    } catch (erro2) {
+      telaEntrar(erro2.message);
+    }
+  });
+}
+
+// ---------- início ----------
+
+async function telaInicio() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Paranoia', { grande: true, direita: `<a class="icone-botao" href="#/ajustes" aria-label="Ajustes">${ICONE.ajustes}</a>` }) + carregando(3);
+  const r = await tentar(() => api.resumo());
+  if (!r) return;
+  if (!viva()) return;
+  atualizarSelo(r.aEnviar);
+  const maior = Math.max(...r.porDia.map((d) => d.total), 1);
+  const diaSemana = (d) => new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { weekday: 'narrow', timeZone: 'UTC' }).toUpperCase();
+  const hora = new Date().getHours();
+  const saudacao = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
+  const avisos = [];
+  if (!modoDemo()) {
+    const c = r.configuracao;
+    if (!c.pedidosSalvos) avisos.push('Os pedidos ainda não estão sendo guardados (falta criar o KV no Cloudflare).');
+    if (!c.acessos) avisos.push('O contador de acessos ainda não está ligado (falta criar o banco D1).');
+    if (!c.mercadoPago) avisos.push('Mercado Pago sem chave: a loja está em modo de teste, sem cobrar.');
+  }
+  $app.innerHTML = `${cabecalho('Paranoia', { grande: true, direita: `<a class="icone-botao" href="#/ajustes" aria-label="Ajustes">${ICONE.ajustes}</a>` })}
+  <div class="tela">
+    <p class="etiqueta" style="margin:2px 2px 12px">${saudacao} · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    ${avisos.map((a) => `<div class="demo-faixa" style="text-transform:none;letter-spacing:0;font-family:var(--larga);font-weight:600">${esc(a)}</div>`).join('')}
+    ${cartaoNotificacoesInicio()}
+    <div class="kpis">
+      <div class="kpi destaque">
+        <span class="etiqueta">Vendas hoje</span>
+        <div><div class="valor">${somaMoedas(r.hoje.porMoeda)}</div><div class="sub">${r.hoje.pedidos} ${r.hoje.pedidos === 1 ? 'pedido pago' : 'pedidos pagos'}</div></div>
+      </div>
+      <a class="kpi ${r.aEnviar ? 'chama' : ''}" href="#/pedidos?filtro=pago"><span class="etiqueta">A enviar</span><div><div class="valor">${r.aEnviar}</div><div class="sub">${r.aguardando} aguardando pagamento</div></div></a>
+      <a class="kpi" href="#/acessos"><span class="etiqueta">Visitantes hoje</span><div><div class="valor">${r.visitas ? numeroBr(r.visitas.pessoas) : '—'}</div><div class="sub">${r.visitas ? `${numeroBr(r.visitas.paginas)} páginas vistas` : 'contador desligado'}</div></div></a>
+      <div class="kpi"><span class="etiqueta">7 dias</span><div><div class="valor">${dinheiroCurto(r.semana.porMoeda.BRL || 0)}</div><div class="sub">${r.semana.pedidos} ${r.semana.pedidos === 1 ? 'pedido' : 'pedidos'}</div></div></div>
+      <div class="kpi"><span class="etiqueta">30 dias</span><div><div class="valor">${dinheiroCurto(r.mes.porMoeda.BRL || 0)}</div><div class="sub">${r.mes.pedidos} ${r.mes.pedidos === 1 ? 'pedido' : 'pedidos'}${r.mes.porMoeda.EUR || r.mes.porMoeda.USD ? ' + exterior' : ''}</div></div></div>
+    </div>
+
+    <section class="secao cartao">
+      <div class="titulo-secao" style="margin:0"><h2>Vendas · 14 dias</h2><span class="etiqueta">em reais</span></div>
+      <div class="barras" role="img" aria-label="Vendas por dia nos últimos 14 dias">
+        ${r.porDia.map((d, i) => `<span tabindex="0" class="${i === r.porDia.length - 1 ? 'hoje' : ''}" style="height:${Math.max(2, (d.total / maior) * 100)}%;animation-delay:${i * 25}ms" data-rotulo="${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${dinheiro(d.total)}"></span>`).join('')}
+      </div>
+      <div class="eixo">${r.porDia.map((d) => `<span>${diaSemana(d.dia)}</span>`).join('')}</div>
+      ${r.porDia.every((d) => !d.total) ? '<p class="nota" style="margin:10px 0 0">Nenhuma venda paga nestes 14 dias.</p>' : ''}
+    </section>
+
+    <section class="secao">
+      <div class="atalhos">
+        <a class="atalho" href="#/produtos/novo?categoria=camiseta"><b>+</b>Nova roupa</a>
+        <a class="atalho" href="#/produtos/novo?categoria=acessorio"><b>+</b>Novo acessório</a>
+      </div>
+    </section>
+
+    ${cartaoInstalar()}
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Últimos pedidos</h2><a href="#/pedidos">Ver todos</a></div>
+      ${r.ultimos.length ? `<div class="lista">${r.ultimos.map(itemPedido).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum pedido ainda</strong>Quando alguém comprar, aparece aqui.</div>'}
+    </section>
+
+    <section class="secao" id="carrinhos"></section>
+    <section class="secao" id="inscritos-resumo"></section>
+  </div>`;
+  ligarInstalar();
+  ligarNotificacoesInicio();
+  desenharCarrinhos(viva);
+  desenharResumoInscritos(viva);
+}
+
+async function desenharResumoInscritos(viva) {
+  const r = await api.inscritos().catch(() => null);
+  const alvo = $('#inscritos-resumo');
+  if (!viva() || !alvo || !r) return;
+  const semana = r.inscritos.filter((i) => Date.now() - new Date(i.criadoEm) < 7 * 86400e3).length;
+  alvo.innerHTML = `<a class="cartao linha-link" href="#/inscritos"><span><strong>Lista de e-mails</strong><small>${numeroBr(r.inscritos.length)} ${r.inscritos.length === 1 ? 'pessoa' : 'pessoas'} · ${semana} nos últimos 7 dias</small></span><span class="seta"></span></a>`;
+}
+
+async function telaInscritos() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Lista de e-mails', { voltar: '#/' }) + carregando(4);
+  const r = await tentar(() => api.inscritos());
+  if (!viva() || !r) return;
+  const nomeOferta = { 'primeira-compra': 'cupom 1ª compra', 'proximo-drop': 'próximo drop' };
+  $app.innerHTML = `${cabecalho('Lista de e-mails', { voltar: '#/' })}
+  <div class="tela">
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Na lista</span><div class="valor">${numeroBr(r.inscritos.length)}</div></div>
+      <div class="kpi"><span class="etiqueta">Usaram o cupom</span><div class="valor">${numeroBr(r.inscritos.filter((i) => i.cupomUsado).length)}</div></div>
+    </div>
+    ${r.inscritos.length ? `<button class="botao claro largo secao" id="copiar-emails">Copiar todos os e-mails</button>
+    <div class="lista secao">${r.inscritos.map((i) => `<div class="item" style="cursor:default"><div class="meio"><div class="linha1"><span class="nome">${esc(i.email)}</span></div>
+      <div class="linha2"><span>${haQuanto(new Date(i.criadoEm).getTime())} · ${esc(i.origem === 'barra' ? 'barrinha' : i.origem || 'loja')} · ${i.ofertas.map((o) => esc(nomeOferta[o] || o)).join(', ')}</span>${i.cupomUsado ? '<span class="pilula enviado">usou cupom</span>' : ''}</div></div></div>`).join('')}</div>` : '<div class="cartao vazio secao"><strong>Ninguém na lista ainda</strong>Quem deixar o e-mail no aviso da loja aparece aqui.</div>'}
+    <p class="nota" style="margin-top:14px">Cada pessoa marcou que aceita receber e-mails. O texto que ela aceitou fica guardado junto com a data.</p>
+  </div>`;
+  $('#copiar-emails')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(r.inscritos.map((i) => i.email).join(', ')).catch(() => {});
+    vibrar(); avisar('E-mails copiados.');
+  });
+}
+
+// Carrinhos parados: quem marcou "pode me lembrar" no checkout e não comprou.
+async function desenharCarrinhos(viva) {
+  const r = await api.carrinhos().catch(() => null);
+  const alvo = $('#carrinhos');
+  if (!viva() || !alvo || !r) return;
+  const agora = Date.now();
+  alvo.innerHTML = `<div class="titulo-secao"><h2>Carrinhos parados</h2><span class="etiqueta">${r.carrinhos.length}</span></div>
+    ${r.carrinhos.length ? `<div class="lista">${r.carrinhos.slice(0, 15).map((c) => `<a class="item" href="mailto:${esc(c.email)}?subject=${encodeURIComponent('Suas peças na PARANOIA')}">
+      <div class="meio"><div class="linha1"><span class="nome">${esc(c.nome || c.email)}</span><span class="preco">${dinheiro(c.total, c.moeda)}</span></div>
+      <div class="linha2"><span>${c.itens.map((i) => `${i.qtd}× ${esc(i.nome.split(' (')[0])}`).join(', ')} · ${haQuanto(c.atualizadoEm, agora)}</span>
+      <span class="pilula ${c.lembradoEm ? (c.lembrete === 'enviado' ? 'enviado' : 'aguardando') : ''}">${c.lembradoEm ? (c.lembrete === 'enviado' ? 'lembrete enviado' : 'lembrete não foi') : 'lembrete em breve'}</span></div></div></a>`).join('')}</div>
+      <p class="nota" style="margin-top:10px">O lembrete sai sozinho 3 horas depois que a pessoa para no checkout, uma vez só. Quem compra sai da lista.</p>`
+    : '<div class="cartao vazio"><strong>Nenhum carrinho parado</strong>Aparece aqui quem deixou o e-mail no checkout, pediu lembrete e não terminou a compra.</div>'}`;
+}
+
+function atualizarSelo(n) {
+  const selo = document.getElementById('selo-pedidos');
+  selo.hidden = !n;
+  selo.textContent = n;
+  navigator.setAppBadge?.(n || 0).catch?.(() => {});
+}
+
+// ---------- instalar no celular ----------
+
+const instalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const ehIphone = () => /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+function cartaoInstalar() {
+  if (instalado() || localStorage.getItem('painel-sem-instalar')) return '';
+  const passos = ehIphone()
+    ? 'No Safari, toque em <b>Compartilhar</b> (quadrado com seta) e depois em <b>Adicionar à Tela de Início</b>.'
+    : estado.instalar ? 'Toque no botão abaixo. O app aparece junto dos outros, com o ícone da PARANOIA.' : 'No Chrome, abra o menu ⋮ e toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.';
+  return `<section class="secao cartao" id="cartao-instalar">
+    <div class="titulo-secao" style="margin:0 0 6px"><h2>Instale no celular</h2><button class="filtro" style="padding:10px 12px" id="dispensar">Agora não</button></div>
+    <p class="nota" style="margin:0">${passos}</p>
+    ${!ehIphone() && estado.instalar ? '<button class="botao largo" style="margin-top:12px" id="instalar">Instalar app</button>' : ''}
+  </section>`;
+}
+
+function ligarInstalar() {
+  $('#dispensar')?.addEventListener('click', () => { localStorage.setItem('painel-sem-instalar', '1'); $('#cartao-instalar').remove(); });
+  $('#instalar')?.addEventListener('click', async () => {
+    estado.instalar.prompt();
+    await estado.instalar.userChoice;
+    estado.instalar = null;
+    $('#cartao-instalar')?.remove();
+  });
+}
+
+// ---------- notificações no celular ----------
+
+const pushSuportado = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const nomeDoAparelho = () => (/iphone/i.test(navigator.userAgent) ? 'iPhone' : /ipad/i.test(navigator.userAgent) ? 'iPad' : /android/i.test(navigator.userAgent) ? 'Android' : 'Computador');
+const chaveEmBytes = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (t.length % 4)) % 4)), (c) => c.charCodeAt(0));
+
+function porQueNaoDa() {
+  if (modoDemo()) return 'Na demonstração não há notificações. Ligue o app à loja em Ajustes > Servidor da loja.';
+  if (ehIphone() && !instalado()) return 'No iPhone, as notificações só funcionam com o app na Tela de Início. No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”. Abra o app pelo ícone novo e volte aqui.';
+  if (!pushSuportado()) return ehIphone() ? 'Este iPhone precisa do iOS 16.4 ou mais novo para receber notificações. Atualize em Ajustes > Geral > Atualização de Software.' : 'Este navegador não recebe notificações. No Android, use o Chrome.';
+  if (Notification.permission === 'denied') return ehIphone() ? 'As notificações foram bloqueadas. Para liberar: Ajustes do iPhone > Notificações > PARANOIA > Permitir Notificações.' : 'As notificações foram bloqueadas. Para liberar: toque no cadeado ao lado do endereço > Permissões > Notificações.';
+  return '';
+}
+
+async function inscricaoAtual() {
+  if (!pushSuportado()) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return reg ? reg.pushManager.getSubscription() : null;
+}
+
+// Pede permissão logo no toque (o iPhone exige) e registra este aparelho no servidor da loja.
+async function ativarNotificacoes() {
+  const motivo = porQueNaoDa();
+  if (motivo) throw new Error(motivo);
+  const permissao = await Notification.requestPermission();
+  if (permissao !== 'granted') throw new Error(porQueNaoDa() || 'Você não permitiu as notificações. Toque de novo e escolha “Permitir”.');
+  const info = await api.notificacoes();
+  const reg = await navigator.serviceWorker.ready;
+  let inscricao = await reg.pushManager.getSubscription();
+  const chave = chaveEmBytes(info.chavePublica);
+  const outraChave = inscricao?.options?.applicationServerKey && new Uint8Array(inscricao.options.applicationServerKey).join() !== chave.join();
+  if (inscricao && outraChave) { await inscricao.unsubscribe(); inscricao = null; }
+  if (!inscricao) inscricao = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: chave });
+  await api.ativarNotificacoes(inscricao.toJSON(), nomeDoAparelho());
+  localStorage.setItem('painel-notificacoes', '1');
+  return inscricao;
+}
+
+function cartaoNotificacoesInicio() {
+  // No iPhone fora da Tela de Início não dá: o cartão "Instale no celular" aparece no lugar.
+  if (porQueNaoDa() || Notification.permission !== 'default' || localStorage.getItem('painel-sem-notificacoes')) return '';
+  return `<section class="secao cartao" id="cartao-notificacoes">
+    <div class="titulo-secao" style="margin:0 0 6px"><h2>Aviso de venda no celular</h2><button class="filtro" style="padding:10px 12px" id="dispensar-notif">Agora não</button></div>
+    <p class="nota" style="margin:0">Receba uma notificação na hora em que alguém comprar. Dá para receber também quando alguém entrar no site.</p>
+    <button class="botao largo" style="margin-top:12px" id="ativar-notif-inicio">Ativar notificações</button>
+  </section>`;
+}
+
+function ligarNotificacoesInicio() {
+  $('#dispensar-notif')?.addEventListener('click', () => { localStorage.setItem('painel-sem-notificacoes', '1'); $('#cartao-notificacoes').remove(); });
+  $('#ativar-notif-inicio')?.addEventListener('click', async (e) => {
+    const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
+    if (ok) { vibrar(); avisar('Notificações ligadas neste aparelho.'); $('#cartao-notificacoes')?.remove(); }
+  });
+}
+
+const OPCOES_VISITA = [['desligado', 'Não avisar'], ['cada', 'A cada visitante'], ['hora', 'Resumo de hora em hora']];
+
+async function secaoNotificacoes() {
+  const caixa = $('#secao-notificacoes');
+  if (!caixa) return;
+  const [info, inscricao] = await Promise.all([api.notificacoes().catch(() => null), inscricaoAtual().catch(() => null)]);
+  if (!caixa.isConnected) return;
+  const motivo = porQueNaoDa();
+  const ligado = Boolean(inscricao) && Notification.permission === 'granted' && !modoDemo();
+  const a = info?.ajustes || { vendas: true, carrinhos: true, visitas: 'desligado' };
+  const outros = (info?.aparelhos || []).length - (ligado ? 1 : 0);
+  caixa.innerHTML = `<div class="titulo-secao" style="margin:0"><h2>Notificações</h2>${ligado ? '<span class="pilula pago">ligadas</span>' : ''}</div>
+    <p class="nota">${ligado ? 'Este aparelho recebe os avisos, mesmo com o app fechado.' : motivo ? esc(motivo) : 'Receba no celular um aviso de venda nova e, se quiser, de quem entra no site.'}${outros > 0 ? ` Outros aparelhos ligados: ${outros}.` : ''}</p>
+    ${ligado ? '' : `<button class="botao largo" id="ativar-notif" ${motivo && !ehIphone() && !modoDemo() && Notification.permission !== 'denied' ? 'disabled' : ''}>Ativar notificações neste aparelho</button>`}
+    ${info && !info.demonstracao ? `
+    <label class="chave" style="margin-top:6px"><span class="rotulo">🛒💣 Venda nova<small>Na hora em que o pagamento é aprovado, com a peça e o valor.</small></span><input type="checkbox" id="notif-vendas" ${a.vendas ? 'checked' : ''}></label>
+    <label class="chave"><span class="rotulo">💭🛒 Carrinho abandonado<small>Quando alguém deixa peças no carrinho por 3 horas sem comprar.</small></span><input type="checkbox" id="notif-carrinhos" ${a.carrinhos !== false ? 'checked' : ''}></label>
+    <label class="campo"><span>💥 Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select><small class="nota" style="display:block;margin-top:6px">Para não lotar o celular, chega no máximo 1 aviso de visita a cada 10 minutos.</small></label>
+    ${ligado ? '<div class="botoes" style="margin-top:14px"><button class="botao claro pequeno" id="testar-notif">Mandar um teste</button><button class="botao claro pequeno" id="desligar-notif">Desligar neste aparelho</button></div>' : ''}` : ''}`;
+  $('#ativar-notif')?.addEventListener('click', async (e) => {
+    const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
+    if (ok) { vibrar(); avisar('Notificações ligadas neste aparelho.'); secaoNotificacoes(); }
+  });
+  const salvarAjustes = async () => {
+    const salvos = await tentar(() => api.ajustesNotificacoes({ vendas: $('#notif-vendas').checked, carrinhos: $('#notif-carrinhos').checked, visitas: $('#notif-visitas').value }));
+    if (salvos) avisar('Preferência salva.');
+  };
+  $('#notif-vendas')?.addEventListener('change', salvarAjustes);
+  $('#notif-carrinhos')?.addEventListener('change', salvarAjustes);
+  $('#notif-visitas')?.addEventListener('change', salvarAjustes);
+  $('#testar-notif')?.addEventListener('click', async (e) => {
+    const r = await tentar(() => api.testarNotificacao(), e.currentTarget);
+    if (r) avisar(r.enviados ? 'Teste enviado. Deve chegar em alguns segundos.' : 'O teste não saiu. Toque em “Desligar” e ative de novo.', !r.enviados);
+  });
+  $('#desligar-notif')?.addEventListener('click', async (e) => {
+    const atual = await inscricaoAtual();
+    if (atual) { await tentar(() => api.desativarNotificacoes(atual.endpoint), e.currentTarget); await atual.unsubscribe().catch(() => {}); }
+    localStorage.removeItem('painel-notificacoes');
+    avisar('Este aparelho não recebe mais notificações.');
+    secaoNotificacoes();
+  });
+}
+
+// ---------- pedidos ----------
+
+const A_ENVIAR = ['pago', 'em produção', 'embalado'];
+const STATUS_MANUAIS = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
+const NOME_ETAPA = { pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
+const ICONE_EMAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
+const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', 'em produção': 'pago', embalado: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
+const TEXTO_STATUS = { pago: 'pago · produzir', 'demonstração (sem cobrança)': 'teste · sem cobrança' };
+const pilula = (status) => `<span class="pilula ${CLASSE_STATUS[status] || ''}">${esc(TEXTO_STATUS[status] || status)}</span>`;
+
+function quando(iso) {
+  const d = new Date(iso);
+  const dias = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(iso).setHours(0, 0, 0, 0)) / 86400000);
+  const hora = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  if (dias === 0) return `hoje, ${hora}`;
+  if (dias === 1) return `ontem, ${hora}`;
+  if (dias < 7) return `${d.toLocaleDateString('pt-BR', { weekday: 'long' })}, ${hora}`;
+  return d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+}
+
+function itemPedido(p) {
+  const pecas = p.itens.reduce((s, i) => s + i.qtd, 0);
+  return `<a class="item" href="#/pedidos/${encodeURIComponent(p.numero)}">
+    <div class="meio">
+      <div class="linha1"><span class="nome">${esc(p.cliente?.nome || 'Cliente')}</span><span class="preco">${dinheiro(p.total, p.moeda)}</span></div>
+      <div class="linha2"><span>${quando(p.criadoEm)} · ${pecas} ${pecas === 1 ? 'peça' : 'peças'}${p.cliente?.pais && p.cliente.pais !== 'BR' ? ` · ${esc(p.cliente.pais)}` : ''}</span>${pilula(p.status)}</div>
+    </div><span class="seta"></span></a>`;
+}
+
+const FILTROS_PEDIDO = [
+  ['todos', 'Todos', () => true],
+  ['pago', 'A enviar', (p) => A_ENVIAR.includes(p.status)],
+  ['aguardando pagamento', 'Aguardando', (p) => ['aguardando pagamento', 'em análise'].includes(p.status)],
+  ['enviado', 'Enviados', (p) => p.status === 'enviado'],
+  ['entregue', 'Entregues', (p) => p.status === 'entregue'],
+  ['cancelado', 'Cancelados', (p) => ['cancelado', 'recusado', 'devolvido'].includes(p.status)],
+];
+
+async function telaPedidos(parametros) {
+  const viva = presa();
+  if (parametros.get('filtro')) estado.filtroPedidos = parametros.get('filtro');
+  const direita = `<button class="icone-botao" id="recarregar" aria-label="Atualizar">${ICONE.atualizar}</button>`;
+  $app.innerHTML = cabecalho('Pedidos', { direita }) + carregando(5);
+  const pedidos = await tentar(() => api.pedidos());
+  if (!pedidos) return;
+  if (!viva()) return;
+  estado.pedidos = pedidos;
+  atualizarSelo(pedidos.filter((p) => A_ENVIAR.includes(p.status)).length);
+  const desenhar = () => {
+    const [, , filtrar] = FILTROS_PEDIDO.find(([id]) => id === estado.filtroPedidos) || FILTROS_PEDIDO[0];
+    const lista = pedidos.filter(filtrar);
+    $app.innerHTML = `${cabecalho('Pedidos', { direita })}
+    <div class="tela">
+      <div class="filtros" role="group" aria-label="Filtrar pedidos">
+        ${FILTROS_PEDIDO.map(([id, nome, f]) => `<button class="filtro" data-filtro="${esc(id)}" aria-pressed="${id === estado.filtroPedidos}">${nome}<small>${pedidos.filter(f).length}</small></button>`).join('')}
+      </div>
+      ${lista.length ? `<div class="lista">${lista.map(itemPedido).join('')}</div>` : '<div class="vazio"><strong>Nada por aqui</strong>Nenhum pedido com esse status.</div>'}
+    </div>`;
+    $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => { estado.filtroPedidos = b.dataset.filtro; vibrar(); desenhar(); }));
+    $('#recarregar').addEventListener('click', () => telaPedidos(new URLSearchParams()));
+  };
+  desenhar();
+}
+
+async function telaPedido(numero) {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Pedido', { voltar: '#/pedidos' }) + carregando(4);
+  const [pedidos] = await Promise.all([estado.pedidos || tentar(() => api.pedidos()), garantirCatalogo().catch(() => null)]);
+  if (!pedidos) return;
+  if (!viva()) return;
+  estado.pedidos = pedidos;
+  const p = pedidos.find((x) => x.numero === numero);
+  if (!p) { $app.innerHTML = cabecalho('Pedido', { voltar: '#/pedidos' }) + '<div class="vazio"><strong>Pedido não encontrado</strong></div>'; return; }
+  const c = p.cliente || {};
+  const enderecoCompleto = [c.endereco, `${c.cidade || ''}${c.estado ? ` - ${c.estado}` : ''}`, c.cep, c.pais !== 'BR' ? c.pais : ''].filter(Boolean).join(', ');
+  const primeiroNome = (c.nome || '').split(' ')[0];
+  const textoEnvio = `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA foi enviado.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em ${p.linkRastreio || 'https://rastreamento.correios.com.br'}` : ''}`;
+  const passos = [['Pedido feito', p.criadoEm], ...(p.historico || []).map((h) => [h.status, h.em])];
+
+  const avisoEmail = c.email ? `<p class="nota" style="margin:10px 0 0">${ICONE_EMAIL} ${esc(c.email)} recebe um e-mail.</p>` : '<p class="nota" style="margin:10px 0 0">Este pedido não tem e-mail, então ninguém é avisado.</p>';
+  const etapas = `<ol class="etapas" aria-label="Etapas">${['pago', 'em produção', 'embalado', 'enviado', 'entregue'].map((s, i, todas) => {
+    const atual = todas.indexOf(p.status);
+    return `<li class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${esc(NOME_ETAPA[s])}</li>`;
+  }).join('')}</ol>`;
+  let acoes = '';
+  if (p.status === 'pago') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <button class="botao largo" style="margin-top:14px" data-status="em produção">Começar produção</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'em produção') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <button class="botao largo" style="margin-top:14px" data-status="embalado">Marcar como embalado</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'embalado') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <label class="campo"><span>Código de rastreio</span><input class="entrada" id="rastreio" placeholder="AB123456789BR" autocapitalize="characters" autocomplete="off" value="${esc(p.rastreio || '')}"></label>
+      <button class="botao largo" style="margin-top:12px" data-status="enviado" id="botao-enviar" ${p.rastreio ? '' : 'disabled'}>Marcar como enviado</button>
+      <p class="nota" style="margin:10px 0 0">O código vai no e-mail para ${esc(c.email || 'o cliente')}.</p>
+      <a class="botao claro largo pequeno" style="margin-top:10px" href="https://melhorenvio.com.br/painel" target="_blank" rel="noopener">Gerar etiqueta no Melhor Envio</a>
+    </div>`;
+  } else if (p.status === 'enviado') {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <label class="campo"><span>Código de rastreio</span><input class="entrada" id="rastreio" autocapitalize="characters" value="${esc(p.rastreio || '')}"></label>
+      <div class="botoes"><button class="botao claro pequeno" id="salvar-rastreio">Corrigir código</button><a class="botao claro pequeno" href="${zapDoCliente(c.telefone, textoEnvio)}" target="_blank" rel="noopener">Avisar no WhatsApp</a></div>
+      <button class="botao largo" style="margin-top:8px" data-status="entregue">Marcar como entregue</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (['aguardando pagamento', 'em análise', 'demonstração (sem cobrança)'].includes(p.status)) {
+    acoes = `<div class="cartao secao">
+      <p class="nota" style="margin:0">${p.status.startsWith('demonstração') ? 'Pedido de teste, feito sem as chaves de pagamento: nada foi cobrado. Marque como pago para testar as etapas e os e-mails.' : 'O Mercado Pago e o PayPal avisam a loja sozinhos quando o pagamento cai. Só marque como pago se você recebeu por fora.'}</p>
+      <div class="botoes"><button class="botao claro pequeno" data-status="pago">Marcar como pago</button><button class="botao perigo pequeno" data-status="cancelado">Cancelar</button></div>
+    </div>`;
+  }
+
+  // Europe Collection: a Printful produz e envia.
+  let printful = '';
+  if (p.itens.some((i) => i.europa) && ['pago', 'em produção', 'embalado', 'enviado', 'entregue'].includes(p.status)) {
+    const pf = p.printful;
+    const situacao = pf?.ok
+      ? `Pedido <b style="color:var(--texto)">#${esc(pf.id)}</b> criado na Printful${pf.confirmado ? ' e já confirmado para produção.' : ' como rascunho. Confira e confirme lá para a Printful produzir e enviar.'}${pf.rastreio ? `<br>Rastreio: <b style="color:var(--texto)">${esc(pf.rastreio)}</b>${pf.transportadora ? ` (${esc(pf.transportadora)})` : ''}` : ''}`
+      : pf ? `Não foi para a Printful: ${esc(pf.erro || 'erro desconhecido')}` : 'Ainda não foi para a Printful.';
+    printful = `<div class="cartao secao">
+      <div class="titulo-secao"><h2>Printful</h2><span class="etiqueta">Europe Collection</span></div>
+      <p class="nota" style="margin:0">${situacao}</p>
+      <div class="botoes">${pf?.ok ? `<a class="botao claro pequeno" href="${esc(pf.painel)}" target="_blank" rel="noopener">Abrir na Printful</a>` : '<button class="botao claro pequeno" id="mandar-printful">Mandar para a Printful</button>'}</div>
+    </div>`;
+  }
+
+  $app.innerHTML = `${cabecalho(esc(p.numero), { voltar: '#/pedidos' })}
+  <div class="tela">
+    <div class="cartao">
+      <div class="pedido-topo">
+        <div><div class="total-grande">${dinheiro(p.total, p.moeda)}</div><p class="nota" style="margin:6px 0 0">${new Date(p.criadoEm).toLocaleString('pt-BR', { dateStyle: 'medium', timeStyle: 'short' })} · ${p.pagamento === 'pix' ? 'Pix' : p.pagamento === 'paypal' ? 'PayPal' : 'Mercado Pago'}${p.formaPagamento ? ` (${esc(p.formaPagamento)})` : ''}</p></div>
+        ${pilula(p.status)}
+      </div>
+    </div>
+    ${acoes}
+    ${printful}
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Peças</h2></div>
+      <div class="lista">${p.itens.map((i) => {
+        const prod = estado.catalogo?.produtos.find((x) => x.id === i.id) || estado.catalogo?.apagados?.[i.id];
+        return `<div class="item item-pedido" style="cursor:default">${prod?.miniatura ? `<img class="miniatura" src="${esc(foto(prod.miniatura))}" alt="">` : ''}<div class="meio"><div class="linha1"><span class="nome">${i.qtd}× ${esc(String(i.nome).replace(/ \(\)$/, '').replace(/\s*\/\s*/g, ' / '))}</span></div><div class="linha2"><span>${dinheiro(i.preco, p.moeda)} cada</span></div></div></div>`;
+      }).join('')}</div>
+      <div class="cartao" style="margin-top:10px">
+        <div class="linha-info"><span>Produtos</span><strong>${dinheiro(p.subtotal, p.moeda)}</strong></div>
+        ${p.descontos ? `<div class="linha-info"><span>Descontos</span><strong>− ${dinheiro(p.descontos, p.moeda)}</strong></div>` : ''}
+        ${p.cupom ? `<div class="linha-info"><span>Cupom ${esc(p.cupom.codigo)} (${p.cupom.percentual}%)</span><strong>− ${dinheiro(p.cupom.desconto, p.moeda)}</strong></div>` : ''}
+        <div class="linha-info"><span>${esc(p.frete?.nome || 'Frete')}</span><strong>${p.frete?.preco ? dinheiro(p.frete.preco, p.moeda) : 'grátis'}</strong></div>
+        <div class="linha-info"><span>Total</span><strong>${dinheiro(p.total, p.moeda)}</strong></div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Cliente</h2></div>
+      <div class="cartao">
+        <div class="linha-info"><span>Nome</span><strong>${esc(c.nome)}</strong></div>
+        ${c.documento ? `<div class="linha-info"><span>CPF</span><strong>${esc(c.documento)}</strong></div>` : ''}
+        <div class="linha-info" style="display:block"><button class="copiavel" data-copiar="${esc(`${c.nome}\n${enderecoCompleto}`)}"><span class="nota">Endereço</span><br>${esc(enderecoCompleto)}<br><small>Toque para copiar</small></button></div>
+        <div class="botoes">
+          ${c.telefone ? `<a class="botao claro pequeno" href="${zapDoCliente(c.telefone, `Oi, ${primeiroNome}! Aqui é da PARANOIA, sobre o seu pedido ${p.numero}.`)}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+          ${c.email ? `<a class="botao claro pequeno" href="mailto:${esc(c.email)}?subject=${encodeURIComponent(`Seu pedido ${p.numero} · PARANOIA`)}">E-mail</a>` : ''}
+        </div>
+      </div>
+    </section>
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Histórico</h2></div>
+      <div class="cartao"><ol class="linha-tempo">${passos.map(([s, em]) => `<li class="feito">${esc(s[0].toUpperCase() + s.slice(1))}<small>${new Date(em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></li>`).join('')}</ol>
+      ${(p.avisos || []).length ? `<p class="nota" style="margin:6px 0 6px">E-mails para o cliente</p><ul class="avisos-email">${p.avisos.slice().reverse().map((a) => `<li class="${a.ok ? 'ok' : 'falhou'}">${esc(NOME_ETAPA[a.status] || a.status)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}<small>${a.ok ? 'enviado' : `não foi: ${esc(a.motivo)}`}</small></li>`).join('')}</ul>` : ''}
+      ${p.rastreio ? `<p class="nota" style="margin:4px 0 0">Rastreio: <b style="color:var(--texto)">${esc(p.rastreio)}</b></p>` : ''}</div>
+    </section>
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Anotação</h2><span class="etiqueta">só você vê</span></div>
+      <textarea class="entrada" id="nota" placeholder="Ex.: cliente pediu para embrulhar para presente" style="min-height:80px">${esc(p.nota || '')}</textarea>
+    </section>
+
+    <section class="secao">
+      <label class="campo"><span>Mudar status manualmente</span>
+        <select class="entrada" id="status-manual">${[...(STATUS_MANUAIS.includes(p.status) ? [] : [p.status]), ...STATUS_MANUAIS].map((s) => `<option ${s === p.status ? 'selected' : ''}>${s}</option>`).join('')}</select>
+      </label>
+    </section>
+  </div>`;
+
+  const salvar = async (mudancas, botao, mensagem) => {
+    const antes = (p.avisos || []).length;
+    const novo = await tentar(() => api.alterarPedido(p.numero, mudancas), botao);
+    if (!novo) return;
+    estado.pedidos = estado.pedidos.map((x) => (x.numero === novo.numero ? novo : x));
+    vibrar();
+    const aviso = (novo.avisos || []).length > antes ? novo.avisos[novo.avisos.length - 1] : null;
+    avisar(aviso ? (aviso.ok ? `${mensagem} Cliente avisado por e-mail.` : `${mensagem} O e-mail não foi: ${aviso.motivo}.`) : mensagem);
+    telaPedido(numero);
+  };
+  $('#rastreio')?.addEventListener('input', (e) => { if ($('#botao-enviar')) $('#botao-enviar').disabled = e.target.value.trim().length < 5; });
+  $$('[data-status]').forEach((b) => b.addEventListener('click', async () => {
+    const mudancas = { status: b.dataset.status };
+    if ($('#rastreio')) mudancas.rastreio = $('#rastreio').value;
+    if (b.dataset.status === 'cancelado' && !(await perguntar({ titulo: 'Cancelar este pedido?', texto: 'O dinheiro não volta sozinho: faça o estorno no Mercado Pago ou no PayPal.', sim: 'Cancelar pedido', nao: 'Manter', perigo: true }))) return;
+    salvar(mudancas, b, `${NOME_ETAPA[b.dataset.status] || b.dataset.status}.`);
+  }));
+  $('#mandar-printful')?.addEventListener('click', async (e) => {
+    const novo = await tentar(() => api.alterarPedido(p.numero, { printful: 'enviar' }), e.currentTarget);
+    if (!novo) return;
+    estado.pedidos = estado.pedidos.map((x) => (x.numero === novo.numero ? novo : x));
+    avisar(novo.printful?.ok ? 'Pedido criado na Printful.' : novo.printful ? `A Printful recusou: ${novo.printful.erro}` : 'Falta o token da Printful no Cloudflare (PRINTFUL_TOKEN).', !novo.printful?.ok);
+    telaPedido(numero);
+  });
+  $('#salvar-rastreio')?.addEventListener('click', (e) => salvar({ rastreio: $('#rastreio').value }, e.currentTarget, 'Código corrigido.'));
+  $('#status-manual').addEventListener('change', (e) => salvar({ status: e.target.value }, e.target, 'Status mudado.'));
+  $('#nota').addEventListener('change', async (e) => {
+    const novo = await tentar(() => api.alterarPedido(p.numero, { nota: e.target.value }));
+    if (novo) { estado.pedidos = estado.pedidos.map((x) => (x.numero === novo.numero ? novo : x)); avisar('Anotação salva.'); }
+  });
+  $$('[data-copiar]').forEach((b) => b.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(b.dataset.copiar); vibrar(); avisar('Endereço copiado.'); } catch { avisar('Não deu para copiar.', true); }
+  }));
+}
+
+// ---------- produtos ----------
+
+const NOMES_CATEGORIA = { camiseta: 'Camiseta', 'manga-longa': 'Manga longa', moletom: 'Moletom', acessorio: 'Acessório' };
+
+async function garantirCatalogo(forcar = false) {
+  if (!estado.catalogo || forcar) estado.catalogo = await api.catalogo();
+  return estado.catalogo;
+}
+
+// Excluir: pergunta antes, tira do catálogo e avisa. Pedidos antigos guardam nome e preço da peça,
+// e o servidor guarda nome e foto do produto excluído para o pedido continuar mostrando a miniatura.
+async function excluirProduto(p, botao) {
+  const ok = await perguntar({
+    titulo: `Excluir “${p.nome || 'produto'}”?`,
+    texto: 'Ele sai da loja e do app. Os pedidos que já têm essa peça não mudam. Para tirar da loja só por um tempo, desligue “Mostrar na loja”.',
+    sim: 'Excluir', perigo: true,
+  });
+  if (!ok) return false;
+  const feito = await tentar(() => api.apagarProduto(p.id), botao);
+  if (feito === undefined && !modoDemo()) return false;
+  if (estado.catalogo) {
+    estado.catalogo.produtos = estado.catalogo.produtos.filter((x) => x.id !== p.id);
+    estado.catalogo.apagados = { ...(estado.catalogo.apagados || {}), [p.id]: { nome: p.nome, miniatura: p.miniatura || p.imagens?.[0] || '' } };
+  }
+  vibrar();
+  avisar('Produto excluído.');
+  return true;
+}
+
+// Arrastar um item da lista para a esquerda mostra o botão Excluir (como no app de e-mail do celular).
+function ativarDeslizar(lista, aoExcluir) {
+  const ABERTO = -104;
+  let toque = null;
+  const fecharOutros = (exceto) => lista.querySelectorAll('.deslizar.aberto').forEach((d) => {
+    if (d === exceto) return;
+    d.classList.remove('aberto');
+    d.querySelector('.item').style.transform = '';
+  });
+  lista.addEventListener('pointerdown', (e) => {
+    const item = e.target.closest('.deslizar > .item');
+    if (!item || e.button > 0) return;
+    const linha = item.parentElement;
+    toque = { linha, item, x: e.clientX, y: e.clientY, base: linha.classList.contains('aberto') ? ABERTO : 0, modo: '', dx: 0 };
+  });
+  lista.addEventListener('pointermove', (e) => {
+    if (!toque) return;
+    const dx = e.clientX - toque.x;
+    const dy = e.clientY - toque.y;
+    if (!toque.modo) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      toque.modo = Math.abs(dx) > Math.abs(dy) ? 'lado' : 'rolar';
+      if (toque.modo === 'lado') { fecharOutros(toque.linha); toque.item.style.transition = 'none'; toque.item.setPointerCapture?.(e.pointerId); }
+    }
+    if (toque.modo !== 'lado') return;
+    toque.dx = dx;
+    toque.item.style.transform = `translateX(${Math.max(ABERTO - 40, Math.min(0, toque.base + dx))}px)`;
+  });
+  const soltar = () => {
+    if (!toque) return;
+    const { linha, item, modo, base, dx } = toque;
+    if (modo === 'lado') {
+      item.style.transition = '';
+      const abrir = base + dx < ABERTO / 2;
+      linha.classList.toggle('aberto', abrir);
+      item.style.transform = abrir ? `translateX(${ABERTO}px)` : '';
+      if (abrir) vibrar();
+      linha.dataset.arrastou = '1';
+      setTimeout(() => { delete linha.dataset.arrastou; }, 350);
+    }
+    toque = null;
+  };
+  lista.addEventListener('pointerup', soltar);
+  lista.addEventListener('pointercancel', soltar);
+  lista.addEventListener('click', async (e) => {
+    const botao = e.target.closest('[data-excluir]');
+    if (botao) { e.preventDefault(); await aoExcluir(botao.dataset.excluir); return; }
+    const linha = e.target.closest('.deslizar');
+    if (!linha) return;
+    if (linha.dataset.arrastou || linha.classList.contains('aberto')) {
+      e.preventDefault();
+      if (!linha.dataset.arrastou) fecharOutros(null);
+    } else fecharOutros(null);
+  });
+}
+
+async function telaProdutos() {
+  const viva = presa();
+  const direita = `<a class="icone-botao" href="#/produtos/novo" aria-label="Novo produto">${ICONE.mais}</a>`;
+  $app.innerHTML = cabecalho('Produtos', { direita }) + carregando(6);
+  const [catalogo, esperas] = await Promise.all([tentar(() => garantirCatalogo(true)), api.esperas().catch(() => ({}))]);
+  if (!catalogo) return;
+  if (!viva()) return;
+  const esperando = (p) => p.variantes.reduce((n, v) => n + (esperas[`${p.id}|${v.id}`] || 0), 0);
+  const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe'], ['esgotado', 'Com esgotado'], ['oculto', 'Escondidos']];
+  const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => !v.disponivel) : f === 'oculto' ? p.oculto : p.categoria === f && p.colecao !== 'europa');
+  const desenharLista = () => {
+    const termo = slug(estado.buscaProdutos);
+    const lista = catalogo.produtos.filter((p) => passa(p, estado.filtroProdutos) && (!termo || slug(p.nome_completo || p.nome).includes(termo)));
+    $('#lista-produtos').innerHTML = lista.length ? `<div class="lista">${lista.map((p) => {
+      const esgotadas = p.variantes.filter((v) => !v.disponivel).length;
+      const tudoEsgotado = esgotadas === p.variantes.length;
+      const fila = esperando(p);
+      return `<div class="deslizar" data-id="${esc(p.id)}"><button type="button" class="excluir-atras" data-excluir="${esc(p.id)}" tabindex="-1">${ICONE.lixo}Excluir</button><a class="item" href="#/produtos/${encodeURIComponent(p.id)}" draggable="false">
+        ${p.miniatura ? `<img class="miniatura" src="${esc(foto(p.miniatura))}" alt="" loading="lazy">` : '<span class="miniatura vazia">sem foto</span>'}
+        <div class="meio">
+          <div class="linha1"><span class="nome">${esc(p.nome)}</span><span class="preco">${p.colecao === 'europa' ? dinheiro(p.variantes[0]?.precos_exterior?.EUR || 0, 'EUR') : dinheiro(p.preco)}</span></div>
+          <div class="linha2"><span>${NOMES_CATEGORIA[p.categoria] || ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
+          ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
+        </div><span class="seta"></span></a></div>`;
+    }).join('')}</div>` : '<div class="vazio"><strong>Nenhum produto</strong>Mude o filtro ou a busca.</div>';
+  };
+  $app.innerHTML = `${cabecalho('Produtos', { direita })}
+  <div class="tela">
+    <div class="busca">${ICONE.busca}<input type="search" id="busca" placeholder="Buscar entre ${catalogo.produtos.length} produtos" value="${esc(estado.buscaProdutos)}" aria-label="Buscar produto"></div>
+    <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro="${id}" aria-pressed="${id === estado.filtroProdutos}">${nome}<small>${catalogo.produtos.filter((p) => passa(p, id)).length}</small></button>`).join('')}</div>
+    <div id="lista-produtos"></div>
+  </div>`;
+  desenharLista();
+  ativarDeslizar($('#lista-produtos'), async (id) => {
+    const p = catalogo.produtos.find((x) => x.id === id);
+    if (p && (await excluirProduto(p))) {
+      $app.querySelectorAll('[data-filtro] small').forEach((s) => { s.textContent = catalogo.produtos.filter((x) => passa(x, s.parentElement.dataset.filtro)).length; });
+      desenharLista();
+    }
+  });
+  $('#busca').addEventListener('input', (e) => { estado.buscaProdutos = e.target.value; desenharLista(); });
+  $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+    estado.filtroProdutos = b.dataset.filtro;
+    $$('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    vibrar();
+    desenharLista();
+  }));
+}
+
+function produtoNovo(categoria = 'camiseta') {
+  if (categoria === 'acessorio') {
+    // Acessório: sem tamanho nem modelo, um preço só. Dá para adicionar opções (cor, tamanho) no editor.
+    return {
+      novo: true, nome: '', categoria, imagens: [], miniatura: '', descricao: '', ficha_tecnica: [],
+      opcoes: [], variantes: [], peso_kg: 0.1, caixa_cm: { altura: 3, largura: 15, comprimento: 20 },
+      precosPorModelo: { '': { preco: 49.9, USD: 15, EUR: 14 } },
+    };
+  }
+  return {
+    novo: true, nome: '', categoria: NOMES_CATEGORIA[categoria] ? categoria : 'camiseta', imagens: [], miniatura: '', descricao: '',
+    ficha_tecnica: ['Composição: 100% algodão fio penteado', 'Gramatura: Oversized 240 g/m², Básica 180 g/m²'],
+    opcoes: [{ nome: 'Tamanho', valores: ['P', 'M', 'G', 'GG'] }, { nome: 'Modelo', valores: ['Básica', 'Oversized'] }],
+    variantes: [], peso_kg: 0.35, caixa_cm: { altura: 4, largura: 25, comprimento: 30 },
+    precosPorModelo: { Básica: { preco: 119.9, USD: 34, EUR: 32 }, Oversized: { preco: 149.9, USD: 42, EUR: 39 } },
+  };
+}
+
+// Preço é definido por "Modelo" (Básica, Oversized) quando o produto tem essa opção; senão, um preço só.
+const indiceModelo = (p) => p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+const grupoDe = (p, v) => (indiceModelo(p) >= 0 ? v.valores[indiceModelo(p)] : '');
+const gruposDePreco = (p) => (indiceModelo(p) >= 0 ? p.opcoes[indiceModelo(p)].valores : ['']);
+
+function precosAtuais(p) {
+  const tabela = {};
+  for (const g of gruposDePreco(p)) {
+    const v = p.variantes.find((x) => grupoDe(p, x) === g);
+    const guardado = p.precosPorModelo?.[g];
+    tabela[g] = guardado || { preco: v?.preco ?? p.variantes[0]?.preco ?? 119.9, preco_de: v?.preco_de || null, USD: v?.precos_exterior?.USD ?? null, EUR: v?.precos_exterior?.EUR ?? null };
+  }
+  return tabela;
+}
+
+function refazerVariantes(p) {
+  // Todas as combinações das opções; mantém id e disponibilidade das que já existiam.
+  const combinacoes = p.opcoes.reduce((acc, o) => acc.flatMap((c) => o.valores.map((v) => [...c, v])), [[]]);
+  const antigas = new Map(p.variantes.map((v) => [v.valores.join('|'), v]));
+  p.variantes = combinacoes.map((valores) => antigas.get(valores.join('|')) || { id: `n${Math.random().toString(36).slice(2, 10)}`, valores, preco: 0, disponivel: true });
+}
+
+function aplicarPrecos(p, tabela) {
+  for (const v of p.variantes) {
+    const t = tabela[grupoDe(p, v)] || Object.values(tabela)[0];
+    v.preco = Number(t.preco) || 0;
+    v.preco_de = Number(t.preco_de) || null;
+    v.precos_exterior = {};
+    if (Number(t.USD)) v.precos_exterior.USD = Number(t.USD);
+    if (Number(t.EUR)) v.precos_exterior.EUR = Number(t.EUR);
+  }
+}
+
+// Ao adicionar, primeiro escolhe o tipo: cada um abre o formulário com as opções certas.
+function telaEscolherTipo() {
+  const icone = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  $app.innerHTML = `${cabecalho('Novo produto', { voltar: '#/produtos' })}
+  <div class="tela">
+    <p class="nota" style="margin:0 2px 14px">O que você vai adicionar?</p>
+    <div class="tipos">
+      <a class="tipo" href="#/produtos/novo?categoria=camiseta">
+        ${icone('M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3a4 4 0 0 1-8 0z')}
+        <span><b>Camisa</b><small>Camiseta, manga longa ou moletom. Já vem com tamanhos P a GG e os modelos Básica e Oversized.</small></span>
+      </a>
+      <a class="tipo" href="#/produtos/novo?categoria=acessorio">
+        ${icone('M6 8h12l-1 12H7L6 8zM9 8V6a3 3 0 0 1 6 0v2')}
+        <span><b>Acessório</b><small>Boné, bolsa, chaveiro e outros. Vem com um preço só e sem tamanhos. Dá para adicionar opções depois.</small></span>
+      </a>
+    </div>
+  </div>`;
+}
+
+async function telaProduto(id, parametros = new URLSearchParams()) {
+  if (id === 'novo' && !parametros.get('categoria')) return telaEscolherTipo();
+  const viva = presa();
+  const ehNovo = id === 'novo';
+  const voltarPara = ehNovo ? '#/produtos/novo' : '#/produtos';
+  $app.innerHTML = cabecalho(ehNovo ? 'Novo produto' : 'Produto', { voltar: voltarPara }) + carregando(4);
+  const [catalogo, esperas] = await Promise.all([tentar(() => garantirCatalogo()), api.esperas().catch(() => ({}))]);
+  estado.esperas = esperas;
+  if (!catalogo) return;
+  if (!viva()) return;
+  const original = catalogo.produtos.find((x) => x.id === id);
+  if (!ehNovo && !original) { $app.innerHTML = cabecalho('Produto', { voltar: '#/produtos' }) + '<div class="vazio"><strong>Produto não encontrado</strong></div>'; return; }
+  const p = ehNovo ? produtoNovo(parametros.get('categoria') || 'camiseta') : structuredClone(original);
+  if (ehNovo) refazerVariantes(p);
+  let precos = precosAtuais(p);
+  const misturados = !ehNovo && gruposDePreco(p).some((g) => new Set(p.variantes.filter((v) => grupoDe(p, v) === g).map((v) => v.preco)).size > 1);
+  let mudou = false;
+  $app.classList.add('sem-abas');
+  $abas.hidden = true;
+
+  const desenhar = () => {
+    if (!viva()) return;
+    const rolagem = window.scrollY;
+    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<div class="cab-acoes"><a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a><button type="button" class="icone-botao perigo" id="apagar-topo" aria-label="Excluir produto">${ICONE.lixo}</button></div>` })}
+    <form id="form-produto" class="tela" novalidate>
+      <div class="fotos" id="fotos">
+        ${p.imagens.map((src, i) => `<div class="foto ${src.startsWith('enviando:') ? 'enviando' : ''}">
+          ${src.startsWith('enviando:') ? '' : `<img src="${esc(foto(src))}" alt="Foto ${i + 1}">`}
+          ${i === 0 ? '<span class="capa">capa</span>' : `<button type="button" class="principal" data-principal="${i}" aria-label="Usar como capa">★</button>`}
+          <button type="button" class="tirar" data-tirar="${i}" aria-label="Tirar foto">×</button></div>`).join('')}
+        <button type="button" class="foto-nova" id="add-foto"><b>+</b>Adicionar foto</button>
+      </div>
+      <p class="nota" style="margin:2px 2px 0">A primeira foto é a capa. Toque na ★ para trocar.</p>
+
+      <div class="cartao secao">
+        <label class="campo" style="margin-top:0"><span>Nome</span><input class="entrada" data-campo="nome" value="${esc(p.nome)}" placeholder="Ex.: Reign in Hell" required></label>
+        <div class="duas">
+          <label class="campo"><span>Categoria</span><select class="entrada" data-campo="categoria">${Object.entries(NOMES_CATEGORIA).map(([v, n]) => `<option value="${v}" ${p.categoria === v ? 'selected' : ''}>${n}</option>`).join('')}</select></label>
+          <label class="campo"><span>Coleção</span><select class="entrada" data-campo="colecao"><option value="">Loja Brasil</option><option value="europa" ${p.colecao === 'europa' ? 'selected' : ''}>Europe</option></select></label>
+        </div>
+        <label class="chave" style="margin-top:6px"><span class="rotulo">Mostrar na loja<small>Desligado, o produto fica escondido e ninguém compra.</small></span><input type="checkbox" data-campo="visivel" ${p.oculto ? '' : 'checked'}></label>
+      </div>
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Preço</h2></div>
+        <div class="cartao">
+          ${misturados ? '<p class="nota" style="margin:0 0 10px">Este produto tinha preços diferentes no mesmo modelo. Ao salvar, todos ficam com o preço abaixo.</p>' : ''}
+          ${Object.entries(precos).map(([g, t]) => `<div class="preco-modelo">
+            ${g ? `<h3>${esc(g)}</h3>` : ''}
+            <div class="duas">
+              <label class="campo" style="margin-top:8px"><span>Preço</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="preco" value="${campoDinheiro(t.preco)}"></div></label>
+              <label class="campo" style="margin-top:8px"><span>De (riscado)</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="preco_de" value="${campoDinheiro(t.preco_de)}" placeholder="—"></div></label>
+            </div>
+            <div class="duas">
+              <label class="campo" style="margin-top:8px"><span>Exterior US$</span><div class="prefixo"><i>$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="USD" value="${campoDinheiro(t.USD)}"></div></label>
+              <label class="campo" style="margin-top:8px"><span>Europa €</span><div class="prefixo"><i>€</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="EUR" value="${campoDinheiro(t.EUR)}"></div></label>
+            </div></div>`).join('')}
+        </div>
+      </section>
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Opções</h2><button type="button" class="filtro" style="padding:5px 12px" id="add-opcao" ${p.opcoes.length >= 3 ? 'hidden' : ''}>+ opção</button></div>
+        <div class="cartao">
+          ${p.opcoes.length ? p.opcoes.map((o, i) => `<div class="opcao">
+            <div class="opcao-topo"><input class="entrada" data-opcao-nome="${i}" value="${esc(o.nome)}" aria-label="Nome da opção"><button type="button" class="filtro" data-tirar-opcao="${i}">Tirar</button></div>
+            <div class="chips">${o.valores.map((v, j) => `<span class="chip">${esc(v)}<button type="button" data-tirar-valor="${i}:${j}" aria-label="Tirar ${esc(v)}">×</button></span>`).join('')}
+              <input class="chip-novo" data-novo-valor="${i}" placeholder="+ adicionar" enterkeyhint="done"></div>
+          </div>`).join('') : '<p class="nota" style="margin:0">Sem opções (produto único, como uma ecobag).</p>'}
+        </div>
+      </section>
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Estoque</h2><span class="etiqueta">${p.variantes.filter((v) => v.disponivel).length} de ${p.variantes.length} à venda</span></div>
+        <div class="cartao estoque">
+          ${p.variantes.map((v, i) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<label class="chave"><span class="rotulo">${esc(v.valores.join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}</span><input type="checkbox" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></label>`; }).join('')}
+        </div>
+      </section>
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Descrição</h2></div>
+        <textarea class="entrada" data-campo="descricao" placeholder="Conte sobre a estampa, o tecido, o caimento.">${esc(p.descricao)}</textarea>
+        <label class="campo"><span>Ficha técnica (uma por linha)</span><textarea class="entrada" data-campo="ficha" style="min-height:96px">${esc((p.ficha_tecnica || []).join('\n'))}</textarea></label>
+      </section>
+
+      <section class="secao">
+        <div class="titulo-secao"><h2>Envio</h2><span class="etiqueta">para o cálculo do frete</span></div>
+        <div class="cartao">
+          <label class="campo" style="margin-top:0"><span>Peso com embalagem (kg)</span><input class="entrada" inputmode="decimal" data-campo="peso_kg" value="${p.peso_kg}"></label>
+          <div class="tres">
+            <label class="campo"><span>Altura cm</span><input class="entrada" inputmode="numeric" data-caixa="altura" value="${p.caixa_cm.altura}"></label>
+            <label class="campo"><span>Largura cm</span><input class="entrada" inputmode="numeric" data-caixa="largura" value="${p.caixa_cm.largura}"></label>
+            <label class="campo"><span>Compr. cm</span><input class="entrada" inputmode="numeric" data-caixa="comprimento" value="${p.caixa_cm.comprimento}"></label>
+          </div>
+        </div>
+      </section>
+
+      ${ehNovo ? '' : '<section class="secao"><button type="button" class="botao perigo largo" id="apagar">${ICONE.lixo} Excluir produto</button><p class="nota">Para tirar da loja por um tempo, prefira desligar “Mostrar na loja”.</p></section>'}
+      <div class="rodape-fixo"><button class="botao" id="salvar">${ehNovo ? 'Criar produto' : 'Salvar'}</button></div>
+    </form>`;
+    window.scrollTo(0, rolagem);
+    ligar();
+  };
+
+  const numeroDe = (t) => (String(t).trim() === '' ? null : Number(String(t).replace(/\./g, (m, i, s) => (s.includes(',') ? '' : m)).replace(',', '.')));
+
+  const ligar = () => {
+    const form = $('#form-produto');
+    form.addEventListener('input', () => { mudou = true; });
+    $$('[data-campo]').forEach((el) => el.addEventListener('input', () => {
+      const campo = el.dataset.campo;
+      if (campo === 'visivel') p.oculto = !el.checked;
+      else if (campo === 'colecao') { if (el.value) p.colecao = el.value; else delete p.colecao; }
+      else if (campo === 'ficha') p.ficha_tecnica = el.value.split('\n').map((l) => l.trim()).filter(Boolean);
+      else if (campo === 'peso_kg') p.peso_kg = numeroDe(el.value);
+      else p[campo] = el.value;
+    }));
+    $$('[data-caixa]').forEach((el) => el.addEventListener('input', () => { p.caixa_cm[el.dataset.caixa] = numeroDe(el.value); }));
+    $$('[data-preco]').forEach((el) => el.addEventListener('input', () => { precos[el.dataset.preco][el.dataset.chave] = numeroDe(el.value); }));
+    $$('[data-estoque]').forEach((el) => el.addEventListener('change', () => { p.variantes[el.dataset.estoque].disponivel = el.checked; vibrar(); }));
+    $$('[data-opcao-nome]').forEach((el) => el.addEventListener('change', () => {
+      p.opcoes[el.dataset.opcaoNome].nome = el.value.trim() || 'Opção';
+      precos = { ...precosAtuais(p), ...precos };
+      desenhar();
+    }));
+    $$('[data-novo-valor]').forEach((el) => {
+      const adicionar = () => {
+        const valor = el.value.trim();
+        const o = p.opcoes[el.dataset.novoValor];
+        if (!valor || o.valores.includes(valor)) { el.value = ''; return; }
+        o.valores.push(valor);
+        refazerVariantes(p);
+        if (indiceModelo(p) === Number(el.dataset.novoValor)) precos[valor] = { ...Object.values(precos)[0] };
+        mudou = true;
+        desenhar();
+        $(`[data-novo-valor="${el.dataset.novoValor}"]`).focus();
+      };
+      el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); adicionar(); } });
+      el.addEventListener('blur', () => { if (el.value.trim()) adicionar(); });
+    });
+    $$('[data-tirar-valor]').forEach((b) => b.addEventListener('click', () => {
+      const [i, j] = b.dataset.tirarValor.split(':').map(Number);
+      if (p.opcoes[i].valores.length === 1) { avisar('Para tirar o último valor, tire a opção inteira.', true); return; }
+      p.opcoes[i].valores.splice(j, 1);
+      refazerVariantes(p);
+      mudou = true;
+      desenhar();
+    }));
+    $$('[data-tirar-opcao]').forEach((b) => b.addEventListener('click', () => {
+      p.opcoes.splice(Number(b.dataset.tirarOpcao), 1);
+      p.variantes = [];
+      refazerVariantes(p);
+      const primeiro = Object.values(precos)[0];
+      precos = {};
+      for (const g of gruposDePreco(p)) precos[g] = { ...primeiro };
+      mudou = true;
+      desenhar();
+    }));
+    $('#add-opcao')?.addEventListener('click', async () => {
+      const resposta = await perguntar({ titulo: 'Nova opção', campos: [{ rotulo: 'Nome da opção', exemplo: 'Cor, Tamanho ou Modelo' }, { rotulo: 'Primeiro valor', exemplo: 'Preta' }], sim: 'Adicionar' });
+      if (!resposta) return;
+      const [nome, valor] = resposta;
+      if (p.opcoes.some((o) => o.nome.toLowerCase() === nome.toLowerCase())) { avisar('Já existe uma opção com esse nome.', true); return; }
+      p.opcoes.push({ nome, valores: [valor] });
+      refazerVariantes(p);
+      precos = { ...precosAtuais(p), ...precos };
+      if (indiceModelo(p) >= 0) for (const g of gruposDePreco(p)) precos[g] = precos[g] || { ...precos[''] };
+      mudou = true;
+      desenhar();
+    });
+    $('#add-foto').addEventListener('click', async () => {
+      const arquivos = await escolherFotos(true);
+      for (const arquivo of arquivos) {
+        const marca = `enviando:${Math.random()}`;
+        p.imagens.push(marca);
+        desenhar();
+        try {
+          const reduzida = await reduzirFoto(arquivo);
+          const url = await api.enviarImagem(reduzida);
+          // Versão pequena para a vitrine e o carrinho (abre bem mais rápido no 4G). Se falhar, a loja usa a grande.
+          try { await api.enviarMiniatura(url, await reduzirFoto(reduzida, 640)); } catch { /* segue com a grande */ }
+          p.imagens[p.imagens.indexOf(marca)] = url;
+          if (p.imagens[0] === url) p.miniatura = url;
+          mudou = true;
+        } catch (erro) {
+          p.imagens.splice(p.imagens.indexOf(marca), 1);
+          avisar(erro.message, true);
+        }
+        desenhar();
+      }
+    });
+    $$('[data-tirar]').forEach((b) => b.addEventListener('click', () => {
+      p.imagens.splice(Number(b.dataset.tirar), 1);
+      p.miniatura = p.imagens[0] || '';
+      mudou = true;
+      desenhar();
+    }));
+    $$('[data-principal]').forEach((b) => b.addEventListener('click', () => {
+      const [escolhida] = p.imagens.splice(Number(b.dataset.principal), 1);
+      p.imagens.unshift(escolhida);
+      p.miniatura = escolhida;
+      mudou = true;
+      vibrar();
+      desenhar();
+    }));
+    const excluirEste = async (e) => {
+      if (!(await excluirProduto(p, e.currentTarget))) return;
+      mudou = false;
+      location.hash = '#/produtos';
+    };
+    $('#apagar')?.addEventListener('click', excluirEste);
+    $('#apagar-topo')?.addEventListener('click', excluirEste);
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (p.imagens.some((s) => s.startsWith('enviando:'))) { avisar('Espere as fotos terminarem de enviar.', true); return; }
+      if (!p.nome.trim()) { avisar('Dê um nome ao produto.', true); $('[data-campo="nome"]').focus(); return; }
+      if (Object.values(precos).some((t) => !(t.preco > 0))) { avisar('Preencha o preço.', true); return; }
+      aplicarPrecos(p, precos);
+      const envio = structuredClone(p);
+      delete envio.precosPorModelo;
+      if (!envio.miniatura || !envio.imagens.includes(envio.miniatura)) envio.miniatura = envio.imagens[0] || '';
+      if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
+      const base = slug(envio.nome);
+      const idFinal = ehNovo ? (base.startsWith(envio.categoria) ? base : `${envio.categoria}-${base}`) : p.id;
+      const resposta = await tentar(() => api.salvarProduto(idFinal, envio), $('#salvar'));
+      if (!resposta) return;
+      const salvo = resposta.produto;
+      if (resposta.avisados) estado.esperas = await api.esperas().catch(() => estado.esperas);
+      const i = estado.catalogo.produtos.findIndex((x) => x.id === salvo.id);
+      if (i >= 0) estado.catalogo.produtos[i] = salvo; else estado.catalogo.produtos.unshift(salvo);
+      mudou = false;
+      vibrar();
+      avisar(ehNovo ? (salvo.oculto ? 'Produto criado. Está escondido: ligue “Mostrar na loja” quando quiser vender.' : 'Produto criado. Já está na loja.') : resposta.pendentes ? `Salvo. ${resposta.pendentes} ${resposta.pendentes === 1 ? 'pessoa espera' : 'pessoas esperam'} o aviso, mas o e-mail não saiu (o envio de e-mails ainda não está ligado). Ela${resposta.pendentes === 1 ? '' : 's'} continua${resposta.pendentes === 1 ? '' : 'm'} na lista.` : resposta.avisados ? `Salvo. ${resposta.avisados} ${resposta.avisados === 1 ? 'pessoa recebeu' : 'pessoas receberam'} o aviso de que voltou ao estoque.` : 'Salvo. A loja atualiza em até 1 minuto.');
+      if (ehNovo) location.hash = `#/produtos/${encodeURIComponent(salvo.id)}`;
+      else { Object.assign(p, structuredClone(salvo)); precos = precosAtuais(p); desenhar(); }
+    });
+  };
+
+  avisoAoSair(() => mudou);
+  desenhar();
+}
+
+// Pergunta antes de sair de uma tela com alterações não salvas.
+let perguntaAoSair = null;
+function avisoAoSair(temMudanca) { perguntaAoSair = temMudanca; }
+window.addEventListener('beforeunload', (e) => { if (perguntaAoSair?.()) e.preventDefault(); });
+
+// ---------- acessos ----------
+
+const NOMES_PAIS = { BR: 'Brasil', PT: 'Portugal', US: 'Estados Unidos', DE: 'Alemanha', ES: 'Espanha', FR: 'França', GB: 'Reino Unido', DK: 'Dinamarca', AR: 'Argentina', IT: 'Itália', '??': 'Desconhecido' };
+const NOMES_ORIGEM = { direto: 'Direto (link ou digitou)', instagram: 'Instagram', google: 'Google', whatsapp: 'WhatsApp', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', 'x/twitter': 'X / Twitter', bing: 'Bing', pinterest: 'Pinterest' };
+
+function nomeDaPagina(caminho) {
+  if (caminho === '/' || caminho === '') return 'Página inicial';
+  if (caminho.startsWith('/p/')) {
+    const p = estado.catalogo?.produtos.find((x) => x.id === caminho.slice(3));
+    return p ? p.nome : caminho.slice(3);
+  }
+  const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/eu-collection': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
+  return fixas[caminho] || caminho;
+}
+
+function ranking(lista, nome, valor = (x) => x.pessoas) {
+  const maior = Math.max(...lista.map(valor), 1);
+  return `<ul class="ranking">${lista.map((x) => `<li style="--p:${(valor(x) / maior) * 100}%"><span>${esc(nome(x))}</span><b>${numeroBr(valor(x))}</b></li>`).join('')}</ul>`;
+}
+
+// Caminho de cada visita: "Início → Reign in Hell → Carrinho → Comprou".
+const haQuanto = (ms, agora = Date.now()) => {
+  const min = Math.round((agora - ms) / 60000);
+  if (min < 1) return 'agora';
+  if (min < 60) return `há ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `há ${h} h`;
+  return new Date(ms).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' });
+};
+const horaCurta = (ms) => new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+
+function rotuloDoPasso(passo) {
+  if (passo.tipo === 'carrinho') return `Pôs no carrinho: ${nomeDaPagina(passo.pagina)}`;
+  if (passo.tipo === 'checkout') return 'Foi pagar';
+  if (passo.tipo === 'compra') return 'Comprou';
+  return nomeDaPagina(passo.pagina);
+}
+
+const numeroVisitante = (n) => String(n).padStart(4, '0');
+const estaOnline = (v, agora) => v.online ?? agora - v.fim < 60000;
+function duracao(ms) {
+  const seg = Math.round(ms / 1000);
+  if (seg < 60) return `${seg} s`;
+  const min = Math.round(seg / 60);
+  if (min < 60) return `${min} min`;
+  return `${Math.floor(min / 60)} h ${min % 60 ? `${min % 60} min` : ''}`.trim();
+}
+function quemE(v) {
+  if (!v.numero) return 'Visitante sem número';
+  return `Visitante ${numeroVisitante(v.numero)}${v.nome ? ` · ${esc(v.nome)}` : ''}`;
+}
+
+function linhaDoTempo(v) {
+  return `<ol class="linha-tempo">${v.passos.map((p) => `<li class="${p.tipo !== 'pagina' ? 'feito' : ''}">${esc(rotuloDoPasso(p))}<small>${horaCurta(p.quando)}${p.tempo != null ? ` · ficou ${duracao(p.tempo)}` : ''}</small></li>`).join('')}</ol>`;
+}
+
+function etapaDaVisita(v) {
+  return v.comprou ? '<span class="pilula enviado">comprou</span>'
+    : v.passos.some((p) => p.tipo === 'checkout') ? '<span class="pilula aguardando">foi pagar</span>'
+      : v.passos.some((p) => p.tipo === 'carrinho') ? '<span class="pilula pago">carrinho</span>' : '';
+}
+
+function cartaoVisita(v, agora) {
+  const online = estaOnline(v, agora);
+  return `<details class="visita ${online ? 'online' : ''}">
+    <summary>
+      <div class="visita-topo">
+        <span class="visita-quem">${online ? '<i class="ponto" aria-label="Na loja agora"></i>' : ''}${quemE(v)}</span>
+        <span class="visita-quando">${online ? 'na loja agora' : haQuanto(v.fim, agora)}</span>
+      </div>
+      ${online && v.paginaAtual ? `<div class="visita-agora">Vendo agora: <b>${esc(nomeDaPagina(v.paginaAtual))}</b></div>` : ''}
+      <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · ${esc(NOMES_PAIS[v.pais] || v.pais)} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
+      <div class="trilha">${v.passos.slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
+    </summary>
+    ${linhaDoTempo(v)}
+    ${v.numero ? `<a class="botao claro largo" href="#/acessos/visitante/${v.numero}">Ver todo o histórico${v.nome ? ` de ${esc(v.nome.split(' ')[0])}` : ''}</a>` : '<p class="nota">Esta pessoa não aceitou o contador fixo, então cada visita dela aparece separada.</p>'}
+  </details>`;
+}
+
+async function telaVisitante(numero) {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Visitante', { voltar: '#/acessos/visitantes' }) + carregando(3);
+  const h = await tentar(() => api.visitante(numero));
+  if (!viva()) return;
+  if (!h) { $app.innerHTML = `${cabecalho('Visitante', { voltar: '#/acessos/visitantes' })}<div class="vazio tela"><strong>Não encontrado</strong>Esse visitante não existe ou o histórico já foi apagado (guardamos 90 dias).</div>`; return; }
+  const agora = h.agora || Date.now();
+  const online = h.visitas.find((v) => estaOnline(v, agora));
+  const paginas = h.visitas.reduce((n, v) => n + v.passos.filter((p) => p.tipo === 'pagina').length, 0);
+  const compras = h.visitas.filter((v) => v.comprou).length;
+  const titulo = h.nome ? esc(h.nome) : `Visitante ${numeroVisitante(h.numero)}`;
+  $app.innerHTML = `${cabecalho(titulo, { voltar: '#/acessos/visitantes', direita: online ? '<span class="ao-vivo">na loja agora</span>' : '' })}
+  <div class="tela">
+    <p class="nota" style="margin:-4px 2px 14px">${h.nome ? `Visitante ${numeroVisitante(h.numero)} · ${esc(h.email || '')} · cliente cadastrado` : `Visitante ${numeroVisitante(h.numero)} · sem cadastro (o nome aparece se a pessoa criar conta na loja)`}</p>
+    ${online?.paginaAtual ? `<div class="cartao visita-agora grande">Vendo agora: <b>${esc(nomeDaPagina(online.paginaAtual))}</b></div>` : ''}
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Visitas</span><div class="valor">${numeroBr(h.visitas.length)}</div></div>
+      <div class="kpi"><span class="etiqueta">Tempo na loja</span><div class="valor">${duracao(h.tempoTotal)}</div></div>
+      <div class="kpi"><span class="etiqueta">Páginas</span><div class="valor">${numeroBr(paginas)}</div></div>
+      <div class="kpi"><span class="etiqueta">Compras</span><div class="valor">${numeroBr(compras)}</div></div>
+    </div>
+    <p class="nota" style="margin:2px 2px 18px">Primeira visita ${new Date(h.primeira).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} · última ${haQuanto(h.ultima, agora)}</p>
+    <section class="secao"><div class="titulo-secao"><h2>Passo a passo</h2></div>
+    ${h.visitas.map((v, i) => `<details class="visita ${estaOnline(v, agora) ? 'online' : ''}" ${i === 0 ? 'open' : ''}>
+      <summary>
+        <div class="visita-topo"><span class="visita-quem">${estaOnline(v, agora) ? '<i class="ponto"></i>' : ''}${new Date(v.inicio).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${horaCurta(v.inicio)}</span><span class="visita-quando">${duracao(Math.max(1000, v.fim - v.inicio))}</span></div>
+        <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
+      </summary>
+      ${linhaDoTempo(v)}
+    </details>`).join('')}
+    </section>
+  </div>`;
+}
+
+async function telaVisitantes() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Visitantes', { voltar: '#/acessos' }) + carregando(5);
+  const r = await tentar(() => api.visitantes());
+  if (!viva() || !r) return;
+  const agora = r.agora || Date.now();
+  const cadastrados = r.visitantes.filter((v) => v.nome).length;
+  $app.innerHTML = `${cabecalho('Visitantes', { voltar: '#/acessos' })}
+  <div class="tela">
+    <div class="periodo" role="group" aria-label="Filtro"><button data-filtro="todos" aria-pressed="true">Todos (${r.visitantes.length})</button><button data-filtro="cadastro" aria-pressed="false">Cadastrados (${cadastrados})</button></div>
+    ${r.visitantes.length ? `<ul class="lista-visitantes">${r.visitantes.map((v) => `<li data-cadastro="${v.nome ? 'sim' : 'nao'}"><a href="#/acessos/visitante/${v.numero}">
+      <span class="numero-visitante">${numeroVisitante(v.numero)}</span>
+      <span class="quem"><strong>${v.nome ? esc(v.nome) : 'Sem cadastro'}</strong><small>${v.visitas} ${v.visitas === 1 ? 'visita' : 'visitas'} · última ${haQuanto(v.ultima, agora)}</small></span>
+      ${agora - v.ultima < 60000 ? '<span class="ao-vivo">agora</span>' : v.compras ? `<span class="pilula enviado">${v.compras} ${v.compras === 1 ? 'compra' : 'compras'}</span>` : ''}
+    </a></li>`).join('')}</ul>` : '<div class="cartao vazio"><strong>Ninguém com número ainda</strong>O número fixo aparece para quem toca em “Ok” no aviso de privacidade da loja.</div>'}
+    <p class="nota" style="margin-top:16px">Cada navegador que aceitou o contador ganha um número fixo. O nome só aparece quando a pessoa cria conta ou entra na loja.</p>
+  </div>`;
+  $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
+    $$('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    $$('.lista-visitantes li').forEach((li) => { li.hidden = b.dataset.filtro === 'cadastro' && li.dataset.cadastro !== 'sim'; });
+  }));
+}
+
+async function desenharAoVivo(viva) {
+  const alvo = $('#ao-vivo');
+  if (!alvo) return;
+  const r = await api.caminhos(24).catch(() => null);
+  if (!viva() || !r || !$('#ao-vivo')) return;
+  if (!r.ativo) { alvo.innerHTML = '<p class="nota">O contador de acessos ainda não está ligado.</p>'; return; }
+  const agora = r.agora || Date.now();
+  const naLoja = r.visitas.filter((v) => estaOnline(v, agora)).length;
+  const abertos = new Set($$('#ao-vivo details[open]').map((d) => d.dataset.id));
+  alvo.innerHTML = `
+    <div class="titulo-secao"><h2>Agora na loja</h2><span class="ao-vivo">${naLoja} ${naLoja === 1 ? 'pessoa' : 'pessoas'}</span></div>
+    <a class="botao claro largo" href="#/acessos/visitantes" style="margin-bottom:12px">Todos os visitantes e históricos</a>
+    ${r.visitas.length ? r.visitas.map((v) => cartaoVisita(v, agora)).join('') : '<div class="cartao vazio"><strong>Ninguém nas últimas 24 horas</strong>Quando alguém entrar, aparece aqui na hora.</div>'}
+    <p class="nota">Últimas 24 horas. Toque numa visita para ver cada passo. Atualiza sozinho a cada 15 segundos.</p>`;
+  $$('#ao-vivo details').forEach((d, i) => { d.dataset.id = r.visitas[i].id; if (abertos.has(d.dataset.id)) d.open = true; });
+  $$('a[data-aba="acessos"]', $abas).forEach((a) => a.toggleAttribute('data-ao-vivo', naLoja > 0));
+}
+
+let relogioAoVivo = null;
+function acompanharAoVivo(viva) {
+  clearInterval(relogioAoVivo);
+  desenharAoVivo(viva);
+  relogioAoVivo = setInterval(() => {
+    if (!viva()) { clearInterval(relogioAoVivo); return; }
+    if (document.visibilityState === 'visible') desenharAoVivo(viva);
+  }, 15000);
+}
+
+async function telaAcessos() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Acessos') + carregando(4);
+  garantirCatalogo().catch(() => {});
+  const a = await tentar(() => api.acessos(estado.diasAcessos));
+  if (!a) return;
+  if (!viva()) return;
+  if (!a.ativo) {
+    $app.innerHTML = `${cabecalho('Acessos')}<div class="vazio tela"><strong>Contador desligado</strong>Para ver visitas, crie o banco grátis de acessos (D1) no Cloudflare. O passo a passo está no README da loja.</div>`;
+    return;
+  }
+  const maior = Math.max(...a.porDia.map((d) => d.pessoas), 1);
+  const f = a.funil;
+  const pct = (n) => (f.visitaram ? `${((n / f.visitaram) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%` : '0%');
+  const etapas = [['Visitaram a loja', f.visitaram], ['Viram um produto', f.viram_produto], ['Puseram no carrinho', f.carrinho], ['Foram pagar', f.checkout], ['Compraram', f.compraram]];
+  const passo = Math.max(1, Math.ceil(a.porDia.length / 7));
+  $app.innerHTML = `${cabecalho('Acessos', { direita: `<span class="ao-vivo">${a.agora} agora</span>` })}
+  <div class="tela">
+    <div class="periodo" role="group" aria-label="Período">${[[1, 'Hoje'], [7, '7 dias'], [30, '30 dias']].map(([d, n]) => `<button data-dias="${d}" aria-pressed="${d === estado.diasAcessos}">${n}</button>`).join('')}</div>
+    ${a.demonstracao ? '<p class="nota" style="margin:-4px 2px 12px">Números de exemplo. Os de verdade aparecem quando a loja estiver no ar.</p>' : ''}
+    <section id="ao-vivo" class="secao" style="margin:0 0 22px"><div class="carregando"></div></section>
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Visitantes</span><div class="valor">${numeroBr(a.totais.pessoas)}</div></div>
+      <div class="kpi"><span class="etiqueta">Páginas vistas</span><div class="valor">${numeroBr(a.totais.paginas)}</div></div>
+      <div class="kpi destaque"><span class="etiqueta">Conversão</span><div><div class="valor">${pct(f.compraram)}</div><div class="sub">de cada 100 visitantes, ${f.visitaram ? ((f.compraram / f.visitaram) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : 0} compraram</div></div></div>
+    </div>
+    ${a.porDia.length > 1 ? `<section class="secao cartao">
+      <div class="titulo-secao" style="margin:0"><h2>Visitantes por dia</h2></div>
+      <div class="barras" role="img" aria-label="Visitantes por dia">${a.porDia.map((d, i) => `<span tabindex="0" class="${i === a.porDia.length - 1 ? 'hoje' : ''}" style="height:${(d.pessoas / maior) * 100}%;animation-delay:${i * 15}ms" data-rotulo="${d.dia.slice(8)}/${d.dia.slice(5, 7)} · ${d.pessoas}"></span>`).join('')}</div>
+      <div class="eixo">${a.porDia.filter((_, i) => i % passo === 0).map((d) => `<span>${d.dia.slice(8)}/${d.dia.slice(5, 7)}</span>`).join('')}</div>
+    </section>` : ''}
+    <section class="secao"><div class="titulo-secao"><h2>Caminho até a compra</h2></div>
+      <div class="cartao"><ul class="ranking funil">${etapas.map(([n, v]) => `<li style="--p:${f.visitaram ? (v / f.visitaram) * 100 : 0}%"><span>${n}</span><b>${numeroBr(v)}<small>${pct(v)}</small></b></li>`).join('')}</ul></div>
+    </section>
+    <section class="secao"><div class="titulo-secao"><h2>De onde vieram</h2></div><div class="cartao">${a.origens.length ? ranking(a.origens, (x) => NOMES_ORIGEM[x.nome] || x.nome) : '<p class="nota">Sem dados ainda.</p>'}</div></section>
+    <section class="secao"><div class="titulo-secao"><h2>Mais vistos</h2><span class="etiqueta">vezes</span></div><div class="cartao">${a.paginas.length ? ranking(a.paginas, (x) => nomeDaPagina(x.nome), (x) => x.vezes) : '<p class="nota">Sem dados ainda.</p>'}</div></section>
+    <div class="duas secao" style="align-items:start">
+      <section><div class="titulo-secao"><h2>Países</h2></div><div class="cartao" style="padding:10px">${ranking(a.paises, (x) => NOMES_PAIS[x.nome] || x.nome)}</div></section>
+      <section><div class="titulo-secao"><h2>Aparelho</h2></div><div class="cartao" style="padding:10px">${ranking(a.aparelhos, (x) => x.nome[0].toUpperCase() + x.nome.slice(1))}</div></section>
+    </div>
+    <p class="nota" style="margin-top:18px">Não guardamos IP. Quem toca em “Ok” no aviso da loja ganha um número fixo sorteado no navegador (0001, 0002…), e o nome só aparece se a pessoa criar conta. Quem toca em “Não contar” fica de fora. O histórico é apagado depois de 90 dias.</p>
+  </div>`;
+  acompanharAoVivo(viva);
+  $$('[data-dias]').forEach((b) => b.addEventListener('click', () => { estado.diasAcessos = Number(b.dataset.dias); vibrar(); telaAcessos(); }));
+}
+
+// ---------- ajustes ----------
+
+async function telaAjustes() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Ajustes', { voltar: '#/' }) + carregando(3);
+  const catalogo = estaLogado() ? await tentar(() => garantirCatalogo()) : null;
+  if (!viva()) return;
+  const r = catalogo?.regras || {};
+  const dq = (n) => (r.desconto_quantidade || []).find((d) => d.minimo === n)?.percentual ?? '';
+  $app.innerHTML = `${cabecalho('Ajustes', { voltar: '#/' })}
+  <div class="tela">
+    ${catalogo ? `<form id="form-regras" class="cartao">
+      <div class="titulo-secao" style="margin:0"><h2>Regras da loja</h2></div>
+      <label class="campo"><span>Frete grátis acima de</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" name="frete_gratis_acima" value="${r.frete_gratis_acima ?? ''}"></div></label>
+      <div class="duas">
+        <label class="campo"><span>Desconto no Pix</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="decimal" name="desconto_pix_percentual" value="${r.desconto_pix_percentual ?? 0}"></div></label>
+        <label class="campo"><span>Parcelas sem juros</span><input class="entrada" inputmode="numeric" name="parcelas_sem_juros" value="${r.parcelas_sem_juros ?? 1}"></label>
+      </div>
+      <div class="duas">
+        <label class="campo"><span>Levando 3 camisetas</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="decimal" name="dq3" value="${dq(3)}"></div></label>
+        <label class="campo"><span>Levando 4 ou mais</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="decimal" name="dq4" value="${dq(4)}"></div></label>
+      </div>
+      <label class="campo"><span>Dias para produzir cada peça</span><input class="entrada" inputmode="numeric" name="dias_producao" value="${r.dias_producao ?? 5}"></label>
+      <label class="campo"><span>WhatsApp da loja</span><input class="entrada" inputmode="tel" name="whatsapp" value="${esc(r.whatsapp || '')}"></label>
+      <button class="botao largo" style="margin-top:16px">Salvar regras</button>
+    </form>` : ''}
+
+    <section class="secao cartao" id="secao-notificacoes"><div class="titulo-secao" style="margin:0"><h2>Notificações</h2></div><p class="nota">Carregando…</p></section>
+
+    <section class="secao cartao">
+      <div class="titulo-secao" style="margin:0"><h2>Servidor da loja</h2></div>
+      <p class="nota">${modoDemo() ? 'Agora o app está em <b>demonstração</b>: nada do que você muda vai para a loja.' : `Ligado a <b>${esc(enderecoApi())}</b>.`}</p>
+      <label class="campo"><span>Endereço do servidor</span><input class="entrada" id="api" inputmode="url" placeholder="https://loja-paranoia-api.workers.dev" value="${esc(localStorage.getItem('painel-api') || '')}"></label>
+      <div class="botoes"><button class="botao claro pequeno" id="salvar-api">Ligar</button>${modoDemo() ? '<button class="botao claro pequeno" id="zerar-demo">Zerar demonstração</button>' : ''}</div>
+    </section>
+
+    ${cartaoInstalar()}
+
+    <section class="secao"><button class="botao perigo largo" id="sair">Sair deste aparelho</button></section>
+    <p class="nota" style="text-align:center;margin-top:20px">PARANOIA · gestão da loja · v1</p>
+  </div>`;
+  ligarInstalar();
+  secaoNotificacoes();
+  $('#form-regras')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(e.target));
+    const n = (v) => Number(String(v).replace(',', '.'));
+    const regras = {
+      frete_gratis_acima: n(d.frete_gratis_acima),
+      desconto_pix_percentual: n(d.desconto_pix_percentual),
+      parcelas_sem_juros: n(d.parcelas_sem_juros),
+      desconto_quantidade: [{ minimo: 4, percentual: n(d.dq4) }, { minimo: 3, percentual: n(d.dq3) }].filter((x) => x.percentual > 0),
+      whatsapp: d.whatsapp,
+      dias_producao: n(d.dias_producao),
+    };
+    const salvas = await tentar(() => api.salvarRegras(regras), e.submitter);
+    if (salvas) { estado.catalogo.regras = salvas; vibrar(); avisar('Regras salvas. A loja atualiza em até 1 minuto.'); }
+  });
+  $('#salvar-api').addEventListener('click', () => {
+    const v = $('#api').value.trim();
+    if (v && !/^https:\/\/|^http:\/\/localhost/.test(v)) { avisar('O endereço precisa começar com https://', true); return; }
+    if (v) localStorage.setItem('painel-api', v); else localStorage.removeItem('painel-api');
+    sair();
+    estado.catalogo = estado.pedidos = null;
+    avisar(v ? 'Servidor salvo. Entre com a senha da loja.' : 'Voltou para a demonstração.');
+    location.hash = '#/';
+    rotear();
+  });
+  $('#zerar-demo')?.addEventListener('click', () => { zerarDemo(); estado.catalogo = estado.pedidos = null; avisar('Demonstração zerada.'); location.hash = '#/'; });
+  $('#sair').addEventListener('click', () => { sair(); estado.catalogo = estado.pedidos = null; location.hash = '#/'; rotear(); });
+}
+
+// ---------- rotas ----------
+
+let hashAnterior = location.hash;
+function rotear() {
+  if (perguntaAoSair?.()) {
+    const destino = location.hash;
+    history.replaceState(null, '', hashAnterior);
+    perguntar({ titulo: 'Sair sem salvar?', texto: 'As alterações desta tela vão se perder.', sim: 'Sair sem salvar', nao: 'Continuar editando', perigo: true })
+      .then((sim) => { if (sim) { perguntaAoSair = null; location.hash = destino; } });
+    return;
+  }
+  perguntaAoSair = null;
+  hashAnterior = location.hash;
+  telaAtual++;
+  const [caminho, busca = ''] = location.hash.replace(/^#/, '').split('?');
+  const partes = caminho.split('/').filter(Boolean).map(decodeURIComponent);
+  const parametros = new URLSearchParams(busca);
+  if (partes[0] === 'ajustes') { $abas.hidden = !estaLogado(); $app.className = 'app'; window.scrollTo(0, 0); return telaAjustes(); }
+  if (!estaLogado()) return telaEntrar();
+  $abas.hidden = false;
+  $app.className = 'app';
+  window.scrollTo(0, 0);
+  const aba = partes[0] || 'inicio';
+  $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === aba ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  if (!partes.length) return telaInicio();
+  if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
+  if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1], parametros) : telaProdutos();
+  if (partes[0] === 'inscritos') return telaInscritos();
+  if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
+  if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
+  if (partes[0] === 'acessos') return telaAcessos();
+  location.hash = '#/';
+  return undefined;
+}
+
+window.addEventListener('hashchange', rotear);
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); estado.instalar = e; });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+rotear();

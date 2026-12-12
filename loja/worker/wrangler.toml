@@ -1,0 +1,53 @@
+# Configuração do servidor da loja no Cloudflare Workers (plano gratuito).
+# As chaves secretas NÃO ficam aqui. Elas são cadastradas com:
+#   npx wrangler secret put MERCADOPAGO_ACCESS_TOKEN
+#   npx wrangler secret put MERCADOPAGO_PUBLIC_KEY  (chave pública do pagamento dentro do site; não é segredo, mas fica junto)
+#   npx wrangler secret put MELHOR_ENVIO_TOKEN
+#   npx wrangler secret put PRINTFUL_TOKEN    (frete e pedidos da Europe Collection; PRINTFUL_LOJA_ID só se o token for da conta inteira;
+#                                              PRINTFUL_CONFIRMAR = "sim" para o pedido já ir confirmado, sem passar por rascunho)
+#   npx wrangler secret put PAYPAL_CLIENT_ID
+#   npx wrangler secret put PAYPAL_SECRET
+#   npx wrangler secret put ADMIN_SENHA
+#   npx wrangler secret put INSTAGRAM_TOKEN   (feed do @sua.paranoia na vitrine; token gratuito do Instagram)
+name = "loja-paranoia-api"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+# Endereço da loja (onde o cliente volta depois de pagar). SUPOSIÇÃO até o domínio ser trocado.
+SITE_URL = "https://loja-paranoia.suaparanoia.workers.dev"
+# Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
+API_URL = "https://loja-paranoia-api.suaparanoia.workers.dev"
+# CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
+CEP_ORIGEM = "35430205"
+CONTATO_EMAIL = "contato@suaparanoia.com.br"
+# E-mails de etapa do pedido (Resend, grátis até 100 por dia). A chave vai como segredo: npx wrangler secret put RESEND_API_KEY
+EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
+# Para onde vão as respostas do cliente.
+EMAIL_RESPOSTA = "contato@suaparanoia.com.br"
+# "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
+MELHOR_ENVIO_SANDBOX = "nao"
+# Serviços do Melhor Envio que podem ser postados em Ponte Nova (conferido em 12/12/2026 em GET /api/admin/agencias):
+# 1 Correios PAC, 2 Correios SEDEX, 3 Jadlog .Package, 4 Jadlog .Com, 33 J&T Standard.
+# Fora: Jadlog .Package Centralizado (27, os pontos daqui não aceitam), Mini Envios (17), Loggi, Azul, LATAM,
+# Total Express, Buslog e iMile (sem ponto na cidade).
+FRETE_SERVICOS = "1,2,3,4,33"
+PAYPAL_SANDBOX = "sim"
+
+# Onde os pedidos ficam guardados (Cloudflare KV, gratuito).
+# Crie com: npx wrangler kv namespace create PEDIDOS  e cole o id abaixo.
+[[kv_namespaces]]
+binding = "PEDIDOS"
+id = "c24c74c29bc9478fbc623a9cc1a2cdda"
+
+# Contador de acessos do app de gestão (Cloudflare D1, gratuito: 100 mil visitas por dia).
+# Crie com: npx wrangler d1 create paranoia-acessos  e cole o id abaixo.
+# A tabela é criada sozinha na primeira visita.
+[[d1_databases]]
+binding = "ACESSOS"
+database_name = "paranoia-acessos"
+database_id = "d1f1f4f7-047f-41c3-af6a-8cb568e3196d"
+
+# De hora em hora: lembrete de carrinho abandonado (grátis no plano free do Cloudflare).
+[triggers]
+crons = ["17 * * * *"]

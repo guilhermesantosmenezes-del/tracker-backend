@@ -1,0 +1,163 @@
+// Conta do cliente na loja: criar conta, entrar e ver os próprios pedidos.
+//   POST /api/conta/criar   { nome, email, senha, telefone?, v?, s? } -> token
+//   POST /api/conta/entrar  { email, senha, v?, s? } -> token
+//   GET  /api/conta         dados e pedidos de quem entrou (token no cabeçalho Authorization)
+//
+// Senhas: nunca guardadas. Guardamos só um "resumo" (PBKDF2 com sal próprio e um segredo do servidor).
+// Contas ficam no KV "PEDIDOS" (chave cliente:<email>). Ao entrar, o visitante anônimo da loja
+// (o 0001 do app) passa a mostrar o nome da pessoa, inclusive os passos de antes do cadastro.
+
+import { ErroCliente, json } from './comum.js';
+import { prepararBanco, numeroDoVisitante } from './painel.js';
+
+const DIA_MS = 86400000;
+const ITERACOES = 20000; // cabe no limite de processamento do plano grátis do Cloudflare
+const codificador = new TextEncoder();
+const hex = (buffer) => [...new Uint8Array(buffer)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const segredo = (env) => env.CLIENTE_SEGREDO || `${env.ADMIN_SENHA || ''}:clientes`;
+const texto = (v, max) => String(v ?? '').trim().slice(0, max);
+const soLetrasENumeros = (v) => texto(v, 40).replace(/[^a-z0-9]/gi, '');
+
+export async function rotaConta(request, url, env, cors) {
+  if (!url.pathname.startsWith('/api/conta')) return null;
+  try {
+    if (!env.PEDIDOS) throw new ErroCliente('As contas ainda não estão ligadas na loja.');
+    const rota = `${request.method} ${url.pathname}`;
+    let r;
+    if (rota === 'POST /api/conta/criar') r = await criarConta(await lerJson(request), env);
+    else if (rota === 'POST /api/conta/entrar') r = await entrar(await lerJson(request), env);
+    else if (rota === 'GET /api/conta') r = await minhaConta(request, env);
+    else return json({ erro: 'Rota não encontrada.' }, 404, cors);
+    return json(r, 200, cors);
+  } catch (erro) {
+    if (erro instanceof ErroCliente) return json({ erro: erro.message }, erro.status || 400, cors);
+    console.error(erro);
+    return json({ erro: 'Erro no servidor. Tente de novo em instantes.' }, 500, cors);
+  }
+}
+
+async function resumoDaSenha(senha, sal, env) {
+  const chave = await crypto.subtle.importKey('raw', codificador.encode(`${senha}\u0000${segredo(env)}`), 'PBKDF2', false, ['deriveBits']);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: codificador.encode(sal), iterations: ITERACOES }, chave, 256);
+  return hex(bits);
+}
+
+async function assinar(textoAssinado, env) {
+  const chave = await crypto.subtle.importKey('raw', codificador.encode(segredo(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', chave, codificador.encode(textoAssinado)));
+}
+
+function iguais(a, b) {
+  if (a.length !== b.length) return false;
+  let diferenca = 0;
+  for (let i = 0; i < a.length; i++) diferenca |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diferenca === 0;
+}
+
+const emailLimpo = (v) => texto(v, 120).toLowerCase();
+const chaveCliente = (email) => `cliente:${email}`;
+
+async function gerarToken(email, env) {
+  const expira = Date.now() + 60 * DIA_MS;
+  const corpo = `${expira}.${btoa(email).replace(/=+$/, '')}`;
+  return `${corpo}.${await assinar(`conta:${corpo}`, env)}`;
+}
+
+async function emailDoToken(request, env) {
+  const token = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  const [expira, email64 = '', assinatura = ''] = token.split('.');
+  const erro = Object.assign(new ErroCliente('Entre de novo na sua conta.'), { status: 401 });
+  if (!(Number(expira) > Date.now())) throw erro;
+  if (!iguais(assinatura, await assinar(`conta:${expira}.${email64}`, env))) throw erro;
+  try { return atob(email64); } catch { throw erro; }
+}
+
+// Liga a conta ao visitante anônimo: os passos desta visita (e das anteriores, se o navegador
+// já tinha número fixo) passam a aparecer com o nome no app de gestão.
+async function ligarVisitante(env, cliente, corpo) {
+  if (!env.ACESSOS) return cliente.visitante || null;
+  const fixo = soLetrasENumeros(corpo.v);
+  const visita = soLetrasENumeros(corpo.s);
+  const id = cliente.visitante || (fixo.length >= 8 ? fixo : null);
+  if (!id) return null;
+  const agora = Date.now();
+  await prepararBanco(env);
+  await numeroDoVisitante(env, id, agora);
+  const passos = [env.ACESSOS.prepare('UPDATE visitantes SET nome = ?, email = ? WHERE id = ?').bind(cliente.nome, cliente.email, id)];
+  // Um navegador novo (ou outro aparelho) da mesma pessoa: junta tudo no mesmo visitante.
+  if (fixo.length >= 8 && fixo !== id) passos.push(env.ACESSOS.prepare('UPDATE visitas SET visitante = ? WHERE visitante = ?').bind(id, fixo));
+  if (visita.length >= 8) passos.push(env.ACESSOS.prepare('UPDATE visitas SET visitante = ? WHERE visita = ?').bind(id, visita));
+  await env.ACESSOS.batch(passos);
+  return id;
+}
+
+async function criarConta(corpo, env) {
+  const nome = texto(corpo.nome, 120);
+  const email = emailLimpo(corpo.email);
+  const senha = String(corpo.senha || '');
+  if (nome.length < 3) throw new ErroCliente('Informe seu nome.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroCliente('E-mail inválido.');
+  if (senha.length < 8) throw new ErroCliente('A senha precisa ter pelo menos 8 caracteres.');
+  if (await env.PEDIDOS.get(chaveCliente(email))) throw new ErroCliente('Já existe uma conta com esse e-mail. Entre com a sua senha.');
+  const sal = crypto.randomUUID();
+  const cliente = {
+    nome,
+    email,
+    telefone: texto(corpo.telefone, 30),
+    sal,
+    senha: await resumoDaSenha(senha, sal, env),
+    criadoEm: new Date().toISOString(),
+  };
+  cliente.visitante = await ligarVisitante(env, cliente, corpo);
+  await env.PEDIDOS.put(chaveCliente(email), JSON.stringify(cliente));
+  return { token: await gerarToken(email, env), nome, email, visitante: cliente.visitante };
+}
+
+async function entrar(corpo, env) {
+  const email = emailLimpo(corpo.email);
+  const cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
+  const confere = cliente && iguais(await resumoDaSenha(String(corpo.senha || ''), cliente.sal, env), cliente.senha);
+  if (!confere) {
+    await new Promise((ok) => setTimeout(ok, 700)); // atrasa quem tenta adivinhar
+    throw Object.assign(new ErroCliente('E-mail ou senha errados.'), { status: 401 });
+  }
+  const visitante = await ligarVisitante(env, cliente, corpo);
+  if (visitante && visitante !== cliente.visitante) {
+    cliente.visitante = visitante;
+    await env.PEDIDOS.put(chaveCliente(email), JSON.stringify(cliente));
+  }
+  return { token: await gerarToken(email, env), nome: cliente.nome, email, visitante };
+}
+
+// Só o que o cliente precisa ver do próprio pedido.
+const pedidoParaCliente = (p) => ({
+  numero: p.numero, criadoEm: p.criadoEm, status: p.status, moeda: p.moeda, itens: p.itens,
+  subtotal: p.subtotal, descontos: p.descontos, frete: p.frete, total: p.total, rastreio: p.rastreio || '',
+  entrega: { endereco: p.cliente?.endereco, cidade: p.cliente?.cidade, estado: p.cliente?.estado, cep: p.cliente?.cep, pais: p.cliente?.pais },
+});
+
+export async function indexarPedidoDoEmail(env, pedido) {
+  const email = emailLimpo(pedido.cliente?.email);
+  if (!env.PEDIDOS || !email) return;
+  const chave = `pedidos-email:${email}`;
+  const lista = (await env.PEDIDOS.get(chave, 'json')) || [];
+  if (!lista.includes(pedido.numero)) await env.PEDIDOS.put(chave, JSON.stringify([pedido.numero, ...lista].slice(0, 200)));
+}
+
+async function minhaConta(request, env) {
+  const email = await emailDoToken(request, env);
+  const cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
+  if (!cliente) throw Object.assign(new ErroCliente('Conta não encontrada.'), { status: 401 });
+  const numeros = (await env.PEDIDOS.get(`pedidos-email:${email}`, 'json')) || [];
+  const pedidos = (await Promise.all(numeros.map((n) => env.PEDIDOS.get(`pedido:${n}`, 'json')))).filter(Boolean);
+  return {
+    nome: cliente.nome,
+    email,
+    visitante: cliente.visitante || null,
+    pedidos: pedidos.sort((a, b) => b.criadoEm.localeCompare(a.criadoEm)).map(pedidoParaCliente),
+  };
+}
+
+async function lerJson(request) {
+  try { return await request.json(); } catch { throw new ErroCliente('Pedido mal formatado.'); }
+}

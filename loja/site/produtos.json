@@ -1,0 +1,6226 @@
+{
+  "_aviso": "Catálogo copiado do site atual por loja/ferramentas/importar_nuvemshop.py. SUPOSIÇÃO: preços em dólar e euro, peso e caixa de envio.",
+  "moeda": "BRL",
+  "produtos": [
+    {
+      "id": "camiseta-reign-in-hell",
+      "nome": "Reign in Hell",
+      "nome_completo": "Camiseta • Reign in Hell",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preta/ Estampa Amarela",
+            "Preta/ Estampa Rosa"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1595943029",
+          "valores": [
+            "P",
+            "Preta/ Estampa Amarela",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943030",
+          "valores": [
+            "P",
+            "Preta/ Estampa Amarela",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943032",
+          "valores": [
+            "P",
+            "Preta/ Estampa Rosa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943035",
+          "valores": [
+            "P",
+            "Preta/ Estampa Rosa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943036",
+          "valores": [
+            "M",
+            "Preta/ Estampa Amarela",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943037",
+          "valores": [
+            "M",
+            "Preta/ Estampa Amarela",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943038",
+          "valores": [
+            "M",
+            "Preta/ Estampa Rosa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943039",
+          "valores": [
+            "M",
+            "Preta/ Estampa Rosa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943040",
+          "valores": [
+            "G",
+            "Preta/ Estampa Amarela",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943041",
+          "valores": [
+            "G",
+            "Preta/ Estampa Amarela",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943042",
+          "valores": [
+            "G",
+            "Preta/ Estampa Rosa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943043",
+          "valores": [
+            "G",
+            "Preta/ Estampa Rosa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943044",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Amarela",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943045",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Amarela",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943047",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Rosa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1595943048",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Rosa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-reign-in-hell-1.webp",
+        "img/produtos/camiseta-reign-in-hell-2.webp",
+        "img/produtos/camiseta-reign-in-hell-3.webp",
+        "img/produtos/camiseta-reign-in-hell-4.webp",
+        "img/produtos/camiseta-reign-in-hell-5.webp",
+        "img/produtos/camiseta-reign-in-hell-6.webp"
+      ],
+      "descricao": "A Camiseta Reign in Hell foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-reign-in-hell-2bghf/",
+      "miniatura": "img/produtos/camiseta-reign-in-hell-1-p.webp"
+    },
+    {
+      "id": "camiseta-fears-grow-old",
+      "nome": "Fears Grow Old",
+      "nome_completo": "Camiseta • Fears Grow Old",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1588568709",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568710",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568711",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568712",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568713",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568714",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568715",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588568716",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-fears-grow-old-1.webp",
+        "img/produtos/camiseta-fears-grow-old-2.webp",
+        "img/produtos/camiseta-fears-grow-old-3.webp"
+      ],
+      "descricao": "A Camiseta Fears Grow Old foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-fears-grow-old-1noqx/",
+      "miniatura": "img/produtos/camiseta-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "camiseta-doomsday",
+      "nome": "Doomsday",
+      "nome_completo": "Camiseta • Doomsday",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591306671",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306672",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306673",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306674",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306675",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306676",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306677",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591306678",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-doomsday-1.webp",
+        "img/produtos/camiseta-doomsday-2.webp",
+        "img/produtos/camiseta-doomsday-3.webp"
+      ],
+      "descricao": "A Camiseta Doomsday foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-doomsday-1xv0r/",
+      "miniatura": "img/produtos/camiseta-doomsday-1-p.webp"
+    },
+    {
+      "id": "camiseta-dead-inside",
+      "nome": "Dead Inside",
+      "nome_completo": "Camiseta • Dead Inside",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1576631323",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631325",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631326",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631327",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631328",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631329",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631330",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1576631332",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-dead-inside-1.webp",
+        "img/produtos/camiseta-dead-inside-2.webp",
+        "img/produtos/camiseta-dead-inside-3.webp"
+      ],
+      "descricao": "A Camiseta Negative Mental Attitude foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-dead-inside-5h5pc/",
+      "miniatura": "img/produtos/camiseta-dead-inside-1-p.webp"
+    },
+    {
+      "id": "camiseta-negative-mental-attitude",
+      "nome": "Negative Mental Attitude",
+      "nome_completo": "Camiseta • Negative Mental Attitude",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1571091286",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091285",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091289",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091288",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091291",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091290",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091295",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1571091292",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-negative-mental-attitude-1.webp",
+        "img/produtos/camiseta-negative-mental-attitude-2.webp",
+        "img/produtos/camiseta-negative-mental-attitude-3.webp"
+      ],
+      "descricao": "A Camiseta Negative Mental Attitude foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-negative-mental-attitude-t1q1q/",
+      "miniatura": "img/produtos/camiseta-negative-mental-attitude-1-p.webp"
+    },
+    {
+      "id": "camiseta-the-weight-of-lies",
+      "nome": "The Weight of Lies",
+      "nome_completo": "Camiseta • The Weight of Lies",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1565694614",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694613",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694616",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694615",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694618",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694617",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694620",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694619",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-the-weight-of-lies-1.webp",
+        "img/produtos/camiseta-the-weight-of-lies-2.webp",
+        "img/produtos/camiseta-the-weight-of-lies-3.webp"
+      ],
+      "descricao": "A Camiseta Oversized The Weight of Lies foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-the-weight-of-lies-1gz1i/",
+      "miniatura": "img/produtos/camiseta-the-weight-of-lies-1-p.webp"
+    },
+    {
+      "id": "camiseta-hellbound",
+      "nome": "Hellbound",
+      "nome_completo": "Camiseta • Hellbound",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1575962657",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962658",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962659",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962660",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962661",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962662",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962663",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1575962664",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-hellbound-1.webp",
+        "img/produtos/camiseta-hellbound-2.webp",
+        "img/produtos/camiseta-hellbound-3.webp"
+      ],
+      "descricao": "A Camiseta Negative Mental Attitude foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-hellbound-z0wjt/",
+      "miniatura": "img/produtos/camiseta-hellbound-1-p.webp"
+    },
+    {
+      "id": "camiseta-buried",
+      "nome": "Buried",
+      "nome_completo": "Camiseta • Buried",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Off-White",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1554294619",
+          "valores": [
+            "P",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294622",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294623",
+          "valores": [
+            "M",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294626",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294627",
+          "valores": [
+            "G",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294630",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294631",
+          "valores": [
+            "GG",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1554294635",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-buried-1.webp",
+        "img/produtos/camiseta-buried-2.webp"
+      ],
+      "descricao": "A Camiseta Buried foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-buried-12l52/",
+      "miniatura": "img/produtos/camiseta-buried-1-p.webp"
+    },
+    {
+      "id": "camiseta-guilty-conscience",
+      "nome": "Guilty Conscience",
+      "nome_completo": "Camiseta • Guilty Conscience",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1564732349",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732348",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732351",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732350",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732353",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732352",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732355",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732354",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-guilty-conscience-1.webp",
+        "img/produtos/camiseta-guilty-conscience-2.webp",
+        "img/produtos/camiseta-guilty-conscience-3.webp"
+      ],
+      "descricao": "A Camiseta Oversized Guilty Conscience foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-guilty-conscience-131ve/",
+      "miniatura": "img/produtos/camiseta-guilty-conscience-1-p.webp"
+    },
+    {
+      "id": "camiseta-doomed-club",
+      "nome": "Doomed Club",
+      "nome_completo": "Camiseta • Doomed Club",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1563988960",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988959",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988963",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988961",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988965",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988964",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988967",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1563988966",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-doomed-club-1.webp",
+        "img/produtos/camiseta-doomed-club-2.webp",
+        "img/produtos/camiseta-doomed-club-3.webp"
+      ],
+      "descricao": "A Camiseta Oversized Doomed Club foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-doomed-club-e3o7q/",
+      "miniatura": "img/produtos/camiseta-doomed-club-1-p.webp"
+    },
+    {
+      "id": "camiseta-bad-to-my-world",
+      "nome": "Bad to my World",
+      "nome_completo": "Camiseta • Bad to my World",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1564732026",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732025",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732029",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732028",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732031",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732030",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732033",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1564732032",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-bad-to-my-world-1.webp",
+        "img/produtos/camiseta-bad-to-my-world-2.webp",
+        "img/produtos/camiseta-bad-to-my-world-3.webp"
+      ],
+      "descricao": "A Camiseta Oversized Bad to my World foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-bad-to-my-world-hqa6d/",
+      "miniatura": "img/produtos/camiseta-bad-to-my-world-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-blinding-faith",
+      "nome": "Blinding Faith",
+      "nome_completo": "Camiseta • Blinding Faith",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Marrom",
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551921189",
+          "valores": [
+            "P",
+            "Marrom",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921196",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921194",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921199",
+          "valores": [
+            "M",
+            "Marrom",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921206",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921204",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921209",
+          "valores": [
+            "G",
+            "Marrom",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921219",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921216",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921222",
+          "valores": [
+            "GG",
+            "Marrom",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921231",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551921229",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-blinding-faith-1.webp",
+        "img/produtos/camiseta-oversized-blinding-faith-2.webp",
+        "img/produtos/camiseta-oversized-blinding-faith-3.webp"
+      ],
+      "descricao": "A Camiseta Oversized Blinding Faith foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-blinding-faith-17n2c/",
+      "miniatura": "img/produtos/camiseta-oversized-blinding-faith-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-deadweight",
+      "nome": "Deadweight",
+      "nome_completo": "Camiseta • Deadweight",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Off-White",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551936412",
+          "valores": [
+            "P",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936416",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936417",
+          "valores": [
+            "M",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936421",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936422",
+          "valores": [
+            "G",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936425",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936427",
+          "valores": [
+            "GG",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551936431",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-deadweight-1.webp",
+        "img/produtos/camiseta-oversized-deadweight-2.webp"
+      ],
+      "descricao": "A Camiseta Oversized Deadweight foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-deadweight/",
+      "miniatura": "img/produtos/camiseta-oversized-deadweight-1-p.webp"
+    },
+    {
+      "id": "camiseta-no-gods-no-masters",
+      "nome": "No Gods, No Masters",
+      "nome_completo": "Camiseta • No Gods, No Masters",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Cinza",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1596082569",
+          "valores": [
+            "P",
+            "Cinza",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082570",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082571",
+          "valores": [
+            "M",
+            "Cinza",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082572",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082573",
+          "valores": [
+            "G",
+            "Cinza",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082574",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082575",
+          "valores": [
+            "GG",
+            "Cinza",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1596082576",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-no-gods-no-masters-1.webp",
+        "img/produtos/camiseta-no-gods-no-masters-2.webp",
+        "img/produtos/camiseta-no-gods-no-masters-3.webp"
+      ],
+      "descricao": "A Camiseta No Gods, No Masters foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha 100% algodão fio penteado 30,1, oferece toque macio, alta durabilidade e excelente respirabilidade.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-no-gods-no-masters-i1rfd/",
+      "miniatura": "img/produtos/camiseta-no-gods-no-masters-1-p.webp"
+    },
+    {
+      "id": "camiseta-cursed",
+      "nome": "Cursed",
+      "nome_completo": "Camiseta • Cursed",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Off-White",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551933964",
+          "valores": [
+            "P",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933967",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933969",
+          "valores": [
+            "M",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933972",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933974",
+          "valores": [
+            "G",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933977",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933979",
+          "valores": [
+            "GG",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551933982",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-cursed-1.webp",
+        "img/produtos/camiseta-cursed-2.webp"
+      ],
+      "descricao": "A Camiseta Oversized Cursed foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-cursed/",
+      "miniatura": "img/produtos/camiseta-cursed-1-p.webp"
+    },
+    {
+      "id": "camiseta-evil-walks-beside-me",
+      "nome": "Evil walks beside me",
+      "nome_completo": "Camiseta • Evil walks beside me",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551932990",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932989",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932993",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932991",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932996",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932994",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932999",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551932998",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-evil-walks-beside-me-1.webp",
+        "img/produtos/camiseta-evil-walks-beside-me-2.webp"
+      ],
+      "descricao": "A Camiseta Oversized Evil walks beside me foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-evil-walks-beside-me/",
+      "miniatura": "img/produtos/camiseta-evil-walks-beside-me-1-p.webp"
+    },
+    {
+      "id": "ecobag-fears-grow-old",
+      "nome": "EcoBag - Fears Grow Old",
+      "nome_completo": "EcoBag - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591679837",
+          "valores": [],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/ecobag-fears-grow-old-1.webp"
+      ],
+      "descricao": "",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/ecobag-fears-grow-old-104jx/",
+      "miniatura": "img/produtos/ecobag-fears-grow-old-1-p.webp"
+    },
+    {
+      "id": "bolsa-croche-distopia",
+      "nome": "Distopia",
+      "nome_completo": "Bolsa Crochê • Distopia",
+      "categoria": "acessorio",
+      "preco": 149.9,
+      "opcoes": [
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto",
+            "Cinza"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1530701496",
+          "valores": [
+            "Preto"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1530701497",
+          "valores": [
+            "Cinza"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/bolsa-croche-distopia-1.webp",
+        "img/produtos/bolsa-croche-distopia-2.webp",
+        "img/produtos/bolsa-croche-distopia-3.webp",
+        "img/produtos/bolsa-croche-distopia-4.webp"
+      ],
+      "descricao": "Bolsa de Crochê Distopia desenvolvida para quem busca estilo, conforto e estética punk. Produzida em Fio de Malha 25mm",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/bolsa-croche-distopia/",
+      "miniatura": "img/produtos/bolsa-croche-distopia-1-p.webp"
+    },
+    {
+      "id": "bolsa-croche-histeria",
+      "nome": "Histeria",
+      "nome_completo": "Bolsa Crochê • Histeria",
+      "categoria": "acessorio",
+      "preco": 169.9,
+      "opcoes": [
+        {
+          "nome": "Cor",
+          "valores": [
+            "Mar Noturno"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1536037087",
+          "valores": [
+            "Mar Noturno"
+          ],
+          "preco": 169.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 48.0,
+            "EUR": 45.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/bolsa-croche-histeria-1.webp",
+        "img/produtos/bolsa-croche-histeria-2.webp"
+      ],
+      "descricao": "Bolsa de Crochê Histeria desenvolvida para quem busca estilo, conforto e estética punk. Produzida em Fio de Malha 25mm. Spikes plásticos dourados Medidas (Aproximadas, por ser um produto manual, pode ter pequenas alterações nas medidas e disposição dos acessórios):",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/bolsa-croche-histeria/",
+      "miniatura": "img/produtos/bolsa-croche-histeria-1-p.webp"
+    },
+    {
+      "id": "camiseta-through-bad-eyes",
+      "nome": "Through Bad Eyes",
+      "nome_completo": "Camiseta • Through Bad Eyes",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551923845",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923844",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923849",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923847",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923852",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923850",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923855",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551923853",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-through-bad-eyes-1.webp",
+        "img/produtos/camiseta-through-bad-eyes-2.webp"
+      ],
+      "descricao": "A Camiseta Oversized Through Bad Eyes foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-through-bad-eyes/",
+      "miniatura": "img/produtos/camiseta-through-bad-eyes-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-death-blossom",
+      "nome": "Death Blossom",
+      "nome_completo": "Camiseta • Death Blossom",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto",
+            "Off-white",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1552671300",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671299",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383404",
+          "valores": [
+            "P",
+            "Off-white",
+            "Oversized"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383405",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671306",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671305",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383410",
+          "valores": [
+            "M",
+            "Off-white",
+            "Oversized"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383411",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671312",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671310",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383417",
+          "valores": [
+            "G",
+            "Off-white",
+            "Oversized"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383418",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671317",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552671316",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383423",
+          "valores": [
+            "GG",
+            "Off-white",
+            "Oversized"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1588383425",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-death-blossom-1.webp",
+        "img/produtos/camiseta-oversized-death-blossom-2.webp"
+      ],
+      "descricao": "A Camiseta Oversized Death Blossom foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-death-blossom-17m0w/",
+      "miniatura": "img/produtos/camiseta-oversized-death-blossom-1-p.webp"
+    },
+    {
+      "id": "moletom-oversized-blooming-where-nothing-survives",
+      "nome": "Blooming where nothing survives",
+      "nome_completo": "Moletom Oversized • Blooming where nothing survives",
+      "categoria": "moletom",
+      "preco": 230,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1527772027",
+          "valores": [
+            "P"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1527772029",
+          "valores": [
+            "M"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1527772031",
+          "valores": [
+            "G"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1527772034",
+          "valores": [
+            "GG"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/moletom-oversized-blooming-where-nothing-survives-1.webp",
+        "img/produtos/moletom-oversized-blooming-where-nothing-survives-2.webp"
+      ],
+      "descricao": "O Moletom Oversized Blooming where nothing survives foi desenvolvido para quem busca qualidade real, conforto e estética streetwear. Produzido em algodão flanelado premium, oferece toque macio, estrutura encorpada e excelente conforto térmico. Parte da linha Básica Streetwear, é um moletom oversized com estampa, versátil e atemporal — ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante um caimento moderno, enquanto os acabamentos reforçados aumentam a durabilidade da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão",
+        "Tecido: moletom flanelado",
+        "Gramatura: encorpada (ideal para conforto térmico)",
+        "Gola: canelada média (ribana)",
+        "Costura: reforçada",
+        "Reforço: ombro a ombro",
+        "Barras e punhos: acabamento canelado"
+      ],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/moletom-oversized-blooming-where-nothing-survives/",
+      "miniatura": "img/produtos/moletom-oversized-blooming-where-nothing-survives-1-p.webp"
+    },
+    {
+      "id": "camiseta-noroi",
+      "nome": "Noroi",
+      "nome_completo": "Camiseta • Noroi",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto",
+            "Off-White",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551929921",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929920",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929923",
+          "valores": [
+            "P",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929927",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929930",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929929",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929931",
+          "valores": [
+            "M",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929936",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929939",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929937",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929940",
+          "valores": [
+            "G",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929945",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929948",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929947",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929952",
+          "valores": [
+            "GG",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551929957",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-noroi-1.webp",
+        "img/produtos/camiseta-noroi-2.webp",
+        "img/produtos/camiseta-noroi-3.webp",
+        "img/produtos/camiseta-noroi-4.webp"
+      ],
+      "descricao": "A Camiseta Oversized Noroi foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-noroi/",
+      "miniatura": "img/produtos/camiseta-noroi-1-p.webp"
+    },
+    {
+      "id": "cinzeiro-bad-vibeeees",
+      "nome": "Cinzeiro - Bad Vibeeees",
+      "nome_completo": "Cinzeiro - Bad Vibeeees",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1494123150",
+          "valores": [],
+          "preco": 69.9,
+          "preco_de": 89.9,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/cinzeiro-bad-vibeeees-1.webp",
+        "img/produtos/cinzeiro-bad-vibeeees-2.webp",
+        "img/produtos/cinzeiro-bad-vibeeees-3.webp"
+      ],
+      "descricao": "Porcelana branca, limpa demais pra tudo que você descarrega aqui. Um contraste irritante entre aparência e realidade. Redondo, simples, quase neutro — até começar a acumular o peso dos dias ruins.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/cinzeiro-bad-vibeeees/",
+      "miniatura": "img/produtos/cinzeiro-bad-vibeeees-1-p.webp"
+    },
+    {
+      "id": "cinzeiro-arame-farpado",
+      "nome": "Cinzeiro - Arame Farpado",
+      "nome_completo": "Cinzeiro - Arame Farpado",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1494122235",
+          "valores": [],
+          "preco": 69.9,
+          "preco_de": 89.9,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/cinzeiro-arame-farpado-1.webp",
+        "img/produtos/cinzeiro-arame-farpado-2.webp"
+      ],
+      "descricao": "Porcelana branca, fria, limpa — contraste direto com o caos que você carrega. Formato redondo, liso, quase inocente… até encostar o primeiro cigarro",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/cinzeiro-arame-farpado/",
+      "miniatura": "img/produtos/cinzeiro-arame-farpado-1-p.webp"
+    },
+    {
+      "id": "moletom-oversized-my-birth-was-an-error",
+      "nome": "My Birth Was an Error",
+      "nome_completo": "Moletom Oversized • My Birth Was an Error",
+      "categoria": "moletom",
+      "preco": 230,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1485602740",
+          "valores": [
+            "P"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1485602746",
+          "valores": [
+            "M"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1485602753",
+          "valores": [
+            "G"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1485602760",
+          "valores": [
+            "GG"
+          ],
+          "preco": 230,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 62.0,
+            "EUR": 58.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/moletom-oversized-my-birth-was-an-error-1.webp",
+        "img/produtos/moletom-oversized-my-birth-was-an-error-2.webp",
+        "img/produtos/moletom-oversized-my-birth-was-an-error-3.webp",
+        "img/produtos/moletom-oversized-my-birth-was-an-error-4.webp"
+      ],
+      "descricao": "O Moletom Oversized My Birth Was an Error foi desenvolvido para quem busca qualidade real, conforto e estética streetwear. Produzido em algodão flanelado premium, oferece toque macio, estrutura encorpada e excelente conforto térmico. Parte da linha Básica Streetwear, é um moletom oversized com estampa, versátil e atemporal — ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante um caimento moderno, enquanto os acabamentos reforçados aumentam a durabilidade da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão",
+        "Tecido: moletom flanelado",
+        "Gramatura: encorpada (ideal para conforto térmico)",
+        "Gola: canelada média (ribana)",
+        "Costura: reforçada",
+        "Reforço: ombro a ombro",
+        "Barras e punhos: acabamento canelado"
+      ],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/moletom-oversized-my-birth-was-an-error/",
+      "miniatura": "img/produtos/moletom-oversized-my-birth-was-an-error-1-p.webp"
+    },
+    {
+      "id": "garrafa-de-vidro-noroi",
+      "nome": "Noroi",
+      "nome_completo": "Garrafa de vidro • Noroi",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1527816118",
+          "valores": [],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/garrafa-de-vidro-noroi-1.webp",
+        "img/produtos/garrafa-de-vidro-noroi-2.webp"
+      ],
+      "descricao": "Pode ser utilizado como decoração em centro de mesa, porta flores... Produto próprio para geladeira e freezer, mas, evite expor a choques térmicos",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/garrafa-de-vidro-noroi/",
+      "miniatura": "img/produtos/garrafa-de-vidro-noroi-1-p.webp"
+    },
+    {
+      "id": "garrafa-de-vidro-thristy-and-miserable",
+      "nome": "Thristy and Miserable",
+      "nome_completo": "Garrafa • Thristy and Miserable",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [
+        {
+          "nome": "Modelo",
+          "valores": [
+            "GOAT",
+            "REAPER",
+            "COFFIN"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1565694509",
+          "valores": [
+            "GOAT"
+          ],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694510",
+          "valores": [
+            "REAPER"
+          ],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1565694511",
+          "valores": [
+            "COFFIN"
+          ],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-1.webp",
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-2.webp",
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-3.webp",
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-4.webp",
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-5.webp",
+        "img/produtos/garrafa-de-vidro-thristy-and-miserable-6.webp"
+      ],
+      "descricao": "Pode ser utilizado como decoração em centro de mesa, porta flores... Produto próprio para geladeira e freezer, mas, evite expor a choques térmicos",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/garrafa-de-vidro-thristy-and-miserable-10cle/",
+      "miniatura": "img/produtos/garrafa-de-vidro-thristy-and-miserable-1-p.webp"
+    },
+    {
+      "id": "camiseta-cold-alone-alive",
+      "nome": "Cold, Alone, Alive",
+      "nome_completo": "Camiseta • Cold, Alone, Alive",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preta/ Estampa Roxa",
+            "Preta/ Estampa Vermelha"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1607014341",
+          "valores": [
+            "P",
+            "Preta/ Estampa Roxa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014342",
+          "valores": [
+            "P",
+            "Preta/ Estampa Roxa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014343",
+          "valores": [
+            "P",
+            "Preta/ Estampa Vermelha",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014345",
+          "valores": [
+            "P",
+            "Preta/ Estampa Vermelha",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014346",
+          "valores": [
+            "M",
+            "Preta/ Estampa Roxa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014348",
+          "valores": [
+            "M",
+            "Preta/ Estampa Roxa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014349",
+          "valores": [
+            "M",
+            "Preta/ Estampa Vermelha",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014350",
+          "valores": [
+            "M",
+            "Preta/ Estampa Vermelha",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014351",
+          "valores": [
+            "G",
+            "Preta/ Estampa Roxa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014352",
+          "valores": [
+            "G",
+            "Preta/ Estampa Roxa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014353",
+          "valores": [
+            "G",
+            "Preta/ Estampa Vermelha",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014355",
+          "valores": [
+            "G",
+            "Preta/ Estampa Vermelha",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014356",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Roxa",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014357",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Roxa",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014358",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Vermelha",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1607014359",
+          "valores": [
+            "GG",
+            "Preta/ Estampa Vermelha",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-cold-alone-alive-1.webp",
+        "img/produtos/camiseta-cold-alone-alive-2.webp",
+        "img/produtos/camiseta-cold-alone-alive-3.webp",
+        "img/produtos/camiseta-cold-alone-alive-4.webp",
+        "img/produtos/camiseta-cold-alone-alive-5.webp",
+        "img/produtos/camiseta-cold-alone-alive-6.webp"
+      ],
+      "descricao": "",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-cold-alone-alive-1snir/",
+      "miniatura": "img/produtos/camiseta-cold-alone-alive-1-p.webp"
+    },
+    {
+      "id": "ecobag-fears-grow-old-copia",
+      "nome": "EcoBag - Bad To My World",
+      "nome_completo": "EcoBag - Bad To My World",
+      "categoria": "acessorio",
+      "preco": 69.9,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591879960",
+          "valores": [],
+          "preco": 69.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 20.0,
+            "EUR": 19.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/ecobag-fears-grow-old-copia-1.webp",
+        "img/produtos/ecobag-fears-grow-old-copia-2.webp"
+      ],
+      "descricao": "",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/ecobag-fears-grow-old-copia-w0bal/",
+      "miniatura": "img/produtos/ecobag-fears-grow-old-copia-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-deepest-hell",
+      "nome": "Deepest Hell",
+      "nome_completo": "Camiseta Oversized • Deepest Hell",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551943266",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943268",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943269",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943270",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943271",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943272",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943273",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551943274",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-deepest-hell-1.webp",
+        "img/produtos/camiseta-oversized-deepest-hell-2.webp",
+        "img/produtos/camiseta-oversized-deepest-hell-3.webp"
+      ],
+      "descricao": "A Camiseta Deepest Hell Oversized foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-deepest-hell/",
+      "miniatura": "img/produtos/camiseta-oversized-deepest-hell-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-doomed",
+      "nome": "Doomed",
+      "nome_completo": "Camiseta Oversized • Doomed",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Off-White",
+            "Branco"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Oversized",
+            "Básica"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551938742",
+          "valores": [
+            "P",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938745",
+          "valores": [
+            "P",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938747",
+          "valores": [
+            "M",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938750",
+          "valores": [
+            "M",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938751",
+          "valores": [
+            "G",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938755",
+          "valores": [
+            "G",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938756",
+          "valores": [
+            "GG",
+            "Off-White",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551938760",
+          "valores": [
+            "GG",
+            "Branco",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-doomed-1.webp",
+        "img/produtos/camiseta-oversized-doomed-2.webp",
+        "img/produtos/camiseta-oversized-doomed-3.webp",
+        "img/produtos/camiseta-oversized-doomed-4.webp",
+        "img/produtos/camiseta-oversized-doomed-5.webp",
+        "img/produtos/camiseta-oversized-doomed-6.webp"
+      ],
+      "descricao": "A Camiseta Doomed Oversized foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-doomed/",
+      "miniatura": "img/produtos/camiseta-oversized-doomed-1-p.webp"
+    },
+    {
+      "id": "camiseta-oversized-v-o-i-d",
+      "nome": "V O I D",
+      "nome_completo": "Camiseta • V O I D",
+      "categoria": "camiseta",
+      "preco": 119.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        },
+        {
+          "nome": "Modelo",
+          "valores": [
+            "Básica",
+            "Oversized"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1551937035",
+          "valores": [
+            "P",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937034",
+          "valores": [
+            "P",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937037",
+          "valores": [
+            "M",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937036",
+          "valores": [
+            "M",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937040",
+          "valores": [
+            "G",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937038",
+          "valores": [
+            "G",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937043",
+          "valores": [
+            "GG",
+            "Preto",
+            "Básica"
+          ],
+          "preco": 119.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 34.0,
+            "EUR": 32.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1551937042",
+          "valores": [
+            "GG",
+            "Preto",
+            "Oversized"
+          ],
+          "preco": 149.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 42.0,
+            "EUR": 39.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camiseta-oversized-v-o-i-d-1.webp",
+        "img/produtos/camiseta-oversized-v-o-i-d-2.webp",
+        "img/produtos/camiseta-oversized-v-o-i-d-3.webp"
+      ],
+      "descricao": "A Camiseta V O I D Oversized foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha suedine premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camiseta oversized com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: Oversized 240 g/m², Básica 180 g/m²",
+        "Gola: anel de 2,7 cm em ribana canelada 2×1 com elastano",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camiseta-oversized-v-o-i-d/",
+      "miniatura": "img/produtos/camiseta-oversized-v-o-i-d-1-p.webp"
+    },
+    {
+      "id": "camisa-manga-longa-death-blossom",
+      "nome": "Death Blossom",
+      "nome_completo": "Camisa Manga Longa • Death Blossom",
+      "categoria": "manga-longa",
+      "preco": 169.9,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "P",
+            "M",
+            "G",
+            "GG"
+          ]
+        },
+        {
+          "nome": "Cor",
+          "valores": [
+            "Preto"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1552649983",
+          "valores": [
+            "P",
+            "Preto"
+          ],
+          "preco": 169.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 48.0,
+            "EUR": 45.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552649990",
+          "valores": [
+            "M",
+            "Preto"
+          ],
+          "preco": 169.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 48.0,
+            "EUR": 45.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552649995",
+          "valores": [
+            "G",
+            "Preto"
+          ],
+          "preco": 169.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 48.0,
+            "EUR": 45.0
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1552650002",
+          "valores": [
+            "GG",
+            "Preto"
+          ],
+          "preco": 169.9,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 48.0,
+            "EUR": 45.0
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/camisa-manga-longa-death-blossom-1.webp",
+        "img/produtos/camisa-manga-longa-death-blossom-2.webp"
+      ],
+      "descricao": "A Camisa Manga Longa Death Blossom foi desenvolvida para quem busca qualidade real, conforto e estética streetwear. Produzida em malha premium de algodão fio penteado, oferece toque macio, alta durabilidade e excelente respirabilidade. Parte da linha Básica Streetwear, é uma camisa manga longa com estampa, versátil e atemporal, ideal para compor looks urbanos, casuais ou minimalistas. Seu corte amplo garante caimento moderno, enquanto os acabamentos reforçados aumentam a vida útil da peça.",
+      "ficha_tecnica": [
+        "Composição: 100% algodão fio penteado",
+        "Gramatura: 180g",
+        "Costura: pesponto 1 agulha",
+        "Reforço: ombro a ombro",
+        "Bainha e barras: 2 cm"
+      ],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/camisa-manga-longa-death-blossom/",
+      "miniatura": "img/produtos/camisa-manga-longa-death-blossom-1-p.webp"
+    },
+    {
+      "id": "eco-tote-bag-fears-grow-old",
+      "nome": "Eco Tote Bag - Fears Grow Old",
+      "nome_completo": "Eco Tote Bag - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 237.66,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460242",
+          "valores": [],
+          "preco": 237.66,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 43.9,
+            "EUR": 39.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/eco-tote-bag-fears-grow-old-e1.webp"
+      ],
+      "descricao": "There’s nothing trendier than being eco-friendly! Create a design and showcase it on this organic cotton twill tote bag! The large print area and the solid color of the bag are sure to make any design stand out. This roomy bag fits groceries, books, and so much more. 100% certified organic cotton 3/1 twill. Fabric weight: 8 oz/yd² (272 g/m²). Dimensions: 16″ × 14 ½″ × 5″ (40. 6 cm × 35. 6 cm × 12. 7 cm). Weight limit: 30 lbs (13. 6 kg). 1″ (2. 5 cm) wide dual straps, 24. 5″ (62. 2 cm) length. Open main compartment. Double-sided print available for an additional fee of $5. 95 (€5. 25). The fabric of this product holds certifications for its organic cotton content under GOTS (Global Organic Textile Standard) and OCS (Organic Content Standard). The fabric of this product is certified according to OEKO-TEX® STANDARD 100 (Certificate No. 13. HIN. 28382, Hohenstein). The product is also PETA-Approved Vegan. Blank product sourced from India. Disclaimer: The care instructions on the tearaway label may wash off after cleaning. Important: Organic cotton products are the result of farming that relies on organic fertilizers, like compost manure, and uses biological pest control. There are no synthetic substances or genetic modifications used during the production. To learn more about eco-friendly product certificates, check out this FAQ article!. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/eco-tote-bag-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/eco-tote-bag-fears-grow-old-e1-p.webp"
+    },
+    {
+      "id": "unisex-oversized-hoodie-fears-grow-old",
+      "nome": "Unisex oversized hoodie - Fears Grow Old",
+      "nome_completo": "Unisex oversized hoodie - Fears Grow Old",
+      "categoria": "moletom",
+      "preco": 535.49,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460264",
+          "valores": [
+            "S"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460265",
+          "valores": [
+            "M"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460267",
+          "valores": [
+            "L"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460268",
+          "valores": [
+            "XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460270",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460272",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/unisex-oversized-hoodie-fears-grow-old-e1.webp"
+      ],
+      "descricao": "The AS Colour 5161 oversized hoodie is made with heavyweight cotton and brushed fleece for max comfort. Its roomy fit and streetwear cut make it perfect for layering or making a bold impression. Add your branding to this custom oversized hoodie and give your collection a modern edge. 80% cotton, 20% recycled polyester fleece. Fabric weight: 9. 4 oz. /yd. ² (319 g/m²). Relaxed fit. Lined pullover hood with no drawcord. Dropped shoulders. Kangaroo pocket in front. Sleeve cuff ribbing. Tear-away tag. Blank product sourced from Vietnam. Disclaimer: The brushed interior of this hoodie tends to shed. To reduce visible traces of lint on clothes, avoid wearing dark colors under light-colored clothes and vice versa. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/unisex-oversized-hoodie-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/unisex-oversized-hoodie-fears-grow-old-e1-p.webp"
+    },
+    {
+      "id": "oversized-doomsday",
+      "nome": "Oversized - Doomsday",
+      "nome_completo": "Oversized - Doomsday",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460295",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460297",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460298",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460299",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460302",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460303",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-doomsday-e1.webp",
+        "img/produtos/oversized-doomsday-e2.webp",
+        "img/produtos/oversized-doomsday-e3.webp",
+        "img/produtos/oversized-doomsday-e4.webp",
+        "img/produtos/oversized-doomsday-e5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-doomsday/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-doomsday-e1-p.webp"
+    },
+    {
+      "id": "mens-box-tee",
+      "nome": "Men’s box tee - Fears Grow Old",
+      "nome_completo": "Men’s box tee - Fears Grow Old",
+      "categoria": "camiseta",
+      "preco": 297.23,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL",
+            "4XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460326",
+          "valores": [
+            "S"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460328",
+          "valores": [
+            "M"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460330",
+          "valores": [
+            "L"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460332",
+          "valores": [
+            "XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460342",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460355",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460369",
+          "valores": [
+            "4XL"
+          ],
+          "preco": 297.23,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 54.9,
+            "EUR": 49.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/mens-box-tee-e1.webp",
+        "img/produtos/mens-box-tee-e2.webp",
+        "img/produtos/mens-box-tee-e3.webp",
+        "img/produtos/mens-box-tee-e4.webp",
+        "img/produtos/mens-box-tee-e5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** This oversized tee is your go-to for streetwear looks and cozy fits alike. Its relaxed silhouette and ultra-soft fabric make it perfect for lounging, layering, and making fashion statements. With multiple print and embroidery options, it’s a versatile canvas for individuals, sellers, and artists looking for a premium-quality tee. 100% combed ring-spun cotton. Fabric weight: 7 oz. /yd. ² (237. 34 g/m²). Oversized relaxed fit. Side-seamed construction. Drop shoulder sleeves. 1 × 1 ribbed collar reinforced neckline. Tear-away tag. Blank product sourced from Bangladesh. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/mens-box-tee/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/mens-box-tee-e1-p.webp"
+    },
+    {
+      "id": "oversized-bad-to-my-world",
+      "nome": "Oversized - Bad To My World",
+      "nome_completo": "Oversized - Bad To My World",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460408",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460410",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460412",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460413",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460415",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460416",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-bad-to-my-world-e1.webp",
+        "img/produtos/oversized-bad-to-my-world-e2.webp",
+        "img/produtos/oversized-bad-to-my-world-e3.webp",
+        "img/produtos/oversized-bad-to-my-world-e4.webp",
+        "img/produtos/oversized-bad-to-my-world-e5.webp",
+        "img/produtos/oversized-bad-to-my-world-e6.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-bad-to-my-world/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-bad-to-my-world-e1-p.webp"
+    },
+    {
+      "id": "oversized-fears-grow-old",
+      "nome": "Oversized - Fears Grow Old",
+      "nome_completo": "Oversized - Fears Grow Old",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460449",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460451",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460453",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460455",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460457",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460459",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-fears-grow-old-e1.webp",
+        "img/produtos/oversized-fears-grow-old-e2.webp",
+        "img/produtos/oversized-fears-grow-old-e3.webp",
+        "img/produtos/oversized-fears-grow-old-e4.webp",
+        "img/produtos/oversized-fears-grow-old-e5.webp",
+        "img/produtos/oversized-fears-grow-old-e6.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-fears-grow-old-e1-p.webp"
+    },
+    {
+      "id": "backpack-fears-grow-old",
+      "nome": "Backpack - Fears Grow Old",
+      "nome_completo": "Backpack - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 356.79,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460482",
+          "valores": [],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/backpack-fears-grow-old-e1.webp",
+        "img/produtos/backpack-fears-grow-old-e2.webp",
+        "img/produtos/backpack-fears-grow-old-e3.webp",
+        "img/produtos/backpack-fears-grow-old-e4.webp",
+        "img/produtos/backpack-fears-grow-old-e5.webp"
+      ],
+      "descricao": "This medium size backpack has plenty of room with a big inner pocket, separate section for a 15'' laptop, front pocket, and a hidden pocket at the back for valuables. The bag is made out of a water-resistant material, which means your all-over print designs will stay crisp and fresh no matter the weather!. 100% polyester. Fabric weight: 9 oz. /yd. ² (305 g/m²). Dimensions: H 16⅛\" (41cm), W 12¼\" (31cm), D 3⅞\" (10cm). Capacity: 4 gallons (15l). Maximum weight limit: 44lbs (20kg). Water-resistant material. Large inside pocket with a separate compartment for a 15” laptop, front pocket with a zipper, and a hidden pocket with zipper on the back of the bag. Top zipper has 2 sliders with zipper pullers. Silky lining, piped inside hems, and a soft mesh back. Padded ergonomic bag straps from polyester with plastic strap regulators. Printed, cut, and hand-sewn by our expert in-house team. Product code: #601. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/backpack-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/backpack-fears-grow-old-e1-p.webp"
+    },
+    {
+      "id": "bucket-hat-fears-grow-old",
+      "nome": "Bucket Hat - Fears Grow Old",
+      "nome_completo": "Bucket Hat - Fears Grow Old",
+      "categoria": "acessorio",
+      "preco": 267.45,
+      "opcoes": [],
+      "variantes": [
+        {
+          "id": "1591460499",
+          "valores": [],
+          "preco": 267.45,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 49.9,
+            "EUR": 44.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/bucket-hat-fears-grow-old-e1.webp"
+      ],
+      "descricao": "This Bucket Hat is a perfect combination of comfort and style. Its popularity started as a trend but the hat's now become a go-to accent for streetwear and casual outfits. And the hat's practical too—the spandex woven throughout the crown ensures the best possible fit while maintaining the shape. 98% cotton, 2% spandex. Mid-profile hat with a high-profile embroidery area . 3″ (7. 6 cm) crown. Matching undervisor. Premium Flexfit sweatband. One size fits most. Head circumference: 21 ⅝″–23 ⅛″ (55 cm–58. 7 cm). Blank product sourced from Vietnam or Bangladesh. This product is made on demand. No minimums. window.tnCfCacheStatus = window.tnCfCacheStatus || function () {",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/bucket-hat-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/bucket-hat-fears-grow-old-e1-p.webp"
+    },
+    {
+      "id": "unisex-hoodie-fears-grow-old",
+      "nome": "Unisex Hoodie - Fears Grow Old",
+      "nome_completo": "Unisex Hoodie - Fears Grow Old",
+      "categoria": "moletom",
+      "preco": 535.49,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591460519",
+          "valores": [
+            "S"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460522",
+          "valores": [
+            "M"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460523",
+          "valores": [
+            "L"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460524",
+          "valores": [
+            "XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460526",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591460527",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 535.49,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 98.9,
+            "EUR": 90.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/unisex-hoodie-fears-grow-old-e1.webp"
+      ],
+      "descricao": "Add a premium staple to your store with the Cotton Heritage hoodie. It’s made with smooth 100% cotton for crisp prints and a soft, fleece-lined interior for warmth. Flat drawstrings, a front pouch pocket, and a tear-away label make it easy to customize and brand. The Cotton Heritage M2580 is a dependable, high‑quality hoodie for your next drop. 65% ring-spun cotton, 35% polyester . Charcoal Heather, Carbon Grey, and Oatmeal Heather are 55% ring-spun cotton, 45% polyester. 100% cotton face. Fabric weight: 8. 5 oz. /yd. ² (288. 2 g/m²). Front pouch pocket. Self-fabric patch on the back. Matching flat drawstrings. 3-panel hood. Tear-away tag. Blank product sourced from Pakistan. Disclaimer: Please be aware that, for legal reasons, this product comes with a manufacturer’s side tag attached. The tag is discreet and won’t compromise your design’s integrity. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.75,
+      "caixa_cm": {
+        "altura": 6,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/unisex-hoodie-fears-grow-old/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/unisex-hoodie-fears-grow-old-e1-p.webp",
+      "oculto": true
+    },
+    {
+      "id": "oversized-blindind-faith",
+      "nome": "Oversized - Blinding Faith",
+      "nome_completo": "Oversized - Blinding Faith",
+      "categoria": "camiseta",
+      "preco": 356.79,
+      "opcoes": [
+        {
+          "nome": "Tamanho",
+          "valores": [
+            "S",
+            "M",
+            "L",
+            "XL",
+            "2XL",
+            "3XL"
+          ]
+        }
+      ],
+      "variantes": [
+        {
+          "id": "1591815232",
+          "valores": [
+            "S"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815236",
+          "valores": [
+            "M"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815239",
+          "valores": [
+            "L"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815241",
+          "valores": [
+            "XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815243",
+          "valores": [
+            "2XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        },
+        {
+          "id": "1591815244",
+          "valores": [
+            "3XL"
+          ],
+          "preco": 356.79,
+          "preco_de": null,
+          "precos_exterior": {
+            "USD": 65.9,
+            "EUR": 59.9
+          },
+          "disponivel": true
+        }
+      ],
+      "imagens": [
+        "img/produtos/oversized-blindind-faith-e1.webp",
+        "img/produtos/oversized-blindind-faith-e2.webp",
+        "img/produtos/oversized-blindind-faith-e3.webp",
+        "img/produtos/oversized-blindind-faith-e4.webp",
+        "img/produtos/oversized-blindind-faith-e5.webp"
+      ],
+      "descricao": "**The product images shown are from the Brazilian version. Please note that European versions may have slight differences.** The AS Colour 5082 oversized faded t-shirt brings vintage energy to modern streetwear. With wide neck ribbing, a boxy silhouette, and garment-dyed cotton, it’s built for bold prints and stylish fits. Add your design to these custom oversized t-shirts and create a standout piece you just can’t miss. 100% carded cotton. Fabric weight: 7. 1 oz. /yd. ² (240 g/m²). Garment-dyed, pre-shrunk fabric. Boxy, oversized fit. Dropped shoulders. Wide neck ribbing. Tear-away label. Blank product sourced from China. This product is made on demand. No minimums.",
+      "ficha_tecnica": [],
+      "peso_kg": 0.35,
+      "caixa_cm": {
+        "altura": 4,
+        "largura": 25,
+        "comprimento": 30
+      },
+      "url_nuvemshop": "https://suaparanoia.com.br/produtos/oversized-blindind-faith/",
+      "colecao": "europa",
+      "sob_encomenda": true,
+      "miniatura": "img/produtos/oversized-blindind-faith-e1-p.webp"
+    }
+  ],
+  "regras": {
+    "frete_gratis_acima": 290.0,
+    "desconto_quantidade": [
+      {
+        "minimo": 4,
+        "percentual": 12
+      },
+      {
+        "minimo": 3,
+        "percentual": 11
+      }
+    ],
+    "desconto_quantidade_categorias": [
+      "camiseta"
+    ],
+    "desconto_pix_percentual": 5,
+    "_desconto_pix": "SUPOSIÇÃO: hoje a loja dá 0% no Pix. 5% é a sugestão da pesquisa; aguardando decisão do Guilherme.",
+    "parcelas_sem_juros": 4,
+    "parcelas_max": 12,
+    "whatsapp": "5531998717209",
+    "slogan": "bad days, todos os dias",
+    "dias_producao": 5,
+    "cupons": [
+      {
+        "codigo": "BEMVINDO10",
+        "percentual": 10,
+        "descricao": "10% na primeira compra (cadastro de e-mail), uma vez por e-mail"
+      }
+    ]
+  },
+  "qualidade": [
+    [
+      "100% algodão fio penteado",
+      "toque macio e respirável"
+    ],
+    [
+      "Gola com elastano",
+      "não laceia depois de lavar"
+    ],
+    [
+      "Estampa DTF",
+      "cores vivas e duráveis"
+    ]
+  ],
+  "malha_por_modelo": {
+    "Oversized": "240 g",
+    "Básica": "180 g"
+  }
+}

@@ -1,0 +1,167 @@
+{
+  "_aviso": "SUPOSIÇÃO: valores de exemplo. No Brasil a loja usa o Melhor Envio (preço real) quando o token estiver configurado; esta tabela vale para o modo demonstração e para envios internacionais. As transportadoras além dos Correios (J&T, Jadlog, Loggi, Azul) são exemplo: na loja no ar aparecem as que o Melhor Envio liberar para Ponte Nova.",
+  "brasil_demo": {
+    "regioes": {
+      "sudeste": {
+        "prefixos": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ],
+        "pac": [
+          19.9,
+          7
+        ],
+        "sedex": [
+          34.9,
+          3
+        ]
+      },
+      "sul": {
+        "prefixos": [
+          "8",
+          "9"
+        ],
+        "pac": [
+          24.9,
+          8
+        ],
+        "sedex": [
+          42.9,
+          4
+        ]
+      },
+      "centro_oeste": {
+        "prefixos": [
+          "7"
+        ],
+        "pac": [
+          27.9,
+          9
+        ],
+        "sedex": [
+          49.9,
+          4
+        ]
+      },
+      "nordeste": {
+        "prefixos": [
+          "4",
+          "5"
+        ],
+        "pac": [
+          29.9,
+          11
+        ],
+        "sedex": [
+          54.9,
+          5
+        ]
+      },
+      "norte": {
+        "prefixos": [
+          "6"
+        ],
+        "pac": [
+          34.9,
+          14
+        ],
+        "sedex": [
+          64.9,
+          6
+        ]
+      }
+    },
+    "por_item_extra": 3.0,
+    "transportadoras": [
+      {
+        "id": "jet",
+        "nome": "J&T Express",
+        "base": "pac",
+        "fator": 0.85,
+        "dias_a_mais": 2
+      },
+      {
+        "id": "jadlog",
+        "nome": "Jadlog .Package",
+        "base": "pac",
+        "fator": 0.9,
+        "dias_a_mais": 1
+      }
+    ]
+  },
+  "internacional": {
+    "zonas": {
+      "america_do_sul": {
+        "paises": [
+          "AR",
+          "BO",
+          "CL",
+          "CO",
+          "EC",
+          "GY",
+          "PY",
+          "PE",
+          "SR",
+          "UY",
+          "VE"
+        ],
+        "preco": 18.0,
+        "prazo": "10 a 20 dias úteis",
+        "moeda": "USD"
+      },
+      "america_do_norte": {
+        "paises": [
+          "US",
+          "CA",
+          "MX"
+        ],
+        "preco": 24.0,
+        "prazo": "12 a 25 dias úteis",
+        "moeda": "USD"
+      },
+      "europa": {
+        "paises": [
+          "PT",
+          "ES",
+          "FR",
+          "DE",
+          "IT",
+          "GB",
+          "IE",
+          "NL",
+          "BE",
+          "CH",
+          "AT",
+          "SE",
+          "NO",
+          "DK",
+          "FI",
+          "PL"
+        ],
+        "preco": 24.0,
+        "prazo": "12 a 25 dias úteis",
+        "moeda": "EUR"
+      },
+      "resto_do_mundo": {
+        "paises": [
+          "*"
+        ],
+        "preco": 32.0,
+        "prazo": "15 a 35 dias úteis",
+        "moeda": "USD"
+      }
+    },
+    "por_item_extra": {
+      "USD": 4.0,
+      "EUR": 3.5
+    }
+  },
+  "printful_demo": {
+    "_aviso": "Preço aproximado do Printful Standard dentro da Europa. Com PRINTFUL_TOKEN no servidor, vale o preço real da Printful.",
+    "primeiro_item": 5.99,
+    "por_item_extra": 2.0,
+    "prazo": "4 a 7 dias úteis"
+  }
+}

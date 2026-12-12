@@ -1,0 +1,194 @@
+// Regras de preço e frete da loja, usadas igualzinho no navegador e no servidor:
+// - desconto por quantidade (11% levando 3 camisetas, 12% levando 4 ou mais);
+// - desconto no Pix;
+// - frete grátis no Brasil acima de um valor;
+// - frete por tabela (exterior e modo de demonstração).
+// No Brasil, com o token do Melhor Envio, o servidor troca a tabela pelo preço real.
+
+export function limparCep(cep) {
+  return String(cep || '').replace(/\D/g, '');
+}
+
+export function arredondar(valor) {
+  return Math.round(valor * 100) / 100;
+}
+
+const totalItens = (itens) => itens.reduce((soma, item) => soma + Math.max(1, Number(item.qtd) || 1), 0);
+
+// Moeda usada para quem compra de fora, pelo país de entrega.
+export function moedaDoPais(tabela, pais) {
+  const codigo = String(pais || 'BR').toUpperCase();
+  if (codigo === 'BR') return 'BRL';
+  return zonaDoPais(tabela, codigo)[1].moeda;
+}
+
+function zonaDoPais(tabela, codigo) {
+  const zonas = Object.entries(tabela.internacional.zonas);
+  return zonas.find(([, z]) => z.paises.includes(codigo)) || zonas.find(([, z]) => z.paises.includes('*'));
+}
+
+// Acha a variação (tamanho / cor / modelo) de um produto pelo id.
+export function acharVariante(produto, idVariante) {
+  return produto?.variantes.find((v) => v.id === String(idVariante));
+}
+
+export function precoVariante(variante, moeda = 'BRL') {
+  if (moeda === 'BRL') return variante.preco;
+  const valor = variante.precos_exterior?.[moeda];
+  if (valor == null) throw new Error('Este produto ainda não é vendido para fora do Brasil.');
+  return valor;
+}
+
+// Recebe itens já validados: [{ produto, variante, qtd }].
+export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0 } = {}) {
+  const linhas = itens.map(({ produto, variante, qtd }) => ({
+    id: produto.id,
+    variante: variante.id,
+    nome: produto.nome,
+    detalhe: variante.valores.join(', '),
+    qtd,
+    preco: precoVariante(variante, moeda),
+    categoria: produto.categoria,
+    colecao: produto.colecao || null,
+  }));
+  const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
+
+  const categorias = regras.desconto_quantidade_categorias || [];
+  const elegiveis = linhas.filter((l) => !l.colecao && categorias.includes(l.categoria));
+  // A Europe Collection vem de outro fornecedor e fica fora do desconto por quantidade.
+  const qtdElegivel = elegiveis.reduce((s, l) => s + l.qtd, 0);
+  const faixa = [...(regras.desconto_quantidade || [])].sort((a, b) => b.minimo - a.minimo).find((f) => qtdElegivel >= f.minimo);
+  const baseElegivel = elegiveis.reduce((s, l) => s + l.preco * l.qtd, 0);
+  let descontoQuantidade = faixa ? arredondar(baseElegivel * faixa.percentual / 100) : 0;
+
+  // Cupom (ex.: 10% na primeira compra): só em real, fora da Europe Collection,
+  // e não soma com o desconto por quantidade. Vale o que for maior para o cliente.
+  const baseCupom = linhas.filter((l) => !l.colecao).reduce((s, l) => s + l.preco * l.qtd, 0);
+  const pctCupom = moeda === 'BRL' ? cupomPercentual || 0 : 0;
+  let descontoCupom = arredondar(baseCupom * pctCupom / 100);
+  const cupomAplicado = descontoCupom > 0 && descontoCupom > descontoQuantidade;
+  if (cupomAplicado) descontoQuantidade = 0; else descontoCupom = 0;
+
+  const pctPix = pix && moeda === 'BRL' ? regras.desconto_pix_percentual || 0 : 0;
+  const descontoPix = arredondar((subtotal - descontoQuantidade - descontoCupom) * pctPix / 100);
+
+  // Próxima faixa de desconto, para o aviso "leve mais 1 e ganhe 11%" (só quando já há camiseta no carrinho).
+  const proximaFaixa = qtdElegivel > 0 && [...(regras.desconto_quantidade || [])].sort((a, b) => a.minimo - b.minimo).find((f) => qtdElegivel < f.minimo);
+
+  return {
+    moeda,
+    linhas,
+    subtotal,
+    descontoQuantidade,
+    percentualQuantidade: faixa && !cupomAplicado ? faixa.percentual : 0,
+    descontoCupom,
+    percentualCupom: cupomAplicado ? pctCupom : 0,
+    cupomIgnorado: pctCupom > 0 && !cupomAplicado,
+    descontoPix,
+    totalProdutos: arredondar(subtotal - descontoQuantidade - descontoCupom - descontoPix),
+    proximaFaixa: proximaFaixa ? { faltam: proximaFaixa.minimo - qtdElegivel, percentual: proximaFaixa.percentual } : null,
+  };
+}
+
+// Frete grátis no Brasil acima do valor das regras, na opção mais barata.
+export function aplicarFreteGratis(regras, opcoes, valorProdutos, pais) {
+  if (pais !== 'BR' || !regras.frete_gratis_acima || valorProdutos < regras.frete_gratis_acima) return opcoes;
+  const maisBarata = [...opcoes].sort((a, b) => a.preco - b.preco)[0];
+  return opcoes.map((o) => (o === maisBarata ? { ...o, preco: 0, gratis: true } : o));
+}
+
+export function freteBrasilTabela(tabela, cep, itens) {
+  const limpo = limparCep(cep);
+  if (limpo.length !== 8) throw new Error('CEP inválido. Use 8 números.');
+  const regras = tabela.brasil_demo;
+  const regiao = Object.values(regras.regioes).find((r) => r.prefixos.includes(limpo[0]));
+  const extras = Math.max(0, totalItens(itens) - 1) * regras.por_item_extra;
+  const correios = { pac: ['Correios PAC', regiao.pac], sedex: ['Correios SEDEX', regiao.sedex] };
+  const opcoes = Object.entries(correios).map(([id, [nome, [preco, dias]]]) => ({ id, nome, preco: arredondar(preco + extras), dias, demonstracao: true }));
+  // Outras transportadoras de exemplo, calculadas a partir do PAC ou do SEDEX da região.
+  for (const t of regras.transportadoras || []) {
+    const [preco, dias] = regiao[t.base];
+    opcoes.push({ id: t.id, nome: t.nome, preco: arredondar(preco * t.fator + extras), dias: Math.max(1, dias + t.dias_a_mais), demonstracao: true });
+  }
+  return opcoes.sort((a, b) => a.preco - b.preco || a.dias - b.dias);
+}
+
+export function freteInternacionalTabela(tabela, pais, itens) {
+  const codigo = String(pais || '').toUpperCase();
+  if (!/^[A-Z]{2}$/.test(codigo) || codigo === 'BR') throw new Error('País inválido.');
+  const [idZona, zona] = zonaDoPais(tabela, codigo);
+  const extras = Math.max(0, totalItens(itens) - 1) * tabela.internacional.por_item_extra[zona.moeda];
+  return [{ id: `int-${idZona}`, nome: 'Envio internacional (Correios)', preco: arredondar(zona.preco + extras), moeda: zona.moeda, prazo: zona.prazo }];
+}
+
+// Europe Collection: quem produz e envia é a Printful, de dentro da Europa.
+// Sem o token da Printful (modo demonstração ou falha na API), usa esta tabela aproximada.
+export const ehDaEuropa = (item) => item?.produto?.colecao === 'europa';
+
+export function freteEuropaTabela(tabela, pais, itens) {
+  const regras = tabela.printful_demo;
+  const qtd = totalItens(itens.filter(ehDaEuropa));
+  const preco = regras.primeiro_item + Math.max(0, qtd - 1) * regras.por_item_extra;
+  return [{ id: 'pf-STANDARD', nome: 'Printful Standard', preco: arredondar(preco), moeda: 'EUR', prazo: regras.prazo, demonstracao: true }];
+}
+
+// Peça do Brasil no mesmo carrinho de uma peça da Europa sai num pacote separado, pelos Correios.
+export function somarEnvioDoBrasil(tabela, pais, itens, opcoesEuropa) {
+  const doBrasil = itens.filter((i) => !ehDaEuropa(i));
+  if (!doBrasil.length) return opcoesEuropa;
+  const [correios] = freteInternacionalTabela(tabela, pais, doBrasil);
+  return opcoesEuropa.map((o) => ({ ...o, nome: `${o.nome} + ${correios.nome}`, preco: arredondar(o.preco + correios.preco), prazo: correios.prazo }));
+}
+
+// "chega entre 15/12 e 18/12", contando só dias úteis: produção da peça (até `producao` dias) + prazo do frete.
+// Feriados nacionais (fixos e os que dependem da Páscoa): não contam como dia útil.
+function pascoa(ano) {
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+  const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+  const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(ano, mes - 1, dia);
+}
+const chave = (d) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+const feriadosDoAno = new Map();
+function ehFeriado(d) {
+  const ano = d.getFullYear();
+  if (!feriadosDoAno.has(ano)) {
+    const fixos = ['1-1', '4-21', '5-1', '9-7', '10-12', '11-2', '11-15', '11-20', '12-25'].map((md) => { const [m, dd] = md.split('-'); return `${ano}-${m}-${dd}`; });
+    const p = pascoa(ano);
+    const relativo = (n) => { const x = new Date(p); x.setDate(x.getDate() + n); return chave(x); };
+    feriadosDoAno.set(ano, new Set([...fixos, relativo(-48), relativo(-47), relativo(-2), relativo(60)])); // Carnaval, Sexta-feira Santa, Corpus Christi
+  }
+  return feriadosDoAno.get(ano).has(chave(d));
+}
+export function somarDiasUteis(data, n) {
+  const d = new Date(data);
+  while (n > 0) { d.setDate(d.getDate() + 1); if (d.getDay() !== 0 && d.getDay() !== 6 && !ehFeriado(d)) n -= 1; }
+  return d;
+}
+const fmtData = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+
+// Data de entrega mostrada ao cliente: o prazo da transportadora + os dias úteis de produção.
+// Ex.: a Jadlog entregaria em 17/12 → o site mostra 17/12 + 5 dias úteis.
+export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date(), diasMax = diasUteis) {
+  const ate = somarDiasUteis(hoje, diasMax + producao);
+  if (diasMax === diasUteis) return `chega até ${fmtData(ate)}`;
+  return `chega entre ${fmtData(somarDiasUteis(hoje, diasUteis + producao))} e ${fmtData(ate)}`;
+}
+
+// "4 a 7 dias úteis" (Printful e exterior) vira a mesma janela de datas, somando a produção.
+export function janelaDoPrazo(prazo, producao = 5, hoje = new Date()) {
+  const m = String(prazo || '').match(/(\d+)\s*a\s*(\d+)\s*dias úteis/);
+  return m ? janelaDeEntrega(Number(m[1]), producao, hoje, Number(m[2])) : '';
+}
+
+// Marca a opção mais barata e a mais rápida (só quando são opções diferentes).
+export function destaquesFrete(opcoes) {
+  if (opcoes.length < 2) return {};
+  const barata = [...opcoes].sort((a, b) => a.preco - b.preco || (a.dias ?? 99) - (b.dias ?? 99))[0];
+  const comDias = opcoes.filter((o) => Number.isFinite(o.dias));
+  const rapida = comDias.length ? [...comDias].sort((a, b) => a.dias - b.dias || a.preco - b.preco)[0] : null;
+  const marcas = { [barata.id]: 'Mais barato' };
+  if (rapida && rapida.id !== barata.id) marcas[rapida.id] = 'Mais rápido';
+  return marcas;
+}
