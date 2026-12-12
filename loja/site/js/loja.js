@@ -828,6 +828,7 @@ function paginaCheckout() {
               <label><span>Estado</span><input class="campo" name="estado" id="uf" autocomplete="address-level1"></label>
             </div>
           </fieldset>
+          <fieldset id="brindes-checkout" class="brindes-checkout" hidden></fieldset>
           <fieldset>
             <legend>3. Frete</legend>
             <p class="nota aviso-producao">${avisoProducao()}</p>
@@ -880,8 +881,60 @@ function paginaCheckout() {
     atualizarFrete();
   };
 
+  // Brindes: acessórios marcados no app como brinde, com o preço cheio riscado e o preço com camiseta.
+  const desenharBrindes = () => {
+    const alvo = document.getElementById('brindes-checkout');
+    const itens = itensComProduto(itensDoCarrinho());
+    const temEuropa = itens.some((i) => ehEuropa(i.produto));
+    const camisetas = itens.filter((i) => i.produto.categoria === 'camiseta' && !ehEuropa(i.produto)).reduce((t, i) => t + i.qtd, 0);
+    const lista = estado.produtos.filter((p) => !ehEuropa(p) && precosDoBrinde(p) && p.variantes.some((v) => aVenda(p, v)));
+    if ($pais.value !== 'BR' || temEuropa || !camisetas || !lista.length) { alvo.hidden = true; alvo.innerHTML = ''; return; }
+    const noCarrinho = (p) => estado.carrinho.find((i) => i.id === p.id);
+    const algum = lista.some(noCarrinho);
+    alvo.hidden = false;
+    alvo.innerHTML = `<legend>Brindes com a camiseta</legend>
+      <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, cada item abaixo sai pelo preço da direita. Vale 1 unidade de cada. Marque os que quiser.</p>
+      <div class="escolhas">
+      ${lista.map((p) => {
+        const b = precosDoBrinde(p);
+        const item = noCarrinho(p);
+        const v = (item && acharVariante(p, item.variante)) || p.variantes.find((x) => aVenda(p, x));
+        const especial = camisetas >= 2 ? b.com2 : b.com1;
+        const variantes = p.variantes.filter((x) => aVenda(p, x));
+        return `<label class="escolha brinde-item"><input type="checkbox" data-brinde="${esc(p.id)}" ${item ? 'checked' : ''}>
+          <img src="${esc(pequena(p.miniatura))}" alt="" width="48" height="60" loading="lazy">
+          <span>${esc(partesDoNome(p).nome)}${variantes.length > 1 ? `<select class="campo" data-brinde-var="${esc(p.id)}" aria-label="Modelo de ${esc(partesDoNome(p).nome)}">${variantes.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(bonito(x.valores.join(', ')))}</option>`).join('')}</select>` : ''}</span>
+          <span class="valor"><s>${brl(v.preco)}</s> <b class="${especial > 0 ? '' : 'gratis'}">${especial > 0 ? brl(especial) : 'Grátis'}</b></span></label>`;
+      }).join('')}
+      <label class="escolha"><input type="checkbox" id="sem-brinde" ${algum ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
+      </div>`;
+    const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
+    alvo.querySelectorAll('[data-brinde]').forEach((c) => c.addEventListener('change', () => {
+      const p = produtoPorId(c.dataset.brinde);
+      estado.carrinho = estado.carrinho.filter((i) => i.id !== p.id);
+      if (c.checked) {
+        const escolhida = alvo.querySelector(`[data-brinde-var="${CSS.escape(p.id)}"]`)?.value;
+        const v = p.variantes.find((x) => x.id === escolhida && aVenda(p, x)) || p.variantes.find((x) => aVenda(p, x));
+        estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
+      }
+      mudou();
+    }));
+    alvo.querySelectorAll('[data-brinde-var]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const item = estado.carrinho.find((i) => i.id === sel.dataset.brindeVar);
+        if (item) { item.variante = sel.value; mudou(); }
+      });
+    });
+    document.getElementById('sem-brinde').addEventListener('change', (ev) => {
+      if (!ev.target.checked) { ev.target.checked = !lista.some(noCarrinho); return; }
+      estado.carrinho = estado.carrinho.filter((i) => !lista.some((p) => p.id === i.id));
+      mudou();
+    });
+  };
+
   const atualizarFrete = async () => {
     const alvo = document.getElementById('opcoes-frete');
+    desenharBrindes();
     const br = $pais.value === 'BR';
     if (br && limparCep($cep.value).length !== 8) {
       alvo.innerHTML = '<p class="nota">Preencha o CEP para ver as opções.</p>';

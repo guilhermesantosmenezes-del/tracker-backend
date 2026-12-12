@@ -627,3 +627,8 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .brinde-aviso { margin: 16px 0 0; padding: 12px 14px; border: 1px dashed var(--destaque); color: var(--branco); font-size: 14px; line-height: 1.45; }
 .brinde-aviso strong { color: var(--destaque); }
 .card-selo.destaque { background: var(--destaque); color: var(--preto); border-color: var(--destaque); }
+.brindes-checkout .nota { margin: 0 0 10px; }
+.brinde-item { align-items: center; }
+.brinde-item img { width: 48px; height: 60px; object-fit: cover; background: var(--preto-2); flex: none; }
+.brinde-item select { display: block; margin-top: 6px; height: 34px; padding: 0 8px; font-size: 13px; width: auto; }
+.brinde-item .valor s { color: var(--cinza); font-weight: 400; margin-right: 4px; }
