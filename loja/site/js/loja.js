@@ -1070,10 +1070,13 @@ const CONSENTIMENTO_ESTOQUE = 'Aceito receber um e-mail da PARANOIA quando esta 
 function desenharAvisoEstoque(p, v) {
   const alvo = document.getElementById('aviso-estoque');
   if (!alvo) return;
-  const esgotado = v && !aVenda(p, v);
+  const tudoEsgotado = !p.variantes.some((x) => aVenda(p, x));
+  const esgotado = tudoEsgotado || (v && !aVenda(p, v));
   document.getElementById('comprar').disabled = !!esgotado;
   document.getElementById('comprar').textContent = esgotado ? 'Esgotado' : 'Adicionar ao carrinho';
-  if (!esgotado) { alvo.innerHTML = ''; return; }
+  const barra = document.getElementById('comprar-barra');
+  if (barra) { barra.disabled = !!esgotado; barra.textContent = esgotado ? 'Esgotado' : 'Comprar'; }
+  if (!esgotado || !v) { alvo.innerHTML = ''; return; }
   if (alvo.dataset.variante === v.id && alvo.innerHTML) return;
   alvo.dataset.variante = v.id;
   alvo.innerHTML = `
