@@ -51,7 +51,7 @@ export function montarEmail(pedido, status, siteUrl = '') {
   if (!etapa) return null;
   const nome = (pedido.cliente?.nome || '').split(' ')[0];
   const rastreio = status === 'enviado' ? pedido.rastreio : '';
-  const link = rastreio ? linkDeRastreio(rastreio) : '';
+  const link = rastreio ? (pedido.linkRastreio || linkDeRastreio(rastreio)) : '';
   const conta = siteUrl ? `${siteUrl}/#/conta` : '';
   const itens = (pedido.itens || []).map((i) => `${i.qtd}× ${i.nome}`);
   const texto = [

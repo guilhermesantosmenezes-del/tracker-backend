@@ -302,3 +302,49 @@ test('Europe Collection: frete da Printful, com tabela quando não há token', a
   const fora = await chamar('/api/frete', { itens: itensEU, destino: { pais: 'US' } }, env);
   assert.equal(fora.status, 400);
 });
+
+test('Europe Collection paga vai sozinha para a Printful, e o envio dela marca o pedido como enviado', async () => {
+  const eu = catalogo.produtos.find((p) => p.colecao === 'europa');
+  const v = eu.variantes.find((x) => x.disponivel);
+  const PEDIDOS = kvFalso();
+  const env = { PAYPAL_CLIENT_ID: 'a', PAYPAL_SECRET: 'b', PAYPAL_SANDBOX: 'sim', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS, PRINTFUL_TOKEN: 'pf' };
+  simularApis({
+    'api.printful.com/shipping/rates': { result: [{ id: 'STANDARD', name: 'Flat Rate', rate: '5.50', currency: 'EUR', minDeliveryDays: 3, maxDeliveryDays: 5 }] },
+    'oauth2/token': { access_token: 'tk' },
+    'v2/checkout/orders/ORDEM1/capture': { status: 'COMPLETED', purchase_units: [{ reference_id: 'X' }] },
+    'v2/checkout/orders': { id: 'ORDEM1', links: [{ rel: 'approve', href: 'https://paypal/approve' }] },
+    'api.printful.com/orders': { result: { id: 9876, status: 'draft', dashboard_url: 'https://printful/9876' } },
+    'api.printful.com/webhooks': { result: {} },
+  });
+  const clientePT = { nome: 'Ana Teste', email: 'ana@exemplo.pt', pais: 'PT', cep: '1000-001', endereco: 'Rua Augusta 10', cidade: 'Lisboa' };
+  const r = await (await chamar('/api/checkout', { itens: [{ id: eu.id, variante: v.id, qtd: 1 }], freteId: 'pf-STANDARD', cliente: clientePT, interno: true }, env)).json();
+  const numero = r.numero;
+  assert.ok(numero, JSON.stringify(r));
+  const salvo = JSON.parse(PEDIDOS.dados.get(`pedido:${numero}`));
+  assert.equal(salvo.itens[0].europa, true);
+  // Pagamento cai: o pedido é criado na Printful como rascunho.
+  const cap = PEDIDOS.dados.get(`pedido:${numero}`); const p = JSON.parse(cap); p.paypalOrdem = 'ORDEM1'; PEDIDOS.dados.set(`pedido:${numero}`, JSON.stringify(p));
+  simularApis({
+    'oauth2/token': { access_token: 'tk' },
+    'v2/checkout/orders/ORDEM1/capture': { status: 'COMPLETED', purchase_units: [{ reference_id: numero, custom_id: numero }] },
+    'v2/checkout/orders/ORDEM1': { status: 'COMPLETED', purchase_units: [{ reference_id: numero, custom_id: numero }] },
+    'api.printful.com/orders': { result: { id: 9876, status: 'draft', dashboard_url: 'https://printful/9876' } },
+    'api.printful.com/webhooks': { result: {} },
+  });
+  await chamar('/api/paypal/capturar', { ordem: 'ORDEM1' }, env);
+  const pago = JSON.parse(PEDIDOS.dados.get(`pedido:${numero}`));
+  assert.equal(pago.status, 'pago');
+  assert.deepEqual([pago.printful.ok, pago.printful.id, pago.printful.confirmado], [true, 9876, false]);
+  const enviado = JSON.parse(chamadas.find((c) => c.url.endsWith('/orders')).opcoes.body);
+  assert.equal(enviado.external_id, numero);
+  assert.equal(enviado.shipping, 'STANDARD');
+  assert.deepEqual(enviado.items.map((i) => [i.external_variant_id, i.quantity]), [[v.id, 1]]);
+  const aviso = chamadas.find((c) => c.url.endsWith('/webhooks'));
+  const urlAviso = JSON.parse(aviso.opcoes.body).url;
+  // Aviso sem o segredo é recusado.
+  assert.equal((await chamar('/api/webhook/printful', { type: 'package_shipped' }, env)).status, 400);
+  // A Printful despachou.
+  await servidor.fetch(new Request(urlAviso, { method: 'POST', body: JSON.stringify({ type: 'package_shipped', data: { order: { external_id: numero }, shipment: { tracking_number: 'PT123', carrier: 'DHL', tracking_url: 'https://dhl/PT123' } } }) }), env);
+  const final = JSON.parse(PEDIDOS.dados.get(`pedido:${numero}`));
+  assert.deepEqual([final.status, final.rastreio, final.linkRastreio], ['enviado', 'PT123', 'https://dhl/PT123']);
+});

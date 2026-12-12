@@ -28,6 +28,7 @@ import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 import { rotaAvisoEstoque } from './estoque.js';
 import { rotaInstagram } from './instagram.js';
+import { enviarParaPrintful, lerAvisoPrintful } from './printful.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
 let PRODUTOS = new Map();
@@ -55,6 +56,7 @@ export default {
       else if (rota === 'POST /api/checkout') resposta = await rotaCheckout(await lerJson(request), env);
       else if (rota === 'POST /api/paypal/capturar') resposta = await rotaCapturarPaypal(await lerJson(request), env);
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
+      else if (rota === 'POST /api/webhook/printful') resposta = await rotaWebhookPrintful(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
@@ -221,11 +223,19 @@ async function rotaCheckout(corpo, env) {
     criadoEm: new Date().toISOString(),
     status: 'aguardando pagamento',
     moeda,
-    itens: carrinho.linhas.map((l) => ({ id: l.id, variante: l.variante, nome: l.detalhe ? `${l.nome} (${l.detalhe})` : l.nome, qtd: l.qtd, preco: l.preco })),
+    itens: carrinho.linhas.map((l) => {
+      const { produto, variante } = itens.find((i) => i.produto.id === l.id && i.variante.id === l.variante) || {};
+      const europa = produto?.colecao === 'europa';
+      return {
+        id: l.id, variante: l.variante, nome: l.detalhe ? `${l.nome} (${l.detalhe})` : l.nome, qtd: l.qtd, preco: l.preco,
+        // Peça da Europe Collection: vai para a Printful quando o pagamento cair.
+        ...(europa ? { europa: true, ...(variante?.printful_sync_id ? { printful_sync_id: variante.printful_sync_id } : {}) } : {}),
+      };
+    }),
     subtotal: carrinho.subtotal,
     descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0)),
     ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, desconto: carrinho.descontoCupom } } : {}),
-    frete: { nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
+    frete: { id: frete.id, nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
     total: arredondar(carrinho.totalProdutos + frete.preco),
     totalProdutos: carrinho.totalProdutos,
     cliente,
@@ -417,8 +427,30 @@ async function atualizarPedido(env, numero, mudancas) {
     if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
     await esquecerCarrinho(env, novo.cliente?.email); // comprou: sem lembrete de carrinho
     if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero);
+    const printful = await enviarParaPrintful(env, novo);
+    if (printful) novo.printful = printful;
+  } else if (novo.status !== atual.status && novo.status === 'enviado') {
+    // A Printful despachou: o cliente recebe o código de rastreio por e-mail.
+    novo.historico = [...(atual.historico || []), { status: novo.status, em: novo.atualizadoEm }];
+    const aviso = await avisarCliente(env, novo, novo.status);
+    if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
   }
   await env.PEDIDOS.put(`pedido:${numero}`, JSON.stringify(novo));
+}
+
+// A Printful avisa quando o pacote da Europe Collection sai: o pedido vira "enviado".
+async function rotaWebhookPrintful(request, url, env) {
+  const envio = await lerAvisoPrintful(request, url, env);
+  if (!envio) return { ok: true };
+  const pedido = env.PEDIDOS ? await env.PEDIDOS.get(`pedido:${envio.numero}`, 'json') : null;
+  if (!pedido) return { ok: true };
+  // Com peça do Brasil junto, o pedido só vira "enviado" quando o Guilherme marcar no app.
+  const soEuropa = pedido.itens.every((i) => i.europa);
+  await atualizarPedido(env, envio.numero, {
+    printful: { ...pedido.printful, rastreio: envio.rastreio, transportadora: envio.transportadora, linkRastreio: envio.linkRastreio },
+    ...(soEuropa ? { status: 'enviado', rastreio: envio.rastreio, linkRastreio: envio.linkRastreio } : {}),
+  });
+  return { ok: true };
 }
 
 async function rotaAdminPedidos(request, env) {
@@ -580,6 +612,7 @@ function statusConfiguracao(env) {
   return {
     freteReal: Boolean(env.MELHOR_ENVIO_TOKEN),
     fretePrintful: Boolean(env.PRINTFUL_TOKEN),
+    printfulConfirmaSozinho: env.PRINTFUL_CONFIRMAR === 'sim',
     mercadoPago: Boolean(env.MERCADOPAGO_ACCESS_TOKEN),
     paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET),
     pedidosSalvos: Boolean(env.PEDIDOS),

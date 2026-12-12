@@ -407,7 +407,7 @@ async function telaPedido(numero) {
   const c = p.cliente || {};
   const enderecoCompleto = [c.endereco, `${c.cidade || ''}${c.estado ? ` - ${c.estado}` : ''}`, c.cep, c.pais !== 'BR' ? c.pais : ''].filter(Boolean).join(', ');
   const primeiroNome = (c.nome || '').split(' ')[0];
-  const textoEnvio = `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA foi enviado.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em https://rastreamento.correios.com.br` : ''}`;
+  const textoEnvio = `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA foi enviado.${p.rastreio ? ` Código de rastreio: ${p.rastreio}. Acompanhe em ${p.linkRastreio || 'https://rastreamento.correios.com.br'}` : ''}`;
   const passos = [['Pedido feito', p.criadoEm], ...(p.historico || []).map((h) => [h.status, h.em])];
 
   const avisoEmail = c.email ? `<p class="nota" style="margin:10px 0 0">${ICONE_EMAIL} ${esc(c.email)} recebe um e-mail.</p>` : '<p class="nota" style="margin:10px 0 0">Este pedido não tem e-mail, então ninguém é avisado.</p>';
@@ -451,6 +451,20 @@ async function telaPedido(numero) {
     </div>`;
   }
 
+  // Europe Collection: a Printful produz e envia.
+  let printful = '';
+  if (p.itens.some((i) => i.europa) && ['pago', 'em produção', 'embalado', 'enviado', 'entregue'].includes(p.status)) {
+    const pf = p.printful;
+    const situacao = pf?.ok
+      ? `Pedido <b style="color:var(--texto)">#${esc(pf.id)}</b> criado na Printful${pf.confirmado ? ' e já confirmado para produção.' : ' como rascunho. Confira e confirme lá para a Printful produzir e enviar.'}${pf.rastreio ? `<br>Rastreio: <b style="color:var(--texto)">${esc(pf.rastreio)}</b>${pf.transportadora ? ` (${esc(pf.transportadora)})` : ''}` : ''}`
+      : pf ? `Não foi para a Printful: ${esc(pf.erro || 'erro desconhecido')}` : 'Ainda não foi para a Printful.';
+    printful = `<div class="cartao secao">
+      <div class="titulo-secao"><h2>Printful</h2><span class="etiqueta">Europe Collection</span></div>
+      <p class="nota" style="margin:0">${situacao}</p>
+      <div class="botoes">${pf?.ok ? `<a class="botao claro pequeno" href="${esc(pf.painel)}" target="_blank" rel="noopener">Abrir na Printful</a>` : '<button class="botao claro pequeno" id="mandar-printful">Mandar para a Printful</button>'}</div>
+    </div>`;
+  }
+
   $app.innerHTML = `${cabecalho(esc(p.numero), { voltar: '#/pedidos' })}
   <div class="tela">
     <div class="cartao">
@@ -460,6 +474,7 @@ async function telaPedido(numero) {
       </div>
     </div>
     ${acoes}
+    ${printful}
 
     <section class="secao">
       <div class="titulo-secao"><h2>Peças</h2></div>
@@ -525,6 +540,13 @@ async function telaPedido(numero) {
     if (b.dataset.status === 'cancelado' && !(await perguntar({ titulo: 'Cancelar este pedido?', texto: 'O dinheiro não volta sozinho: faça o estorno no Mercado Pago ou no PayPal.', sim: 'Cancelar pedido', nao: 'Manter', perigo: true }))) return;
     salvar(mudancas, b, `${NOME_ETAPA[b.dataset.status] || b.dataset.status}.`);
   }));
+  $('#mandar-printful')?.addEventListener('click', async (e) => {
+    const novo = await tentar(() => api.alterarPedido(p.numero, { printful: 'enviar' }), e.currentTarget);
+    if (!novo) return;
+    estado.pedidos = estado.pedidos.map((x) => (x.numero === novo.numero ? novo : x));
+    avisar(novo.printful?.ok ? 'Pedido criado na Printful.' : novo.printful ? `A Printful recusou: ${novo.printful.erro}` : 'Falta o token da Printful no Cloudflare (PRINTFUL_TOKEN).', !novo.printful?.ok);
+    telaPedido(numero);
+  });
   $('#salvar-rastreio')?.addEventListener('click', (e) => salvar({ rastreio: $('#rastreio').value }, e.currentTarget, 'Código corrigido.'));
   $('#status-manual').addEventListener('change', (e) => salvar({ status: e.target.value }, e.target, 'Status mudado.'));
   $('#nota').addEventListener('change', async (e) => {

@@ -31,6 +31,7 @@ import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
 import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
+import { enviarParaPrintful } from './printful.js';
 
 class ErroAcesso extends Error {}
 
@@ -318,6 +319,12 @@ async function alterarPedido(env, numeroPedido, corpo) {
   if (mudouStatus && pedido.status === 'pago') {
     await esquecerCarrinho(env, pedido.cliente?.email);
     if (pedido.cupom) await marcarCupomUsado(env, pedido.cliente?.email, pedido.numero);
+  }
+  // Peça da Europe Collection: cria o pedido na Printful ao marcar como pago, ou de novo pelo botão do app se tiver falhado.
+  if ((mudouStatus && pedido.status === 'pago') || (corpo.printful === 'enviar' && STATUS_VENDA.includes(pedido.status))) {
+    if (pedido.printful && !pedido.printful.ok) delete pedido.printful;
+    const printful = await enviarParaPrintful(env, pedido);
+    if (printful) pedido.printful = printful;
   }
   if (mudouStatus || corrigiuRastreio) {
     aviso = await avisarCliente(env, pedido, pedido.status);
