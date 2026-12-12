@@ -915,25 +915,44 @@ function produtoNovo(categoria = 'camiseta') {
   };
 }
 
-// Qual opção define o preço: "Modelo" (Básica, Oversized) quando existe; senão a única opção do produto
-// (ex.: copo 190 mL e 450 mL); senão a opção que já separa preços diferentes. Sem nenhuma, um preço só.
-function indiceModelo(p) {
-  const modelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
-  if (modelo >= 0) return modelo;
-  if (p.opcoes.length === 1) return 0;
-  return p.opcoes.findIndex((o, i) => {
-    const porValor = new Map();
+// Quais opções definem o preço. Calculado uma vez ao abrir o produto, a partir dos preços que ele já tem:
+// "Modelo" (Básica, Oversized) quando basta; a única opção (copo 190 mL e 450 mL); ou a combinação
+// que separa os preços existentes (ex.: Modelo + Cor, Oversized Preto 149,90 e Off-white 119,90).
+function calcularOpcoesDePreco(p) {
+  const n = p.opcoes.length;
+  if (!n) return [];
+  const uniforme = (idx) => {
+    const grupos = new Map();
     for (const v of p.variantes) {
-      const k = v.valores[i];
-      if (!porValor.has(k)) porValor.set(k, new Set());
-      porValor.get(k).add(v.preco);
+      const k = idx.map((i) => v.valores[i]).join('|');
+      if (!grupos.has(k)) grupos.set(k, new Set());
+      grupos.get(k).add(v.preco);
     }
-    const precos = [...porValor.values()];
-    return precos.every((c) => c.size === 1) && new Set(precos.map((c) => [...c][0])).size > 1;
-  });
+    return [...grupos.values()].every((c) => c.size === 1);
+  };
+  const modelo = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'modelo');
+  if (n === 1) return [p.opcoes[0].nome];
+  if (modelo < 0 && uniforme([])) return [];
+  const candidatos = [];
+  for (let m = 1; m < 1 << n; m++) candidatos.push([...Array(n).keys()].filter((i) => m & (1 << i)));
+  // Menos opções primeiro; empate: a que inclui "Modelo".
+  candidatos.sort((a, b) => a.length - b.length || Number(b.includes(modelo)) - Number(a.includes(modelo)));
+  const achado = candidatos.find(uniforme) || (modelo >= 0 ? [modelo] : []);
+  return achado.map((i) => p.opcoes[i].nome);
 }
-const grupoDe = (p, v) => (indiceModelo(p) >= 0 ? v.valores[indiceModelo(p)] : '');
-const gruposDePreco = (p) => (indiceModelo(p) >= 0 ? p.opcoes[indiceModelo(p)].valores : ['']);
+const indicesDePreco = (p) => {
+  if (!p._precoPor) p._precoPor = calcularOpcoesDePreco(p);
+  let nomes = p._precoPor.filter((nome) => p.opcoes.some((o) => o.nome === nome));
+  if (!nomes.length && p.opcoes.length === 1) nomes = [p.opcoes[0].nome];
+  return p.opcoes.map((o, i) => (nomes.includes(o.nome) ? i : -1)).filter((i) => i >= 0);
+};
+const grupoDe = (p, v) => indicesDePreco(p).map((i) => v.valores[i]).join(' · ');
+const gruposDePreco = (p) => {
+  const idx = indicesDePreco(p);
+  if (!idx.length) return [''];
+  return idx.reduce((acc, i) => acc.flatMap((c) => p.opcoes[i].valores.map((v) => [...c, v])), [[]]).map((c) => c.join(' · '));
+};
+const completarPrecos = (p, precos) => { for (const g of gruposDePreco(p)) precos[g] = precos[g] || { ...Object.values(precos)[0] }; };
 
 function precosAtuais(p) {
   const tabela = {};
@@ -1214,7 +1233,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         if (!valor || o.valores.includes(valor)) { el.value = ''; return; }
         o.valores.push(valor);
         refazerVariantes(p);
-        if (indiceModelo(p) === Number(el.dataset.novoValor)) precos[valor] = { ...Object.values(precos)[0] };
+        completarPrecos(p, precos);
         mudou = true;
         desenhar();
         $(`[data-novo-valor="${el.dataset.novoValor}"]`).focus();
@@ -1248,7 +1267,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       p.opcoes.push({ nome, valores: [valor] });
       refazerVariantes(p);
       precos = { ...precosAtuais(p), ...precos };
-      if (indiceModelo(p) >= 0) for (const g of gruposDePreco(p)) precos[g] = precos[g] || { ...precos[''] };
+      completarPrecos(p, precos);
       mudou = true;
       desenhar();
     });
@@ -1303,6 +1322,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       if (p.brinde) p.brinde = { com1: p.brinde.com1 ?? 0, com2: p.brinde.com2 ?? 0 };
       aplicarPrecos(p, precos);
       const envio = structuredClone(p);
+      delete envio._precoPor;
       envio.destaques = (p.destaques || []).map(([t, x]) => [t.trim(), x.trim()]).filter(([t, x]) => t || x);
       if (envio.categoria !== 'acessorio') { delete envio.brinde; delete envio.subcategoria; }
       if (!envio.brinde || envio.variantes.length < 2) envio.variantes.forEach((v) => { v.brinde = undefined; });
