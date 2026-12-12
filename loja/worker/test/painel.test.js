@@ -360,3 +360,21 @@ test('estoque, esgotado, categorias, brinde e destaques: o app grava e o pagamen
   assert.ok(!fim.produtos.find((p) => p.id === 'caneca-esmaltada').subcategoria);
   assert.equal(fim.regras.categorias_acessorio.length, 1);
 });
+
+test('devolver o dinheiro pelo app: estorno no Mercado Pago, pedido vira devolvido, só uma vez', async () => {
+  const env = { ...novoEnv(), MERCADOPAGO_ACCESS_TOKEN: 'tk' };
+  const token = await entrar(env);
+  await env.PEDIDOS.put('pedido:PN1', JSON.stringify({ numero: 'PN1', status: 'pago', total: 149.9, moeda: 'BRL', paymentId: '123', itens: [], cliente: { email: 'a@b.com' } }));
+  const original = globalThis.fetch;
+  const chamadas = [];
+  globalThis.fetch = async (url, op) => { chamadas.push([String(url), op?.headers?.['X-Idempotency-Key']]); return new Response(JSON.stringify({ id: 999, amount: 149.9 }), { status: 201 }); };
+  try {
+    const r = await (await chamar(env, '/api/painel/pedidos/PN1', { metodo: 'PATCH', corpo: { devolver: true }, token })).json();
+    assert.equal(r.pedido.status, 'devolvido');
+    assert.equal(r.pedido.devolucao.via, 'Mercado Pago');
+    assert.equal(chamadas[0][0], 'https://api.mercadopago.com/v1/payments/123/refunds');
+    assert.equal(chamadas[0][1], 'devolucao-PN1');
+    const de_novo = await chamar(env, '/api/painel/pedidos/PN1', { metodo: 'PATCH', corpo: { devolver: true }, token });
+    assert.equal(de_novo.status, 400);
+  } finally { globalThis.fetch = original; }
+});

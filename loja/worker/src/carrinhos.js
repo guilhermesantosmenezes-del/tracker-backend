@@ -9,7 +9,7 @@
 
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual } from './painel.js';
-import { enviarEmail } from './emails.js';
+import { enviarEmail, CNPJ } from './emails.js';
 import { avisarCarrinhosParados } from './notificacoes.js';
 import { precoVariante } from '../../site/js/frete-calc.js';
 
@@ -163,6 +163,7 @@ export function emailDoCarrinho(c, env) {
     <td style="vertical-align:top;font-size:15px;line-height:1.4">${i.qtd}× ${esc(i.nome)}<br><b>${brl(i.preco * i.qtd)}</b></td></tr></table>`).join('')}
   <p style="margin:24px 0 0"><a href="${esc(voltar)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">${t.botao}</a></p>
   <p style="margin:28px 0 0;font-size:12px;color:#9b9890">${t.rodape} <a href="${esc(sair)}" style="color:#9b9890">${t.sairLink}</a>.</p>
+  <p style="margin:16px 0 0;font-size:11px;color:#6f6c66">PARANOIA · CNPJ ${CNPJ}</p>
 </div></body></html>`;
   return { assunto: t.assunto, texto, html };
 }

@@ -224,6 +224,7 @@ const demonstracao = {
   async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
   async pedidos() { const d = await estadoDemo(); await espera(); return structuredClone(d.pedidos); },
   async alterarPedido(numero, mudancas) {
+    if (mudancas.devolver) { mudancas = { status: 'devolvido' }; }
     const d = await estadoDemo();
     const p = d.pedidos.find((x) => x.numero === numero);
     const rastreioAntes = p.rastreio || '';

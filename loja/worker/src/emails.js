@@ -29,6 +29,11 @@ const ETAPAS = {
     titulo: 'Pedido entregue',
     texto: 'Consta que o seu pedido foi entregue. Se algo não chegou certo, responda este e-mail ou fale com a gente no WhatsApp.',
   },
+  devolvido: {
+    assunto: (n) => `Dinheiro devolvido · pedido ${n}`,
+    titulo: 'Dinheiro devolvido',
+    texto: 'Devolvemos o valor do seu pedido pela mesma forma de pagamento. No Pix, o dinheiro volta para a sua conta em poucos minutos. No cartão, o estorno aparece na fatura (o prazo é do banco, em geral até 2 faturas).',
+  },
   cancelado: {
     assunto: (n) => `Pedido ${n} cancelado`,
     titulo: 'Pedido cancelado',
@@ -48,6 +53,8 @@ const ETAPAS_EN = {
     texto: 'Your order is with the carrier. Use the code below to track the delivery.' },
   entregue: { assunto: (n) => `Order ${n} delivered`, titulo: 'Order delivered',
     texto: 'The carrier says your order was delivered. If something is wrong, reply to this email.' },
+  devolvido: { assunto: (n) => `Refund sent · order ${n}`, titulo: 'Refund sent',
+    texto: 'We refunded your order to the same payment method. It can take a few business days to show up, depending on your bank.' },
   cancelado: { assunto: (n) => `Order ${n} cancelled`, titulo: 'Order cancelled',
     texto: 'Your order was cancelled. If you already paid, the refund goes back to the same payment method. Questions? Reply to this email.' },
 };
@@ -60,6 +67,8 @@ const PALAVRAS = {
     pedido: 'Order', pedidoTitulo: 'ORDER', total: 'Total', verConta: 'See the order in your account', verBotao: 'See my order',
     duvidas: 'Questions? Just reply to this email.', lang: 'en' },
 };
+
+export const CNPJ = '52.045.305/0001-13';
 
 export function idiomaDoPedido(pedido) {
   return pedido?.moeda === 'EUR' || (pedido?.itens || []).some((i) => i.europa) ? 'en' : 'pt';
@@ -75,7 +84,7 @@ export function linkDeRastreio(codigo) {
   return /^[A-Z]{2}\d{9}[A-Z]{2}$/.test(codigo) ? 'https://rastreamento.correios.com.br/app/index.php' : '';
 }
 
-export function montarEmail(pedido, status, siteUrl = '') {
+export function montarEmail(pedido, status, siteUrl = '', fotos = {}) {
   const idioma = idiomaDoPedido(pedido);
   const etapa = (idioma === 'en' ? ETAPAS_EN : ETAPAS)[status];
   if (!etapa) return null;
@@ -96,7 +105,7 @@ export function montarEmail(pedido, status, siteUrl = '') {
     `${w.total}: ${dinheiro(pedido.total, pedido.moeda)}`,
     ...(conta ? ['', `${w.verConta}: ${conta}`] : []),
     '',
-    'PARANOIA',
+    `PARANOIA · CNPJ ${CNPJ}`,
   ].join('\n');
   const html = `<!doctype html><html lang="${w.lang}"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
@@ -110,11 +119,14 @@ export function montarEmail(pedido, status, siteUrl = '') {
   </div>` : ''}
   <div style="border-top:1px solid #3d3d3d;padding-top:16px;margin-top:8px">
     <p style="margin:0 0 8px;font:700 13px 'Courier New',monospace;color:#9b9890">${w.pedidoTitulo} ${esc(pedido.numero)}</p>
-    <p style="margin:0 0 8px;font-size:15px;line-height:1.5">${itens.map(esc).join('<br>')}</p>
+    ${(pedido.itens || []).map((i) => `<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 10px"><tr>
+      ${fotos[i.id] ? `<td style="width:64px;padding:0 12px 0 0;vertical-align:top"><img src="${esc(fotos[i.id])}" width="64" height="80" alt="" style="display:block;object-fit:cover;background:#2c2c2c"></td>` : ''}
+      <td style="vertical-align:top;font-size:15px;line-height:1.4">${i.qtd}× ${esc(i.nome)}<br><span style="color:#9b9890">${esc(dinheiro(i.preco * i.qtd, pedido.moeda))}</span></td></tr></table>`).join('')}
     <p style="margin:0;font-size:15px"><b>${w.total}: ${esc(dinheiro(pedido.total, pedido.moeda))}</b></p>
   </div>
   ${conta ? `<p style="margin:24px 0 0"><a href="${esc(conta)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">${w.verBotao}</a></p>` : ''}
   <p style="margin:24px 0 0;font-size:13px;color:#9b9890">${w.duvidas}</p>
+  <p style="margin:24px 0 0;font-size:11px;color:#6f6c66">PARANOIA · CNPJ ${CNPJ}</p>
 </div></body></html>`;
   return { assunto: etapa.assunto(pedido.numero), texto, html };
 }
@@ -126,8 +138,24 @@ export async function avisarCliente(env, pedido, status) {
   if (!ETAPAS[status]) return null;
   if (!email) return { ...registro, ok: false, motivo: 'pedido sem e-mail' };
   if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return { ...registro, ok: false, motivo: 'e-mail ainda não configurado' };
-  const conteudo = montarEmail(pedido, status, env.SITE_URL);
+  const conteudo = montarEmail(pedido, status, env.SITE_URL, await fotosDosItens(env, pedido));
   return { ...registro, ...(await enviarEmail(env, { para: email, ...conteudo })) };
+}
+
+// Miniatura de cada peça do pedido, com endereço completo (o e-mail abre fora do site).
+async function fotosDosItens(env, pedido) {
+  try {
+    const { catalogoAtual } = await import('./painel.js');
+    const catalogo = await catalogoAtual(env);
+    const fotos = {};
+    for (const i of pedido.itens || []) {
+      const p = catalogo.produtos.find((x) => x.id === i.id);
+      const src = p?.miniatura || p?.imagens?.[0];
+      if (!src) continue;
+      fotos[i.id] = /^https?:/.test(src) ? src : src.startsWith('/') ? `${env.API_URL || ''}${src}` : `${env.SITE_URL || ''}/${src}`;
+    }
+    return fotos;
+  } catch { return {}; }
 }
 
 // Envio genérico pelo Resend. Devolve { ok } ou { ok: false, motivo }.

@@ -26,6 +26,7 @@
 //   D1 "ACESSOS": uma linha por visita (100 mil gravações por dia de graça).
 
 import { avisarCliente } from './emails.js';
+import { devolverPagamento } from './devolucao.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
 import { avisarQuemEspera, esperas } from './estoque.js';
@@ -399,6 +400,14 @@ async function alterarPedido(env, numeroPedido, corpo) {
   if (!pedido) throw new ErroCliente('Pedido não encontrado.');
   const agora = new Date().toISOString();
   const rastreioAntes = pedido.rastreio || '';
+  // Devolver o dinheiro (cliente desistiu): estorno total no Mercado Pago ou PayPal, e o pedido vira "devolvido".
+  if (corpo.devolver === true) {
+    if (pedido.devolucao?.ok) throw new ErroCliente('Este pedido já foi devolvido.');
+    const devolucao = await devolverPagamento(env, pedido);
+    if (!devolucao.ok) throw new ErroCliente(devolucao.motivo);
+    pedido.devolucao = { ...devolucao, em: agora };
+    corpo.status = 'devolvido';
+  }
   if (corpo.rastreio !== undefined) pedido.rastreio = texto(corpo.rastreio, 40).replace(/\s+/g, '').toUpperCase();
   let mudouStatus = false;
   if (corpo.status !== undefined) {

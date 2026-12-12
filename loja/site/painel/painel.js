@@ -450,7 +450,7 @@ async function secaoNotificacoes() {
 
 const A_ENVIAR = ['pago', 'em produção', 'embalado'];
 const STATUS_MANUAIS = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
-const NOME_ETAPA = { pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
+const NOME_ETAPA = { devolvido: 'Devolvido', pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
 const ICONE_EMAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', 'em produção': 'pago', embalado: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
 const TEXTO_STATUS = { pago: 'pago · produzir', 'demonstração (sem cobrança)': 'teste · sem cobrança' };
@@ -590,6 +590,12 @@ async function telaPedido(numero) {
     </div>
     ${acoes}
     ${printful}
+    ${['pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado'].includes(p.status) && !p.devolucao?.ok ? `<div class="cartao secao">
+      <div class="titulo-secao"><h2>Desistência</h2></div>
+      <p class="nota" style="margin:0">O cliente desistiu? Devolve o valor todo (${dinheiro(p.total, p.moeda)}) pela mesma forma de pagamento: no Pix, volta para a conta dele em minutos; no cartão, vira estorno na fatura. O cliente recebe e-mail.</p>
+      <button class="botao perigo largo" id="devolver" style="margin-top:10px">Devolver o dinheiro</button>
+    </div>` : ''}
+    ${p.devolucao?.ok ? `<div class="cartao secao"><p class="nota" style="margin:0">Dinheiro devolvido pelo ${esc(p.devolucao.via)} em ${new Date(p.devolucao.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${p.devolucao.id ? ` (devolução ${esc(p.devolucao.id)})` : ''}.</p></div>` : ''}
 
     <section class="secao">
       <div class="titulo-secao"><h2>Peças</h2></div>
@@ -652,9 +658,15 @@ async function telaPedido(numero) {
   $$('[data-status]').forEach((b) => b.addEventListener('click', async () => {
     const mudancas = { status: b.dataset.status };
     if ($('#rastreio')) mudancas.rastreio = $('#rastreio').value;
-    if (b.dataset.status === 'cancelado' && !(await perguntar({ titulo: 'Cancelar este pedido?', texto: 'O dinheiro não volta sozinho: faça o estorno no Mercado Pago ou no PayPal.', sim: 'Cancelar pedido', nao: 'Manter', perigo: true }))) return;
+    if (b.dataset.status === 'cancelado' && !(await perguntar({ titulo: 'Cancelar este pedido?', texto: 'Cancelar não devolve o dinheiro. Para devolver, use “Devolver o dinheiro” no pedido.', sim: 'Cancelar pedido', nao: 'Manter', perigo: true }))) return;
     salvar(mudancas, b, `${NOME_ETAPA[b.dataset.status] || b.dataset.status}.`);
   }));
+  $('#devolver')?.addEventListener('click', async (e) => {
+    const botao = e.currentTarget;
+    const ok = await perguntar({ titulo: `Devolver ${dinheiro(p.total, p.moeda)}?`, texto: 'O dinheiro sai da sua conta do Mercado Pago (ou PayPal) e volta para o cliente. Não dá para desfazer.', sim: 'Devolver', nao: 'Voltar', perigo: true });
+    if (!ok) return;
+    salvar({ devolver: true }, botao, 'Dinheiro devolvido.');
+  });
   $('#mandar-printful')?.addEventListener('click', async (e) => {
     const novo = await tentar(() => api.alterarPedido(p.numero, { printful: 'enviar' }), e.currentTarget);
     if (!novo) return;

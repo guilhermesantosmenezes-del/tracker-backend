@@ -341,6 +341,7 @@ async function rotaWebhookMercadoPago(request, url, env) {
   await atualizarPedido(env, pagamento.external_reference, {
     status: traducao[pagamento.status] || pagamento.status,
     formaPagamento: pagamento.payment_type_id,
+    paymentId: String(pagamento.id), // para devolver pelo app
   });
   return { ok: true };
 }
@@ -422,7 +423,8 @@ async function rotaCapturarPaypal(corpo, env) {
   const ordem = await resposta.json();
   const numero = ordem.purchase_units?.[0]?.reference_id;
   const pago = ordem.status === 'COMPLETED';
-  if (numero) await atualizarPedido(env, numero, { status: pago ? 'pago' : 'aguardando pagamento', formaPagamento: 'paypal' });
+  const captura = ordem.purchase_units?.[0]?.payments?.captures?.[0]?.id;
+  if (numero) await atualizarPedido(env, numero, { status: pago ? 'pago' : 'aguardando pagamento', formaPagamento: 'paypal', ...(captura ? { paypalCaptura: captura } : {}) });
   return { status: pago ? 'pago' : 'pendente', numero };
 }
 
