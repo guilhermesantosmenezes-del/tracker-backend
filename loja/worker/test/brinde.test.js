@@ -28,3 +28,13 @@ test('brinde: grátis com 2 ou mais camisetas, não muda com 3', () => {
   assert.equal(c3.descontoBrinde, 15);
 });
 
+
+test('brinde por variação: preço próprio e variação fora do brinde', () => {
+  const copo = { id: 'copo', nome: 'Copo', categoria: 'acessorio', brinde: { com1: 5, com2: 0 } };
+  const grande = { id: 'g', valores: ['450mL'], preco: 60, brinde: { com1: 20, com2: 10 } };
+  const fora = { id: 'f', valores: ['190mL'], preco: 45, brinde: false };
+  const c = calcularCarrinho(regras, [item(camiseta, 2, 119.9), { produto: copo, variante: grande, qtd: 1 }]);
+  assert.equal(c.descontoBrinde, 50);
+  const c2 = calcularCarrinho(regras, [item(camiseta, 2, 119.9), { produto: copo, variante: fora, qtd: 1 }]);
+  assert.equal(c2.descontoBrinde, 0);
+});

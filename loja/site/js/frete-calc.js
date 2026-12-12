@@ -40,10 +40,10 @@ export function precoVariante(variante, moeda = 'BRL') {
 }
 
 // Recebe itens já validados: [{ produto, variante, qtd }].
-// Preços de brinde do produto ({ com1, com2 } em R$), ou null. Aceita também com_1/com_2.
-export function precosDoBrinde(produto) {
-  const b = produto?.brinde;
-  if (!b || produto.colecao) return null;
+// Preços de brinde ({ com1, com2 } em R$), ou null. A variação pode ter preço próprio (v.brinde). Aceita com_1/com_2.
+export function precosDoBrinde(produto, variante) {
+  if (!produto?.brinde || produto.colecao || variante?.brinde === false) return null;
+  const b = variante?.brinde || produto.brinde;
   const com1 = Number(b.com1 ?? b.com_1);
   const com2 = Number(b.com2 ?? b.com_2);
   if (!Number.isFinite(com1) || !Number.isFinite(com2)) return null;
@@ -60,7 +60,7 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
     preco: precoVariante(variante, moeda),
     categoria: produto.categoria,
     colecao: produto.colecao || null,
-    brinde: precosDoBrinde(produto),
+    brinde: precosDoBrinde(produto, variante),
   }));
   const subtotal = arredondar(linhas.reduce((s, l) => s + l.preco * l.qtd, 0));
 

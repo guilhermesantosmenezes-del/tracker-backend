@@ -888,44 +888,33 @@ function paginaCheckout() {
     const itens = itensComProduto(itensDoCarrinho());
     const temEuropa = itens.some((i) => ehEuropa(i.produto));
     const camisetas = itens.filter((i) => i.produto.categoria === 'camiseta' && !ehEuropa(i.produto)).reduce((t, i) => t + i.qtd, 0);
-    const lista = estado.produtos.filter((p) => !ehEuropa(p) && precosDoBrinde(p) && p.variantes.some((v) => aVenda(p, v)));
+    const lista = estado.produtos.filter((p) => !ehEuropa(p) && p.variantes.some((v) => aVenda(p, v) && precosDoBrinde(p, v)));
     if ($pais.value !== 'BR' || temEuropa || !camisetas || !lista.length) { alvo.hidden = true; alvo.innerHTML = ''; return; }
     const noCarrinho = (p) => estado.carrinho.find((i) => i.id === p.id);
-    const escolhido = lista.find(noCarrinho)?.id || '';
+    const escolhido = lista.some(noCarrinho);
     alvo.hidden = false;
     alvo.innerHTML = `<legend>Brindes com a camiseta</legend>
       <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, escolha 1 brinde, que sai pelo preço da direita.</p>
       <div class="escolhas">
-      ${lista.map((p) => {
-        const b = precosDoBrinde(p);
-        const item = noCarrinho(p);
-        const v = (item && acharVariante(p, item.variante)) || p.variantes.find((x) => aVenda(p, x));
+      ${lista.flatMap((p) => p.variantes.filter((v) => aVenda(p, v) && precosDoBrinde(p, v)).map((v) => {
+        const b = precosDoBrinde(p, v);
         const especial = camisetas >= 2 ? b.com2 : b.com1;
-        const variantes = p.variantes.filter((x) => aVenda(p, x));
-        return `<label class="escolha brinde-item"><input type="radio" name="brinde" data-brinde="${esc(p.id)}" ${item && p.id === escolhido ? 'checked' : ''}>
+        const nomeVariante = v.valores.length ? bonito(v.valores.join(', ')) : '';
+        const marcado = estado.carrinho.some((i) => i.id === p.id && i.variante === v.id);
+        return `<label class="escolha brinde-item"><input type="radio" name="brinde" data-brinde="${esc(p.id)}" data-variante="${esc(v.id)}" ${marcado ? 'checked' : ''}>
           <img src="${esc(pequena(p.miniatura))}" alt="" width="48" height="60" loading="lazy">
-          <span>${esc(partesDoNome(p).nome)}${variantes.length > 1 ? `<select class="campo" data-brinde-var="${esc(p.id)}" aria-label="Modelo de ${esc(partesDoNome(p).nome)}">${variantes.map((x) => `<option value="${esc(x.id)}" ${x.id === v.id ? 'selected' : ''}>${esc(bonito(x.valores.join(', ')))}</option>`).join('')}</select>` : ''}</span>
+          <span>${esc(partesDoNome(p).nome)}${nomeVariante ? `<small>${esc(nomeVariante)}</small>` : ''}</span>
           <span class="valor"><s>${brl(v.preco)}</s> <b class="${especial > 0 ? '' : 'gratis'}">${especial > 0 ? brl(especial) : 'Grátis'}</b></span></label>`;
-      }).join('')}
+      })).join('')}
       <label class="escolha"><input type="radio" name="brinde" id="sem-brinde" ${escolhido ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
       </div>`;
     const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
     alvo.querySelectorAll('[data-brinde]').forEach((c) => c.addEventListener('change', () => {
       const p = produtoPorId(c.dataset.brinde);
       estado.carrinho = estado.carrinho.filter((i) => !lista.some((x) => x.id === i.id));
-      if (c.checked) {
-        const escolhida = alvo.querySelector(`[data-brinde-var="${CSS.escape(p.id)}"]`)?.value;
-        const v = p.variantes.find((x) => x.id === escolhida && aVenda(p, x)) || p.variantes.find((x) => aVenda(p, x));
-        estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
-      }
+      if (c.checked) estado.carrinho.push({ id: p.id, variante: c.dataset.variante, qtd: 1 });
       mudou();
     }));
-    alvo.querySelectorAll('[data-brinde-var]').forEach((sel) => {
-      sel.addEventListener('change', () => {
-        const item = estado.carrinho.find((i) => i.id === sel.dataset.brindeVar);
-        if (item) { item.variante = sel.value; mudou(); }
-      });
-    });
     document.getElementById('sem-brinde').addEventListener('change', (ev) => {
       estado.carrinho = estado.carrinho.filter((i) => !lista.some((p) => p.id === i.id));
       mudou();
