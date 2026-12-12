@@ -96,6 +96,9 @@ export async function listarProdutosPrintful(env) {
     produtos.push({ id: p.id, nome: p.name, external_id: p.external_id, ignorado: p.is_ignored, miniatura: p.thumbnail_url,
       variantes: (det.result?.sync_variants || []).map((v) => ({ id: v.id, nome: v.name, external_id: v.external_id, variant_id: v.variant_id, sincronizada: v.synced, ignorada: v.is_ignored, preco: v.retail_price, moeda: v.currency, cor: v.color, tamanho: v.size, produto: v.product?.name, arquivos: (v.files || []).map((f) => ({ tipo: f.type, url: f.url, previa: f.preview_url, miniatura: f.thumbnail_url, w: f.width, h: f.height })) })) });
   }
+  const todos = await (await fetch(`${API}/sync/products?limit=100&status=all`, { headers: cabecalhos(env) })).json().catch(() => ({}));
+  const lojas = await (await fetch(`${API}/stores`, { headers: cabecalhos(env) })).json().catch(() => ({}));
+  const extras = { todos: (todos.result || []).map((p) => ({ id: p.id, nome: p.name, external_id: p.external_id, variantes: p.variants, sincronizadas: p.synced })), lojas: lojas.result || lojas.error?.message };
   const modelos = await (await fetch(`${API}/product-templates?limit=100`, { headers: cabecalhos(env) })).json().catch(() => ({}));
-  return { produtos, modelos: (modelos.result?.items || []).map((m) => ({ id: m.id, titulo: m.title, produto: m.product_id, miniatura: m.mockup_file_url, variantes: m.available_variant_ids?.length })), erroModelos: modelos.error?.message };
+  return { produtos, ...extras, modelos: (modelos.result?.items || []).map((m) => ({ id: m.id, titulo: m.title, produto: m.product_id, miniatura: m.mockup_file_url, variantes: m.available_variant_ids?.length })), erroModelos: modelos.error?.message };
 }
