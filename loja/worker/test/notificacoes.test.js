@@ -49,7 +49,7 @@ test('ativar aparelho, notificação de teste e venda nova chegam cifradas e ass
   const token = (await (await chamar('/api/painel/entrar', { metodo: 'POST', corpo: { senha: env.ADMIN_SENHA } })).json()).token;
   const info = await (await chamar('/api/painel/notificacoes', { token })).json();
   assert.equal(Buffer.from(info.chavePublica, 'base64url').length, 65);
-  assert.deepEqual(info.ajustes, { vendas: true, visitas: 'desligado' });
+  assert.deepEqual(info.ajustes, { vendas: true, carrinhos: true, visitas: 'desligado' });
 
   const aparelho = await crypto.subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
   const segredo = crypto.getRandomValues(new Uint8Array(16));
@@ -68,7 +68,7 @@ test('ativar aparelho, notificação de teste e venda nova chegam cifradas e ass
     const [primeiro] = recebidos;
     assert.equal(primeiro.op.headers['Content-Encoding'], 'aes128gcm');
     const msg = await decifrar(new Uint8Array(primeiro.op.body), aparelho, segredo);
-    assert.equal(msg.titulo, 'Notificações ligadas');
+    assert.equal(msg.titulo, '🛒💣 Notificações ligadas');
 
     // assinatura VAPID confere com a chave pública que o app usa
     const [, jwt, k] = primeiro.op.headers.Authorization.match(/^vapid t=([^,]+), k=(.+)$/);
@@ -91,8 +91,9 @@ test('ativar aparelho, notificação de teste e venda nova chegam cifradas e ass
     {
       const ultimo = recebidos.at(-1);
       const venda = await decifrar(new Uint8Array(ultimo.op.body), aparelho, segredo);
-      assert.equal(venda.titulo, 'Pedido de teste');
-      assert.match(venda.texto, new RegExp(pedido.numero));
+      assert.match(venda.titulo, /^🛒💣 Pedido de teste: R\$/);
+      assert.match(venda.texto, /Ponte Nova\/MG · Maria$/);
+      assert.ok(venda.imagem, 'foto da peça');
       assert.match(venda.url, /#\/pedidos\//);
     }
 
@@ -103,7 +104,25 @@ test('ativar aparelho, notificação de teste e venda nova chegam cifradas e ass
     assert.equal(depois.aparelhos.length, 0);
   } finally { globalThis.fetch = fetchOriginal; }
 
+  // carrinho parado há mais de 3 h: aviso 💭🛒 uma vez só
+  const recebidos2 = [];
+  const original2 = globalThis.fetch;
+  await chamar('/api/painel/notificacoes', { metodo: 'POST', token, corpo: { inscricao, aparelho: 'iPhone' } });
+  globalThis.fetch = async (url, op = {}) => { if (String(url).startsWith('https://push.exemplo.com/')) { recebidos2.push(op); return new Response('', { status: 201 }); } return original2(url, op); };
+  try {
+    const { lembrarCarrinhos } = await import('../src/carrinhos.js');
+    const p = catalogo.produtos.find((x) => x.variantes?.some((v) => v.disponivel) && !x.colecao);
+    const v = p.variantes.find((x) => x.disponivel);
+    await chamar('/api/carrinho', { metodo: 'POST', corpo: { email: 'joana@exemplo.com', nome: 'Joana Silva', consentimento: true, itens: [{ id: p.id, variante: v.id, qtd: 2 }] } });
+    await lembrarCarrinhos(env, Date.now() + 4 * 3600000);
+    await lembrarCarrinhos(env, Date.now() + 5 * 3600000);
+    assert.equal(recebidos2.length, 1);
+    const aviso = await decifrar(new Uint8Array(recebidos2[0].body), aparelho, segredo);
+    assert.match(aviso.titulo, /^💭🛒 Carrinho parado: R\$/);
+    assert.match(aviso.texto, /· Joana$/);
+  } finally { globalThis.fetch = original2; }
+
   const aj = await (await chamar('/api/painel/notificacoes/ajustes', { metodo: 'PUT', token, corpo: { visitas: 'hora', vendas: false } })).json();
-  assert.deepEqual(aj.ajustes, { vendas: false, visitas: 'hora' });
+  assert.deepEqual(aj.ajustes, { vendas: false, carrinhos: true, visitas: 'hora' });
   assert.equal((await chamar('/api/painel/notificacoes', { metodo: 'GET' })).status, 401);
 });

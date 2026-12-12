@@ -10,6 +10,7 @@
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual } from './painel.js';
 import { enviarEmail } from './emails.js';
+import { avisarCarrinhosParados } from './notificacoes.js';
 import { precoVariante } from '../../site/js/frete-calc.js';
 
 const ESPERA_MS = 3 * 60 * 60 * 1000; // lembrete 3 h depois da última mexida
@@ -102,7 +103,17 @@ async function todosOsCarrinhos(env) {
 export async function lembrarCarrinhos(env, agora = Date.now()) {
   if (!env.PEDIDOS) return { enviados: 0 };
   let enviados = 0;
-  for (const c of await todosOsCarrinhos(env)) {
+  const carrinhos = await todosOsCarrinhos(env);
+  // Aviso no celular do lojista (independe do lembrete ao cliente): uma vez por carrinho.
+  const parados = carrinhos.filter((c) => !c.lojistaAvisadoEm && agora - c.atualizadoEm >= ESPERA_MS);
+  if (parados.length) {
+    await avisarCarrinhosParados(env, parados);
+    for (const c of parados) {
+      c.lojistaAvisadoEm = agora;
+      if (c.lembradoEm || (await env.PEDIDOS.get(`sem-lembrete:${c.email}`))) await env.PEDIDOS.put(`carrinho:${c.id}`, JSON.stringify(c), { expirationTtl: VALIDADE_S });
+    }
+  }
+  for (const c of carrinhos) {
     if (c.lembradoEm || agora - c.atualizadoEm < ESPERA_MS) continue;
     if (await env.PEDIDOS.get(`sem-lembrete:${c.email}`)) continue;
     const r = await enviarEmail(env, { para: c.email, ...emailDoCarrinho(c, env) });

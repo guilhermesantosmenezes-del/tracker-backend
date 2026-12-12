@@ -5,7 +5,7 @@
 // Dados no KV PEDIDOS:
 //   push-vapid       chaves VAPID (JWK)
 //   push-inscricoes  aparelhos que ativaram ({ endpoint, keys, aparelho, criadoEm })
-//   push-ajustes     { vendas: true, visitas: 'desligado' | 'cada' | 'hora' }
+//   push-ajustes     { vendas: true, carrinhos: true, visitas: 'desligado' | 'cada' | 'hora' }
 //   push-visita      última notificação de visita (para não virar spam)
 //
 // Rotas (com token do app):
@@ -17,8 +17,11 @@
 
 import { ErroCliente } from './comum.js';
 import { enviarEmail } from './emails.js';
+import { catalogoAtual } from './painel.js';
 
-const AJUSTES_PADRAO = { vendas: true, visitas: 'desligado' };
+const AJUSTES_PADRAO = { vendas: true, carrinhos: true, visitas: 'desligado' };
+// Ícones escolhidos pelo Guilherme.
+const ICONE = { venda: '🛒💣', visita: '💥', carrinho: '💭🛒' };
 const MODOS_VISITA = ['desligado', 'cada', 'hora'];
 const INTERVALO_VISITA_MS = 10 * 60 * 1000; // no máximo um aviso de visita a cada 10 minutos
 
@@ -87,11 +90,11 @@ async function lerInscricoes(env) { return (await env.PEDIDOS.get('push-inscrico
 export async function lerAjustes(env) { return { ...AJUSTES_PADRAO, ...((await env.PEDIDOS?.get('push-ajustes', 'json')) || {}) }; }
 
 // Manda para todos os aparelhos ativados. Tira da lista os que o serviço diz que não existem mais.
-export async function notificar(env, { titulo, texto, url = './', tag }) {
+export async function notificar(env, { titulo, texto, url = './', tag, imagem }) {
   if (!env.PEDIDOS) return { enviados: 0, aparelhos: 0 };
   const inscricoes = await lerInscricoes(env);
   if (!inscricoes.length) return { enviados: 0, aparelhos: 0 };
-  const mensagem = JSON.stringify({ titulo, texto, url, tag });
+  const mensagem = JSON.stringify({ titulo, texto, url, tag, ...(imagem ? { imagem } : {}) });
   const mortos = new Set();
   let enviados = 0;
   await Promise.all(inscricoes.map(async (i) => {
@@ -119,26 +122,90 @@ export async function notificar(env, { titulo, texto, url = './', tag }) {
 
 const dinheiro = (v, moeda = 'BRL') => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: moeda }).format(Number(v) || 0);
 
+// Foto da peça para a notificação (o Android mostra grande; o iPhone ignora).
+const fotoAbsoluta = (src, env) => {
+  if (!src || /^https?:\/\//.test(src)) return src || '';
+  if (src.startsWith('/api/')) return `${(env.API_URL || '').replace(/\/$/, '')}${src}`;
+  return `${(env.SITE_URL || '').replace(/\/$/, '')}/${src.replace(/^\//, '')}`;
+};
+
+// "/p/camiseta-x" vira "vendo Reign in Hell"; a home vira "na página inicial".
+async function ondeEsta(env, pagina) {
+  if (pagina === '/' || !pagina) return 'na página inicial';
+  const produto = pagina.match(/^\/p\/([^/?#]+)/)?.[1];
+  if (produto) {
+    const p = (await catalogoAtual(env).catch(() => null))?.produtos.find((x) => x.id === decodeURIComponent(produto));
+    return `vendo ${p?.nome || produto}`;
+  }
+  const nomes = { '/carrinho': 'no carrinho', '/checkout': 'no checkout', '/conta': 'na conta', '/busca': 'buscando' };
+  if (nomes[pagina]) return nomes[pagina];
+  const estilo = pagina.match(/^\/c\/([^/?#]+)/)?.[1];
+  return estilo ? `olhando ${decodeURIComponent(estilo).replace(/-/g, ' ')}` : `em ${pagina}`;
+}
+async function fotoDoProduto(env, id) {
+  try {
+    const p = (await catalogoAtual(env)).produtos.find((x) => x.id === id);
+    return fotoAbsoluta(p?.miniatura || p?.imagens?.[0] || '', env);
+  } catch { return ''; }
+}
+const semDetalhe = (nome) => String(nome || '').replace(/\s*\(\)$/, '').replace(/\s*\/\s*/g, '/');
+const outrasPecas = (n) => (n > 0 ? ` +${n} peça${n === 1 ? '' : 's'}` : '');
+
 // Venda paga (ou pedido de teste na loja de teste): notificação e, se o Resend estiver ligado, e-mail para a loja.
 export async function avisarVendaNova(env, pedido, { teste = false } = {}) {
   try {
     const ajustes = await lerAjustes(env);
-    const pecas = (pedido.itens || []).reduce((n, i) => n + (Number(i.qtd) || 1), 0);
-    const nome = String(pedido.cliente?.nome || '').split(' ')[0];
-    const titulo = teste ? 'Pedido de teste' : 'Venda nova!';
-    const texto = `${dinheiro(pedido.total, pedido.moeda)} · ${pecas} peça${pecas === 1 ? '' : 's'}${nome ? ` · ${nome}` : ''} · ${pedido.numero}`;
-    if (ajustes.vendas) await notificar(env, { titulo, texto, url: `./#/pedidos/${encodeURIComponent(pedido.numero)}`, tag: `venda-${pedido.numero}` });
+    const itens = pedido.itens || [];
+    const pecas = itens.reduce((n, i) => n + (Number(i.qtd) || 1), 0);
+    const principal = itens[0];
+    const c = pedido.cliente || {};
+    const lugar = c.pais && c.pais !== 'BR' ? [c.cidade, c.pais].filter(Boolean).join(', ') : [c.cidade, c.estado].filter(Boolean).join('/');
+    const titulo = `${ICONE.venda} ${teste ? 'Pedido de teste' : 'Venda nova'}: ${dinheiro(pedido.total, pedido.moeda)}`;
+    const texto = [
+      principal ? `${principal.qtd > 1 ? `${principal.qtd}× ` : ''}${semDetalhe(principal.nome)}${outrasPecas(pecas - (Number(principal.qtd) || 1))}` : `${pecas} peça${pecas === 1 ? '' : 's'}`,
+      lugar,
+      String(c.nome || '').split(' ')[0],
+    ].filter(Boolean).join(' · ');
+    if (ajustes.vendas) {
+      await notificar(env, {
+        titulo, texto, url: `./#/pedidos/${encodeURIComponent(pedido.numero)}`, tag: `venda-${pedido.numero}`,
+        imagem: principal ? await fotoDoProduto(env, principal.id) : '',
+      });
+    }
     const para = env.EMAIL_AVISOS || env.EMAIL_RESPOSTA;
     if (!teste && para) {
       const app = env.SITE_URL ? `${env.SITE_URL.replace(/\/$/, '')}/painel/#/pedidos/${encodeURIComponent(pedido.numero)}` : '';
-      const lista = (pedido.itens || []).map((i) => `${i.qtd}× ${i.nome}`).join('\n');
+      const lista = itens.map((i) => `${i.qtd}× ${i.nome}`).join('\n');
       await enviarEmail(env, {
         para,
-        assunto: `Venda nova: ${dinheiro(pedido.total, pedido.moeda)} (${pedido.numero})`,
-        texto: `Venda paga na loja.\n\nPedido ${pedido.numero}\n${lista}\nTotal: ${dinheiro(pedido.total, pedido.moeda)}\nCliente: ${pedido.cliente?.nome || ''}\n${app ? `\nAbrir no app: ${app}` : ''}`,
+        assunto: `${ICONE.venda} Venda nova: ${dinheiro(pedido.total, pedido.moeda)} (${pedido.numero})`,
+        texto: `Venda paga na loja.\n\nPedido ${pedido.numero}\n${lista}\nTotal: ${dinheiro(pedido.total, pedido.moeda)}\nCliente: ${c.nome || ''}${lugar ? ` (${lugar})` : ''}\n${app ? `\nAbrir no app: ${app}` : ''}`,
       });
     }
   } catch (erro) { console.log('aviso de venda falhou', erro.message); }
+}
+
+// Carrinho parado há 3 horas (o mesmo momento do lembrete ao cliente). Um aviso por carrinho.
+// Muitos de uma vez (ex.: o cron ficou parado) viram um aviso só.
+export async function avisarCarrinhosParados(env, carrinhos) {
+  try {
+    if (!carrinhos.length || !(await lerAjustes(env)).carrinhos) return;
+    const total = (c) => c.itens.reduce((n, i) => n + i.preco * i.qtd, 0);
+    if (carrinhos.length > 3) {
+      const soma = carrinhos.filter((c) => (c.moeda || 'BRL') === 'BRL').reduce((n, c) => n + total(c), 0);
+      await notificar(env, { titulo: `${ICONE.carrinho} ${carrinhos.length} carrinhos parados`, texto: `${dinheiro(soma)} em peças esperando. Toque para ver a lista.`, url: './#/', tag: 'carrinhos' });
+      return;
+    }
+    for (const c of carrinhos) {
+      const [primeiro] = c.itens;
+      const pecas = c.itens.reduce((n, i) => n + i.qtd, 0);
+      await notificar(env, {
+        titulo: `${ICONE.carrinho} Carrinho parado: ${dinheiro(total(c), c.moeda)}`,
+        texto: [`${semDetalhe(primeiro?.nome)}${outrasPecas(pecas - (primeiro?.qtd || 1))}`, String(c.nome || '').split(' ')[0] || c.email].filter(Boolean).join(' · '),
+        url: './#/', tag: `carrinho-${c.id}`, imagem: fotoAbsoluta(primeiro?.foto, env),
+      });
+    }
+  } catch (erro) { console.log('aviso de carrinho falhou', erro.message); }
 }
 
 // Primeira página de uma visita nova. Modo "cada": avisa na hora, no máximo uma vez a cada 10 minutos.
@@ -156,8 +223,8 @@ export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais }) 
     const de = origem && origem !== 'direto' ? ` pelo ${origem}` : '';
     await env.PEDIDOS.put('push-visita', JSON.stringify({ em: agora, juntas: 0 }));
     await notificar(env, {
-      titulo: 'Alguém entrou no site',
-      texto: `${aparelho || 'Visitante'}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de} · ${pagina}${mais}`,
+      titulo: `${ICONE.visita} Alguém entrou no site`,
+      texto: `${aparelho || 'Visitante'}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}${mais}`,
       url: './#/acessos',
       tag: 'visita',
     });
@@ -178,7 +245,7 @@ export async function resumoDeVisitas(env) {
     if (!pessoas) return;
     const carrinhos = Number(linha?.carrinhos) || 0;
     await notificar(env, {
-      titulo: `${pessoas} visita${pessoas === 1 ? '' : 's'} na última hora`,
+      titulo: `${ICONE.visita} ${pessoas} visita${pessoas === 1 ? '' : 's'} na última hora`,
       texto: carrinhos ? `${carrinhos} colocaram peça no carrinho. Toque para ver o caminho de cada um.` : 'Toque para ver o caminho de cada um.',
       url: './#/acessos',
       tag: 'resumo-visitas',
@@ -211,13 +278,14 @@ export async function rotaNotificacoes(env, metodo, chave, corpo) {
     const atual = await lerAjustes(env);
     const novo = {
       vendas: typeof corpo?.vendas === 'boolean' ? corpo.vendas : atual.vendas,
+      carrinhos: typeof corpo?.carrinhos === 'boolean' ? corpo.carrinhos : atual.carrinhos,
       visitas: MODOS_VISITA.includes(corpo?.visitas) ? corpo.visitas : atual.visitas,
     };
     await env.PEDIDOS.put('push-ajustes', JSON.stringify(novo));
     return { ajustes: novo };
   }
   if (metodo === 'POST' && chave === 'teste') {
-    const r = await notificar(env, { titulo: 'Notificações ligadas', texto: 'É assim que vai chegar o aviso de venda nova.', url: './#/', tag: 'teste' });
+    const r = await notificar(env, { titulo: `${ICONE.venda} Notificações ligadas`, texto: 'É assim que vai chegar o aviso de venda nova.', url: './#/', tag: 'teste' });
     if (!r.aparelhos) throw new ErroCliente('Nenhum aparelho ativado ainda. Toque em "Ativar notificações" primeiro.');
     return r;
   }

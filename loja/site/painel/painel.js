@@ -399,24 +399,26 @@ async function secaoNotificacoes() {
   if (!caixa.isConnected) return;
   const motivo = porQueNaoDa();
   const ligado = Boolean(inscricao) && Notification.permission === 'granted' && !modoDemo();
-  const a = info?.ajustes || { vendas: true, visitas: 'desligado' };
+  const a = info?.ajustes || { vendas: true, carrinhos: true, visitas: 'desligado' };
   const outros = (info?.aparelhos || []).length - (ligado ? 1 : 0);
   caixa.innerHTML = `<div class="titulo-secao" style="margin:0"><h2>Notificações</h2>${ligado ? '<span class="pilula pago">ligadas</span>' : ''}</div>
     <p class="nota">${ligado ? 'Este aparelho recebe os avisos, mesmo com o app fechado.' : motivo ? esc(motivo) : 'Receba no celular um aviso de venda nova e, se quiser, de quem entra no site.'}${outros > 0 ? ` Outros aparelhos ligados: ${outros}.` : ''}</p>
     ${ligado ? '' : `<button class="botao largo" id="ativar-notif" ${motivo && !ehIphone() && !modoDemo() && Notification.permission !== 'denied' ? 'disabled' : ''}>Ativar notificações neste aparelho</button>`}
     ${info && !info.demonstracao ? `
-    <label class="chave" style="margin-top:6px"><span class="rotulo">Venda nova<small>Na hora em que o pagamento é aprovado.</small></span><input type="checkbox" id="notif-vendas" ${a.vendas ? 'checked' : ''}></label>
-    <label class="campo"><span>Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select><small class="nota" style="display:block;margin-top:6px">Para não lotar o celular, chega no máximo 1 aviso de visita a cada 10 minutos.</small></label>
+    <label class="chave" style="margin-top:6px"><span class="rotulo">🛒💣 Venda nova<small>Na hora em que o pagamento é aprovado, com a peça e o valor.</small></span><input type="checkbox" id="notif-vendas" ${a.vendas ? 'checked' : ''}></label>
+    <label class="chave"><span class="rotulo">💭🛒 Carrinho abandonado<small>Quando alguém deixa peças no carrinho por 3 horas sem comprar.</small></span><input type="checkbox" id="notif-carrinhos" ${a.carrinhos !== false ? 'checked' : ''}></label>
+    <label class="campo"><span>💥 Quando alguém entrar no site</span><select class="entrada" id="notif-visitas">${OPCOES_VISITA.map(([v, n]) => `<option value="${v}" ${a.visitas === v ? 'selected' : ''}>${n}</option>`).join('')}</select><small class="nota" style="display:block;margin-top:6px">Para não lotar o celular, chega no máximo 1 aviso de visita a cada 10 minutos.</small></label>
     ${ligado ? '<div class="botoes" style="margin-top:14px"><button class="botao claro pequeno" id="testar-notif">Mandar um teste</button><button class="botao claro pequeno" id="desligar-notif">Desligar neste aparelho</button></div>' : ''}` : ''}`;
   $('#ativar-notif')?.addEventListener('click', async (e) => {
     const ok = await tentar(() => ativarNotificacoes(), e.currentTarget);
     if (ok) { vibrar(); avisar('Notificações ligadas neste aparelho.'); secaoNotificacoes(); }
   });
   const salvarAjustes = async () => {
-    const salvos = await tentar(() => api.ajustesNotificacoes({ vendas: $('#notif-vendas').checked, visitas: $('#notif-visitas').value }));
+    const salvos = await tentar(() => api.ajustesNotificacoes({ vendas: $('#notif-vendas').checked, carrinhos: $('#notif-carrinhos').checked, visitas: $('#notif-visitas').value }));
     if (salvos) avisar('Preferência salva.');
   };
   $('#notif-vendas')?.addEventListener('change', salvarAjustes);
+  $('#notif-carrinhos')?.addEventListener('change', salvarAjustes);
   $('#notif-visitas')?.addEventListener('change', salvarAjustes);
   $('#testar-notif')?.addEventListener('click', async (e) => {
     const r = await tentar(() => api.testarNotificacao(), e.currentTarget);

@@ -212,10 +212,10 @@ function esperasDemo(d) {
 
 const SO_LIGADO = 'Na demonstração não há notificações. Ligue o app à loja em Ajustes > Servidor da loja.';
 const demonstracao = {
-  async notificacoes() { return { demonstracao: true, ajustes: { vendas: true, visitas: 'desligado' }, aparelhos: [] }; },
+  async notificacoes() { return { demonstracao: true, ajustes: { vendas: true, carrinhos: true, visitas: 'desligado' }, aparelhos: [] }; },
   async ativarNotificacoes() { throw new Error(SO_LIGADO); },
   async desativarNotificacoes() { return { ok: true }; },
-  async ajustesNotificacoes(a) { return { vendas: true, visitas: 'desligado', ...a }; },
+  async ajustesNotificacoes(a) { return { vendas: true, carrinhos: true, visitas: 'desligado', ...a }; },
   async testarNotificacao() { throw new Error(SO_LIGADO); },
   async entrar() { await espera(); localStorage.setItem(CHAVE_TOKEN, 'demo'); },
   async resumo() { const d = await estadoDemo(); await espera(); return resumoDe(d.pedidos); },
