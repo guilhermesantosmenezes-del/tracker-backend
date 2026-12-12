@@ -212,6 +212,10 @@ def main():
             # Feitos sob encomenda por um fornecedor na Europa.
             p['colecao'] = 'europa'
             p['sob_encomenda'] = True
+        else:
+            # Loja do Brasil: só real e só entrega no Brasil.
+            for v in p['variantes']:
+                v.pop('precos_exterior', None)
         p['miniatura'] = p['imagens'][0].replace('.webp', '-p.webp')
         produtos.append(p)
     # A loja atual diz 240 g em quase tudo, mas só a Oversized é 240 g; a Básica é 180 g (Guilherme).

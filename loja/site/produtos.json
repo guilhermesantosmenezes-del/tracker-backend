@@ -43,10 +43,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -58,10 +54,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -73,10 +65,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -88,10 +76,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -103,10 +87,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -118,10 +98,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -133,10 +109,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -148,10 +120,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -163,10 +131,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -178,10 +142,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -193,10 +153,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -208,10 +164,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -223,10 +175,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -238,10 +186,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -253,10 +197,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -268,10 +208,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -350,10 +286,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -365,10 +297,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -380,10 +308,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -395,10 +319,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -410,10 +330,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -425,10 +341,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -440,10 +352,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -455,10 +363,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -534,10 +438,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -549,10 +449,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -564,10 +460,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -579,10 +471,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -594,10 +482,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -609,10 +493,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -624,10 +504,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -639,10 +515,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -718,10 +590,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -733,10 +601,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -748,10 +612,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -763,10 +623,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -778,10 +634,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -793,10 +645,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -808,10 +656,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -823,10 +667,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -902,10 +742,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -917,10 +753,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -932,10 +764,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -947,10 +775,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -962,10 +786,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -977,10 +797,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -992,10 +808,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1007,10 +819,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -1086,10 +894,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1101,10 +905,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1116,10 +916,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1131,10 +927,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1146,10 +938,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1161,10 +949,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1176,10 +960,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1191,10 +971,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -1270,10 +1046,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1285,10 +1057,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1300,10 +1068,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1315,10 +1079,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1330,10 +1090,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1345,10 +1101,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1360,10 +1112,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1375,10 +1123,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -1455,10 +1199,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1470,10 +1210,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1485,10 +1221,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1500,10 +1232,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1515,10 +1243,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1530,10 +1254,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1545,10 +1265,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1560,10 +1276,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -1638,10 +1350,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1653,10 +1361,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1668,10 +1372,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1683,10 +1383,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1698,10 +1394,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1713,10 +1405,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1728,10 +1416,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1743,10 +1427,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -1822,10 +1502,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1837,10 +1513,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1852,10 +1524,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1867,10 +1535,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1882,10 +1546,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1897,10 +1557,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -1912,10 +1568,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -1927,10 +1579,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -2006,10 +1654,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2021,10 +1665,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2036,10 +1676,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2051,10 +1687,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2066,10 +1698,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2081,10 +1709,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2096,10 +1720,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2111,10 +1731,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -2191,10 +1807,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2206,10 +1818,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2221,10 +1829,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2236,10 +1840,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2251,10 +1851,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2266,10 +1862,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2281,10 +1873,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2296,10 +1884,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2311,10 +1895,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2326,10 +1906,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2341,10 +1917,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2356,10 +1928,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -2436,10 +2004,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2451,10 +2015,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2466,10 +2026,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2481,10 +2037,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2496,10 +2048,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2511,10 +2059,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2526,10 +2070,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2541,10 +2081,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -2619,10 +2155,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2634,10 +2166,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2649,10 +2177,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2664,10 +2188,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2679,10 +2199,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2694,10 +2210,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2709,10 +2221,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2724,10 +2232,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -2803,10 +2307,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2818,10 +2318,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2833,10 +2329,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2848,10 +2340,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2863,10 +2351,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2878,10 +2362,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -2893,10 +2373,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -2908,10 +2384,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -2986,10 +2458,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3001,10 +2469,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3016,10 +2480,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3031,10 +2491,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3046,10 +2502,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3061,10 +2513,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3076,10 +2524,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3091,10 +2535,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -3142,10 +2582,6 @@
           "valores": [],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -3208,10 +2644,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3221,10 +2653,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -3287,10 +2715,6 @@
           ],
           "preco": 169.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 48.0,
-            "EUR": 45.0
-          },
           "disponivel": true
         }
       ],
@@ -3371,10 +2795,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3386,10 +2806,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3401,10 +2817,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3416,10 +2828,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3431,10 +2839,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3446,10 +2850,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3461,10 +2861,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3476,10 +2872,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -3556,10 +2948,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3571,10 +2959,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3586,10 +2970,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3601,10 +2981,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3616,10 +2992,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3631,10 +3003,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3646,10 +3014,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3661,10 +3025,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3676,10 +3036,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3691,10 +3047,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3706,10 +3058,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3721,10 +3069,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3736,10 +3080,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3751,10 +3091,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -3766,10 +3102,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3781,10 +3113,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -3844,10 +3172,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -3857,10 +3181,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -3870,10 +3190,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -3883,10 +3199,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         }
       ],
@@ -3973,10 +3285,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -3988,10 +3296,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4003,10 +3307,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4018,10 +3318,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4033,10 +3329,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4048,10 +3340,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4063,10 +3351,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4078,10 +3362,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4093,10 +3373,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4108,10 +3384,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4123,10 +3395,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4138,10 +3406,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4153,10 +3417,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4168,10 +3428,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4183,10 +3439,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4198,10 +3450,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -4251,10 +3499,6 @@
           "valores": [],
           "preco": 69.9,
           "preco_de": 89.9,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -4302,10 +3546,6 @@
           "valores": [],
           "preco": 69.9,
           "preco_de": 89.9,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -4364,10 +3604,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -4377,10 +3613,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -4390,10 +3622,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         },
         {
@@ -4403,10 +3631,6 @@
           ],
           "preco": 230,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 62.0,
-            "EUR": 58.0
-          },
           "disponivel": true
         }
       ],
@@ -4466,10 +3690,6 @@
           "valores": [],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -4536,10 +3756,6 @@
           ],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         },
         {
@@ -4549,10 +3765,6 @@
           ],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         },
         {
@@ -4562,10 +3774,6 @@
           ],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -4653,10 +3861,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4668,10 +3872,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4683,10 +3883,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4698,10 +3894,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4713,10 +3905,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4728,10 +3916,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4743,10 +3927,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4758,10 +3938,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4773,10 +3949,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4788,10 +3960,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4803,10 +3971,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4818,10 +3982,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4833,10 +3993,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4848,10 +4004,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -4863,10 +4015,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -4878,10 +4026,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -4927,10 +4071,6 @@
           "valores": [],
           "preco": 69.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 20.0,
-            "EUR": 19.0
-          },
           "disponivel": true
         }
       ],
@@ -5011,10 +4151,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5026,10 +4162,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5041,10 +4173,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5056,10 +4184,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5071,10 +4195,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5086,10 +4206,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5101,10 +4217,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5116,10 +4228,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -5196,10 +4304,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5211,10 +4315,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5226,10 +4326,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5241,10 +4337,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5256,10 +4348,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5271,10 +4359,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5286,10 +4370,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5301,10 +4381,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         }
       ],
@@ -5383,10 +4459,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5398,10 +4470,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5413,10 +4481,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5428,10 +4492,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5443,10 +4503,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5458,10 +4514,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         },
         {
@@ -5473,10 +4525,6 @@
           ],
           "preco": 119.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 34.0,
-            "EUR": 32.0
-          },
           "disponivel": true
         },
         {
@@ -5488,10 +4536,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": true
         }
       ],
@@ -5559,10 +4603,6 @@
           ],
           "preco": 169.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 48.0,
-            "EUR": 45.0
-          },
           "disponivel": true
         },
         {
@@ -5573,10 +4613,6 @@
           ],
           "preco": 169.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 48.0,
-            "EUR": 45.0
-          },
           "disponivel": true
         },
         {
@@ -5587,10 +4623,6 @@
           ],
           "preco": 169.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 48.0,
-            "EUR": 45.0
-          },
           "disponivel": true
         },
         {
@@ -5601,10 +4633,6 @@
           ],
           "preco": 169.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 48.0,
-            "EUR": 45.0
-          },
           "disponivel": true
         }
       ],
@@ -6734,10 +5762,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6748,10 +5772,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6762,10 +5782,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6776,10 +5792,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6790,10 +5802,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6804,10 +5812,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6818,10 +5822,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -6832,10 +5832,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         }
       ],
@@ -6900,10 +5896,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": false
         },
         {
@@ -6913,10 +5905,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": false
         },
         {
@@ -6926,10 +5914,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": false
         },
         {
@@ -6939,10 +5923,6 @@
           ],
           "preco": 149.9,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 42.0,
-            "EUR": 39.0
-          },
           "disponivel": false
         }
       ],
@@ -7012,10 +5992,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7026,10 +6002,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7040,10 +6012,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7054,10 +6022,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7068,10 +6032,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7082,10 +6042,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7096,10 +6052,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         },
         {
@@ -7110,10 +6062,6 @@
           ],
           "preco": 110,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 19.9,
-            "EUR": 18.9
-          },
           "disponivel": false
         }
       ],
@@ -7176,10 +6124,6 @@
           ],
           "preco": 45,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 13.0,
-            "EUR": 12.0
-          },
           "disponivel": false
         },
         {
@@ -7189,10 +6133,6 @@
           ],
           "preco": 75,
           "preco_de": null,
-          "precos_exterior": {
-            "USD": 13.9,
-            "EUR": 12.9
-          },
           "disponivel": false
         }
       ],
@@ -7272,10 +6212,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7286,10 +6222,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7300,10 +6232,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7314,10 +6242,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7328,10 +6252,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7342,10 +6262,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7356,10 +6272,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7370,10 +6282,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7384,10 +6292,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7398,10 +6302,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7412,10 +6312,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7426,10 +6322,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7440,10 +6332,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7454,10 +6342,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7468,10 +6352,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         },
         {
@@ -7482,10 +6362,6 @@
           ],
           "preco": 360,
           "preco_de": 449.8,
-          "precos_exterior": {
-            "USD": 66.9,
-            "EUR": 60.9
-          },
           "disponivel": false
         }
       ],
@@ -7549,10 +6425,6 @@
           ],
           "preco": 240,
           "preco_de": 300,
-          "precos_exterior": {
-            "USD": 43.9,
-            "EUR": 40.9
-          },
           "disponivel": false
         },
         {
@@ -7562,10 +6434,6 @@
           ],
           "preco": 240,
           "preco_de": 300,
-          "precos_exterior": {
-            "USD": 43.9,
-            "EUR": 40.9
-          },
           "disponivel": false
         },
         {
@@ -7575,10 +6443,6 @@
           ],
           "preco": 240,
           "preco_de": 300,
-          "precos_exterior": {
-            "USD": 43.9,
-            "EUR": 40.9
-          },
           "disponivel": false
         },
         {
@@ -7588,10 +6452,6 @@
           ],
           "preco": 240,
           "preco_de": 300,
-          "precos_exterior": {
-            "USD": 43.9,
-            "EUR": 40.9
-          },
           "disponivel": false
         }
       ],

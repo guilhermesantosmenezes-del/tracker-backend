@@ -214,6 +214,13 @@ async function rotaCheckout(corpo, env) {
   const itens = validarItens(corpo.itens);
   const cliente = validarCliente(corpo.cliente);
   const internacional = cliente.pais !== 'BR';
+  const temEuropa = itens.some((i) => i.produto.colecao === 'europa');
+  if (temEuropa && itens.some((i) => i.produto.colecao !== 'europa')) {
+    throw new ErroCliente('A Europe Collection e a loja do Brasil são compradas separadamente.');
+  }
+  if (!temEuropa && internacional) {
+    throw new ErroCliente('As peças da loja do Brasil são entregues só no Brasil.');
+  }
   if (itens.some((i) => i.produto.colecao === 'europa') && !PAISES_EUROPA.includes(cliente.pais)) {
     throw new ErroCliente('A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.');
   }

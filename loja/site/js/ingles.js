@@ -12,6 +12,10 @@ export const idiomaEscolhido = () => { try { return localStorage.getItem(CHAVE) 
 export function escolherIdioma(idioma) { try { localStorage.setItem(CHAVE, idioma); } catch { /* modo privado */ } }
 
 const DIC = {
+  'Seu carrinho tem peças da loja do Brasil. A Europe Collection é vendida separadamente: finalize ou esvazie o carrinho antes.': 'Your cart has items from the Brazil shop. The Europe Collection is sold separately: check out or empty that cart first.',
+  'A Europe Collection e a loja do Brasil são compradas separadamente. Remova as peças de uma das duas para continuar.': 'The Europe Collection and the Brazil shop are checked out separately. Remove the items from one of them to continue.',
+  'A Europe Collection e a loja do Brasil são compradas separadamente.': 'The Europe Collection and the Brazil shop are checked out separately.',
+  '· 11% off levando 3 camisetas · Feita em Minas': '· Prices in euro · Ships within Europe',
   'Feita sob encomenda': 'Made to order',
   'produzida depois do pagamento': 'made after you pay',
   'Enviada da Europa': 'Ships from Europe',

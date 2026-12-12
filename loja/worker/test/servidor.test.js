@@ -158,20 +158,26 @@ test('aviso do Mercado Pago marca o pedido como pago', async () => {
   assert.equal((await PEDIDOS.get('pedido:PN1', 'json')).status, 'pago');
 });
 
-test('checkout internacional cria ordem no PayPal na moeda do país', async () => {
+test('loja do Brasil não vende para fora; Europe Collection cria ordem no PayPal em euro', async () => {
+  const fora = await chamar('/api/checkout', { itens, freteId: 'int-america_do_norte', cliente: clienteUS }, {});
+  assert.equal(fora.status, 400);
   simularApis({
     '/v1/oauth2/token': { access_token: 'pp' },
     '/v2/checkout/orders': { id: 'ORDEM123', links: [{ rel: 'approve', href: 'https://paypal.teste/aprovar' }] },
   });
+  const eu = catalogo.produtos.find((p) => p.colecao === 'europa' && p.variantes.some((x) => x.disponivel));
+  const itensEU = [{ id: eu.id, variante: eu.variantes.find((x) => x.disponivel).id, qtd: 1 }];
+  const clienteDE = { ...clienteBR, pais: 'DE', cep: '10115', estado: 'BE', cidade: 'Berlin' };
   const env = { PAYPAL_CLIENT_ID: 'a', PAYPAL_SECRET: 'b', PAYPAL_SANDBOX: 'sim', SITE_URL: 'https://loja.teste' };
-  const r = await chamar('/api/checkout', { itens, freteId: 'int-america_do_norte', cliente: clienteUS }, env);
+  const r = await chamar('/api/checkout', { itens: itensEU, freteId: 'pf-STANDARD', cliente: clienteDE }, env);
   const dados = await r.json();
   assert.equal(r.status, 200, JSON.stringify(dados));
   assert.equal(dados.urlPagamento, 'https://paypal.teste/aprovar');
-  assert.equal(dados.moeda, 'USD');
+  assert.equal(dados.moeda, 'EUR');
   const ordem = JSON.parse(chamadas[1].opcoes.body);
-  assert.equal(ordem.purchase_units[0].amount.value, '96.00'); // 2 × 34 + 24 + 4
-  assert.equal(ordem.purchase_units[0].amount.currency_code, 'USD');
+  assert.equal(ordem.purchase_units[0].amount.currency_code, 'EUR');
+  const misturado = await chamar('/api/checkout', { itens: [...itens, ...itensEU], freteId: 'pf-STANDARD', cliente: clienteDE }, env);
+  assert.equal(misturado.status, 400);
 });
 
 test('sem chaves, checkout fica em demonstração e não cobra', async () => {
@@ -269,12 +275,14 @@ test('pagamento dentro do site: PayPal devolve o id da ordem', async () => {
     '/v2/checkout/orders': { id: 'ORDEM999', links: [{ rel: 'approve', href: 'https://paypal.teste/aprovar' }] },
   });
   const env = { PAYPAL_CLIENT_ID: 'id', PAYPAL_SECRET: 's', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS: kvFalso() };
-  const clienteUS = { ...clienteBR, pais: 'US', cep: '10001', estado: 'NY', cidade: 'New York' };
-  const r = await chamar('/api/checkout', { itens, freteId: 'int-america_do_norte', cliente: clienteUS, pagamento: 'paypal', interno: true }, env);
+  const eu = catalogo.produtos.find((p) => p.colecao === 'europa' && p.variantes.some((x) => x.disponivel));
+  const itensEU = [{ id: eu.id, variante: eu.variantes.find((x) => x.disponivel).id, qtd: 1 }];
+  const clientePT = { ...clienteBR, pais: 'PT', cep: '1000-001', estado: 'Lisboa', cidade: 'Lisboa' };
+  const r = await chamar('/api/checkout', { itens: itensEU, freteId: 'pf-STANDARD', cliente: clientePT, pagamento: 'paypal', interno: true }, env);
   const dados = await r.json();
   if (r.status !== 200) return assert.fail(JSON.stringify(dados));
   assert.equal(dados.paypalOrderId, 'ORDEM999');
-  assert.equal(dados.moeda, 'USD');
+  assert.equal(dados.moeda, 'EUR');
 });
 
 test('Europe Collection: frete da Printful, com tabela quando não há token', async () => {

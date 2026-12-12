@@ -267,11 +267,21 @@ function ligarEscolhaRapida(raiz) {
       if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return; }
       const v = p.opcoes.length ? p.variantes.find((x) => x.valores.every((val, i) => val === escolha[i])) : p.variantes[0];
       if (!v || !aVenda(p, v)) { erro.textContent = 'Essa combinação esgotou.'; erro.hidden = false; return; }
+      if (conflitoDeLoja(p)) { erro.textContent = conflitoDeLoja(p); erro.hidden = false; return; }
       adicionarItem(p, v);
       b.textContent = 'Adicionado';
       setTimeout(() => { b.textContent = 'Adicionar ao carrinho'; }, 1600);
     });
   });
+}
+
+// A loja do Brasil (só BRL, só Brasil) e a Europe Collection (só EUR, só Europa) não se misturam no carrinho.
+function conflitoDeLoja(p) {
+  const outra = estado.carrinho.some((i) => { const x = produtoPorId(i.id); return x && ehEuropa(x) !== ehEuropa(p); });
+  if (!outra) return '';
+  return ehEuropa(p)
+    ? 'Seu carrinho tem peças da loja do Brasil. A Europe Collection é vendida separadamente: finalize ou esvazie o carrinho antes.'
+    : 'Seu carrinho tem peças da Europe Collection, que é vendida separadamente. Finalize ou esvazie o carrinho antes.';
 }
 
 function adicionarItem(p, v) {
@@ -635,6 +645,7 @@ function paginaProduto(id) {
     if (falta) { erro.textContent = `Escolha ${falta.nome.toLowerCase()}.`; erro.hidden = false; return false; }
     const v = varianteEscolhida();
     if (!v || !aVenda(p, v)) { erro.textContent = 'Essa combinação esgotou. Escolha outra.'; erro.hidden = false; return false; }
+    if (conflitoDeLoja(p)) { erro.textContent = conflitoDeLoja(p); erro.hidden = false; return false; }
     adicionarItem(p, v);
     return true;
   };
@@ -740,6 +751,7 @@ async function paginaCarrinho() {
   }
   // Com peça da Europe Collection, o carrinho inteiro passa a ser em euro.
   const temEuropa = linhas.some(({ p }) => ehEuropa(p));
+  const misturado = temEuropa && linhas.some(({ p }) => !ehEuropa(p));
   const moeda = temEuropa ? 'EUR' : 'BRL';
   const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda });
   const limite = estado.regras.frete_gratis_acima;
@@ -749,6 +761,7 @@ async function paginaCarrinho() {
   $conteudo.innerHTML = `
     <section class="pagina">
       <h1>Carrinho</h1>
+      ${misturado ? '<p class="erro">A Europe Collection e a loja do Brasil são compradas separadamente. Remova as peças de uma das duas para continuar.</p>' : ''}
       ${temEuropa ? '<p class="dica-desconto">Seu carrinho tem peça da Europe Collection, então os valores estão em euro e a entrega é só para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.</p>' : `
       <div class="barra-frete" role="status">
         <p>${falta > 0 ? `Faltam <strong>${brl(falta)}</strong> para o frete grátis.` : '<strong>Frete grátis liberado.</strong> Pelo menos uma coisa deu certo hoje.'}</p>
@@ -776,7 +789,7 @@ async function paginaCarrinho() {
           <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos, moeda)}</span></div>
           ${pctPix() && !temEuropa ? `<div><span>No Pix</span><span class="marca">${brl(precoPix(conta.totalProdutos))}</span></div>` : ''}
         </div>
-        <a class="botao" href="#/checkout">Finalizar compra</a>
+        ${misturado ? '' : '<a class="botao" href="#/checkout">Finalizar compra</a>'}
         <p><a class="nota" href="#/">Continuar comprando</a></p>
       </div>
     </section>`;
@@ -791,9 +804,15 @@ async function paginaCarrinho() {
   }));
 }
 
+// Loja do Brasil entrega só no Brasil; a Europe Collection, só nos países da Printful.
+function paisesDoCarrinho() {
+  const europa = estado.carrinho.some((i) => { const p = produtoPorId(i.id); return p && ehEuropa(p); });
+  return europa ? PAISES.filter(([c]) => PAISES_EUROPA.includes(c)) : PAISES.filter(([c]) => c === 'BR');
+}
+
 function paginaCheckout() {
   document.title = 'Finalizar compra | PARANOIA';
-  if (!estado.carrinho.length) { location.hash = '#/carrinho'; return; }
+  if (!estado.carrinho.length || new Set(estado.carrinho.map((i) => ehEuropa(produtoPorId(i.id) || {}))).size > 1) { location.hash = '#/carrinho'; return; }
   const falhou = parametrosDaUrl().get('falhou');
   estado.freteCheckout = null;
   $conteudo.innerHTML = `
@@ -813,7 +832,7 @@ function paginaCheckout() {
           </fieldset>
           <fieldset>
             <legend>2. Entrega</legend>
-            <label><span>País</span><select class="campo" name="pais" id="pais">${PAISES.map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
+            <label><span>País</span><select class="campo" name="pais" id="pais">${paisesDoCarrinho().map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
             <div class="linha-campos">
               <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required><small class="nota" id="msg-cep" aria-live="polite"></small></label>
               <label class="so-brasil"><span id="rotulo-cpf">CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
