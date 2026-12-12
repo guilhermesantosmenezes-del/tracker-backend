@@ -3,6 +3,7 @@
 #   npx wrangler secret put MERCADOPAGO_ACCESS_TOKEN
 #   npx wrangler secret put MERCADOPAGO_PUBLIC_KEY  (chave pública do pagamento dentro do site; não é segredo, mas fica junto)
 #   npx wrangler secret put MELHOR_ENVIO_TOKEN
+#   npx wrangler secret put PRINTFUL_TOKEN    (frete da Europe Collection; PRINTFUL_LOJA_ID só se o token for da conta inteira)
 #   npx wrangler secret put PAYPAL_CLIENT_ID
 #   npx wrangler secret put PAYPAL_SECRET
 #   npx wrangler secret put ADMIN_SENHA

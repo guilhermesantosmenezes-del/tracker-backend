@@ -276,3 +276,29 @@ test('pagamento dentro do site: PayPal devolve o id da ordem', async () => {
   assert.equal(dados.paypalOrderId, 'ORDEM999');
   assert.equal(dados.moeda, 'USD');
 });
+
+test('Europe Collection: frete da Printful, com tabela quando não há token', async () => {
+  const eu = catalogo.produtos.find((p) => p.colecao === 'europa');
+  const v = eu.variantes.find((x) => x.disponivel);
+  const itensEU = [{ id: eu.id, variante: v.id, qtd: 2 }];
+  const semToken = (await (await chamar('/api/frete', { itens: itensEU, destino: { pais: 'DE' } }, {})).json()).opcoes;
+  assert.deepEqual(semToken.map((o) => [o.id, o.preco, o.moeda]), [['pf-STANDARD', 7.99, 'EUR']]);
+
+  simularApis({ 'api.printful.com/shipping/rates': { code: 200, result: [
+    { id: 'STANDARD', name: 'Flat Rate (Estimated delivery: Dec 18-22)', rate: '6.49', currency: 'EUR', minDeliveryDays: 3, maxDeliveryDays: 6 },
+  ] } });
+  const env = { PRINTFUL_TOKEN: 'pf', PRINTFUL_LOJA_ID: '123' };
+  const comToken = (await (await chamar('/api/frete', { itens: itensEU, destino: { pais: 'PT', cep: '1000-001' } }, env)).json()).opcoes;
+  assert.deepEqual(comToken.map((o) => [o.id, o.nome, o.preco, o.prazo]), [['pf-STANDARD', 'Printful Flat Rate', 6.49, '3 a 6 dias úteis']]);
+  const enviado = JSON.parse(chamadas[0].opcoes.body);
+  assert.deepEqual(enviado.items, [{ external_variant_id: v.id, quantity: 2 }]);
+  assert.equal(enviado.recipient.country_code, 'PT');
+  assert.equal(chamadas[0].opcoes.headers['X-PF-Store-Id'], '123');
+
+  // Com peça do Brasil junto, soma o envio internacional dos Correios.
+  const misto = (await (await chamar('/api/frete', { itens: [...itensEU, { id: NMA, variante: NMA_G, qtd: 1 }], destino: { pais: 'PT' } }, env)).json()).opcoes;
+  assert.equal(misto[0].preco, 30.49);
+
+  const fora = await chamar('/api/frete', { itens: itensEU, destino: { pais: 'US' } }, env);
+  assert.equal(fora.status, 400);
+});

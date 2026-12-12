@@ -171,5 +171,11 @@
       "USD": 4.0,
       "EUR": 3.5
     }
+  },
+  "printful_demo": {
+    "_aviso": "Preço aproximado do Printful Standard dentro da Europa. Com PRINTFUL_TOKEN no servidor, vale o preço real da Printful.",
+    "primeiro_item": 5.99,
+    "por_item_extra": 2.0,
+    "prazo": "4 a 7 dias úteis"
   }
 }

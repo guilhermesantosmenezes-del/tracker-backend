@@ -121,6 +121,25 @@ export function freteInternacionalTabela(tabela, pais, itens) {
   return [{ id: `int-${idZona}`, nome: 'Envio internacional (Correios)', preco: arredondar(zona.preco + extras), moeda: zona.moeda, prazo: zona.prazo }];
 }
 
+// Europe Collection: quem produz e envia é a Printful, de dentro da Europa.
+// Sem o token da Printful (modo demonstração ou falha na API), usa esta tabela aproximada.
+export const ehDaEuropa = (item) => item?.produto?.colecao === 'europa';
+
+export function freteEuropaTabela(tabela, pais, itens) {
+  const regras = tabela.printful_demo;
+  const qtd = totalItens(itens.filter(ehDaEuropa));
+  const preco = regras.primeiro_item + Math.max(0, qtd - 1) * regras.por_item_extra;
+  return [{ id: 'pf-STANDARD', nome: 'Printful Standard', preco: arredondar(preco), moeda: 'EUR', prazo: regras.prazo, demonstracao: true }];
+}
+
+// Peça do Brasil no mesmo carrinho de uma peça da Europa sai num pacote separado, pelos Correios.
+export function somarEnvioDoBrasil(tabela, pais, itens, opcoesEuropa) {
+  const doBrasil = itens.filter((i) => !ehDaEuropa(i));
+  if (!doBrasil.length) return opcoesEuropa;
+  const [correios] = freteInternacionalTabela(tabela, pais, doBrasil);
+  return opcoesEuropa.map((o) => ({ ...o, nome: `${o.nome} + ${correios.nome}`, preco: arredondar(o.preco + correios.preco), prazo: correios.prazo }));
+}
+
 // "chega entre 15/12 e 18/12", contando só dias úteis: produção da peça (até `producao` dias) + prazo do frete.
 export function janelaDeEntrega(diasUteis, producao = 5, hoje = new Date()) {
   const somarUteis = (data, n) => {

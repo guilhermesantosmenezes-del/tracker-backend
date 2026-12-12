@@ -11,6 +11,7 @@ Você só paga a taxa de cada venda ao Mercado Pago ou ao PayPal, como já acont
 | Servidor pequeno que calcula frete e cria o pagamento (`worker/`) | Cloudflare Workers | grátis até 100 mil acessos por dia |
 | Lista de pedidos | Cloudflare KV | grátis |
 | Frete no Brasil (Correios e transportadoras, preço real) | Melhor Envio | grátis para usar; você paga só a etiqueta |
+| Frete da Europe Collection (feita e enviada pela Printful) | Printful | grátis para usar; o frete é cobrado pela Printful em cada pedido |
 | Pix, cartão em até 6x e boleto | Mercado Pago Checkout Pro | sem mensalidade, taxa por venda |
 | Cartão internacional e PayPal (clientes de fora) | PayPal | sem mensalidade, taxa por venda |
 
@@ -60,6 +61,7 @@ Os títulos usam a Manufacturing Consent, uma fonte gótica que o Guilherme esco
 2. Mercado Pago: em *Suas integrações*, criar uma aplicação "Checkout Pro" e copiar o **Access Token** (primeiro o de teste).
 3. Melhor Envio: criar conta, gerar um **token** em *Integrações → Permissões de acesso* (escopo de cotação).
    No painel do Melhor Envio, em *Configurações → Transportadoras*, deixe ligadas todas as que atendem Ponte Nova (Correios, Jadlog, J&T, Loggi, Azul Cargo…). O site mostra todas as que voltarem na cotação, da mais barata para a mais cara, com os selos "Mais barato" e "Mais rápido". Algumas exigem levar o pacote a um ponto de postagem: confira no painel quais têm coleta ou ponto perto de você.
+   Printful (Europe Collection): em developers.printful.com, criar um **token privado** só para a loja ligada à Nuvemshop, com permissão de leitura de pedidos e produtos, e cadastrar como `PRINTFUL_TOKEN`. O frete de cada peça é achado pelo id da variação, que é o mesmo da Nuvemshop. Se alguma peça não for encontrada, coloque `printful_id` (id da variante no catálogo da Printful) nessa variação. Sem o token, vale a tabela `printful_demo` de `frete-tabela.json`.
 4. PayPal: conta Business, criar um app em developer.paypal.com e copiar **Client ID** e **Secret**.
 5. Na pasta `worker/`: `npm install`, `npx wrangler kv namespace create PEDIDOS` (colar o id no `wrangler.toml`),
    cadastrar cada chave com `npx wrangler secret put NOME` e rodar `npm run publicar`.

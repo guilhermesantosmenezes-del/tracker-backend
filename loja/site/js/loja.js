@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante, destaquesFrete,
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, acharVariante, destaquesFrete,
 } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
@@ -128,6 +128,8 @@ async function chamarApi(caminho, corpo) {
 
 async function calcularFrete(destino, itens) {
   if (MODO_DEMO) {
+    const comProduto = itensComProduto(itens);
+    if (destino.pais && destino.pais !== 'BR' && comProduto.some((i) => ehEuropa(i.produto))) return somarEnvioDoBrasil(estado.tabelaFrete, destino.pais, comProduto, freteEuropaTabela(estado.tabelaFrete, destino.pais, comProduto));
     if (destino.pais && destino.pais !== 'BR') return freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens);
     const { totalProdutos } = calcularCarrinho(estado.regras, itensComProduto(itens));
     return aplicarFreteGratis(estado.regras, freteBrasilTabela(estado.tabelaFrete, destino.cep, itens), totalProdutos, 'BR');

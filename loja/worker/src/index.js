@@ -19,6 +19,7 @@ import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
   calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
+  ehDaEuropa, freteEuropaTabela, somarEnvioDoBrasil,
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel } from './painel.js';
@@ -84,12 +85,59 @@ async function rotaFrete(corpo, env) {
 
 async function calcularFrete(destino, itens, env) {
   const pais = String(destino.pais || 'BR').toUpperCase();
+  if (pais !== 'BR' && itens.some(ehDaEuropa)) {
+    const opcoes = await freteEuropa(pais, destino, itens, env);
+    return comErroCliente(() => somarEnvioDoBrasil(tabelaFrete, pais, itens, opcoes));
+  }
   if (pais !== 'BR') return comErroCliente(() => freteInternacionalTabela(tabelaFrete, pais, itens));
   const cep = limparCep(destino.cep);
   if (cep.length !== 8) throw new ErroCliente('CEP inválido. Use 8 números.');
   const opcoes = env.MELHOR_ENVIO_TOKEN ? await freteMelhorEnvio(cep, itens, env) : freteBrasilTabela(tabelaFrete, cep, itens);
   const { totalProdutos } = calcularCarrinho(REGRAS, itens, { moeda: 'BRL' });
   return aplicarFreteGratis(REGRAS, opcoes, totalProdutos, 'BR');
+}
+
+// Europe Collection: preço real da Printful (POST /shipping/rates), em euro.
+// Cada variação é achada pelo id dela na Printful (printful_id) ou, na falta dele,
+// pelo id externo, que é o mesmo da Nuvemshop quando a loja Printful está ligada a ela.
+async function freteEuropa(pais, destino, itens, env) {
+  if (!PAISES_EUROPA.includes(pais)) throw new ErroCliente('A Europe Collection só é enviada para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.');
+  if (!env.PRINTFUL_TOKEN) return freteEuropaTabela(tabelaFrete, pais, itens);
+  try {
+    const resposta = await fetch('https://api.printful.com/shipping/rates', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${env.PRINTFUL_TOKEN}`,
+        ...(env.PRINTFUL_LOJA_ID ? { 'X-PF-Store-Id': env.PRINTFUL_LOJA_ID } : {}),
+      },
+      body: JSON.stringify({
+        recipient: { country_code: pais, ...(destino.cep ? { zip: String(destino.cep).slice(0, 12) } : {}) },
+        items: itens.filter(ehDaEuropa).map(({ variante, qtd }) => (variante.printful_id
+          ? { variant_id: Number(variante.printful_id), quantity: qtd }
+          : { external_variant_id: String(variante.id), quantity: qtd })),
+        currency: 'EUR',
+        locale: 'en_US',
+      }),
+    });
+    const dados = await resposta.json().catch(() => ({}));
+    if (!resposta.ok || !Array.isArray(dados.result) || !dados.result.length) throw new Error(`Printful ${resposta.status}: ${JSON.stringify(dados).slice(0, 300)}`);
+    return dados.result
+      .filter((r) => r.currency === 'EUR' && Number(r.rate) > 0)
+      .map((r) => ({
+        id: `pf-${r.id}`,
+        // "Flat Rate (Estimated delivery: ...)" vira só "Printful Flat Rate".
+        nome: `Printful ${String(r.name || r.id).replace(/\s*\(.*$/, '').trim()}`,
+        preco: arredondar(Number(r.rate)),
+        moeda: 'EUR',
+        prazo: r.minDeliveryDays ? `${r.minDeliveryDays} a ${r.maxDeliveryDays} dias úteis` : 'prazo informado no e-mail',
+      }))
+      .sort((a, b) => a.preco - b.preco);
+  } catch (erro) {
+    // Sem resposta da Printful, a venda não para: usa a tabela aproximada.
+    console.error('Frete Printful falhou, usando a tabela', erro.message);
+    return freteEuropaTabela(tabelaFrete, pais, itens);
+  }
 }
 
 async function freteMelhorEnvio(cep, itens, env) {
@@ -531,6 +579,7 @@ async function statusDoPedido(numero, env) {
 function statusConfiguracao(env) {
   return {
     freteReal: Boolean(env.MELHOR_ENVIO_TOKEN),
+    fretePrintful: Boolean(env.PRINTFUL_TOKEN),
     mercadoPago: Boolean(env.MERCADOPAGO_ACCESS_TOKEN),
     paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET),
     pedidosSalvos: Boolean(env.PEDIDOS),
