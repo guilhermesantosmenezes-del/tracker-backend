@@ -943,7 +943,7 @@ function aplicarPrecos(p, tabela) {
     v.preco = Number(t.preco) || 0;
     v.preco_de = Number(t.preco_de) || null;
     v.precos_exterior = {};
-    if (Number(t.USD)) v.precos_exterior.USD = Number(t.USD);
+    if (Number(t.USD) && p.colecao === 'europa') v.precos_exterior.USD = Number(t.USD);
     if (Number(t.EUR) && p.colecao === 'europa') v.precos_exterior.EUR = Number(t.EUR);
   }
 }
@@ -1022,10 +1022,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
               <label class="campo" style="margin-top:8px"><span>Preço</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="preco" value="${campoDinheiro(t.preco)}"></div></label>
               <label class="campo" style="margin-top:8px"><span>De (riscado)</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="preco_de" value="${campoDinheiro(t.preco_de)}" placeholder="—"></div></label>
             </div>
-            <div class="duas">
+            ${p.colecao !== 'europa' ? '' : `<div class="duas">
               <label class="campo" style="margin-top:8px"><span>Exterior US$</span><div class="prefixo"><i>$</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="USD" value="${campoDinheiro(t.USD)}"></div></label>
-              ${p.colecao === 'europa' ? '' : '<span></span>'}${p.colecao !== 'europa' ? '' : `<label class="campo" style="margin-top:8px"><span>Europa €</span><div class="prefixo"><i>€</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="EUR" value="${campoDinheiro(t.EUR)}"></div></label>`}
-            </div></div>`).join('')}
+              <label class="campo" style="margin-top:8px"><span>Europa €</span><div class="prefixo"><i>€</i><input class="entrada" inputmode="decimal" data-preco="${esc(g)}" data-chave="EUR" value="${campoDinheiro(t.EUR)}"></div></label>
+            </div>`}</div>`).join('')}
         </div>
       </section>
 

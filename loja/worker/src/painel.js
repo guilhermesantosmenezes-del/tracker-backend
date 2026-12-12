@@ -171,7 +171,7 @@ function normalizarProduto(id, p) {
     const preco = numero(v.preco, 0.01);
     if (preco === null) throw new ErroCliente('Preço inválido.');
     const exterior = {};
-    for (const moeda of p.colecao === 'europa' ? ['USD', 'EUR'] : ['USD']) { // euro só na Europe Collection
+    for (const moeda of p.colecao === 'europa' ? ['USD', 'EUR'] : []) { // loja Brasil vende só no Brasil
       const valor = numero(v.precos_exterior?.[moeda], 0.01);
       if (valor !== null) exterior[moeda] = valor;
     }
