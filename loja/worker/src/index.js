@@ -59,6 +59,7 @@ export default {
       else if (rota === 'POST /api/webhook/printful') resposta = await rotaWebhookPrintful(request, url, env);
       else if (rota === 'GET /api/admin/pedidos') resposta = await rotaAdminPedidos(request, env);
       else if (rota === 'GET /api/admin/printful') resposta = await rotaAdminPrintful(request, env);
+      else if (rota === 'GET /api/admin/agencias') resposta = await rotaAdminAgencias(request, url, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
       else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
@@ -179,8 +180,11 @@ async function freteMelhorEnvio(cep, itens, env) {
     return freteBrasilTabela(tabelaFrete, cep, itens);
   }
   const servicos = await resposta.json();
+  // Só as transportadoras que coletam ou têm ponto de postagem na cidade da loja (FRETE_TRANSPORTADORAS).
+  const permitidas = String(env.FRETE_TRANSPORTADORAS || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
   const opcoes = servicos
     .filter((s) => !s.error && s.price)
+    .filter((s) => !permitidas.length || permitidas.includes(String(s.company?.name || '').toLowerCase()))
     .map((s) => ({
       id: `me-${s.id}`,
       // "Jadlog .Package", "Correios PAC", "Loggi Express": transportadora primeiro, sem repetir o nome.
@@ -457,6 +461,24 @@ async function rotaWebhookPrintful(request, url, env) {
     ...(soEuropa ? { status: 'enviado', rastreio: envio.rastreio, linkRastreio: envio.linkRastreio } : {}),
   });
   return { ok: true };
+}
+
+// Diagnóstico: transportadoras do Melhor Envio com agência ou ponto de postagem na cidade de origem (só com a senha do app).
+async function rotaAdminAgencias(request, url, env) {
+  const senha = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
+  if (!env.ADMIN_SENHA || !senhasIguais(senha, env.ADMIN_SENHA)) throw new ErroCliente('Senha errada.');
+  const base = env.MELHOR_ENVIO_SANDBOX === 'sim' ? 'https://sandbox.melhorenvio.com.br' : 'https://melhorenvio.com.br';
+  const cabecalhos = { Accept: 'application/json', Authorization: `Bearer ${env.MELHOR_ENVIO_TOKEN}`, 'User-Agent': `Loja Paranoia (${env.CONTATO_EMAIL || 'contato@suaparanoia.com.br'})` };
+  const cidade = url.searchParams.get('cidade') || 'Ponte Nova';
+  const uf = url.searchParams.get('uf') || 'MG';
+  const empresas = await (await fetch(`${base}/api/v2/me/shipment/companies`, { headers: cabecalhos })).json();
+  const resultado = [];
+  for (const e of empresas) {
+    const r = await fetch(`${base}/api/v2/me/shipment/agencies?company=${e.id}&country=BR&state=${uf}&city=${encodeURIComponent(cidade)}`, { headers: cabecalhos });
+    const ag = await r.json().catch(() => []);
+    resultado.push({ id: e.id, nome: e.name, servicos: (e.services || []).map((s) => `${s.id} ${s.name}`), agencias: Array.isArray(ag) ? ag.map((a) => `${a.name} · ${a.address?.address || ''} ${a.address?.number || ''} · ${a.address?.city?.city || ''}`) : ag });
+  }
+  return { cidade, uf, resultado };
 }
 
 // Diagnóstico: os produtos da loja na Printful, com os ids das variações (só com a senha do app).

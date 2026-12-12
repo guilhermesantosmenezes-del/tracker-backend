@@ -54,7 +54,7 @@ test('modo demonstração: frete por tabela no Brasil', async () => {
   const { opcoes } = await r.json();
   assert.equal(r.status, 200);
   // Correios e outras transportadoras, da mais barata para a mais cara
-  assert.deepEqual(opcoes.map((o) => o.id), ['jet', 'jadlog', 'pac', 'loggi', 'azul', 'sedex']);
+  assert.deepEqual(opcoes.map((o) => o.id), ['jet', 'jadlog', 'pac', 'sedex']);
   const pac = opcoes.find((o) => o.id === 'pac');
   assert.equal(pac.preco, 22.9); // sudeste 19,90 + 1 item extra 3,00
   assert.equal(pac.dias, 7);

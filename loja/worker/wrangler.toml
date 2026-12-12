@@ -27,6 +27,9 @@ EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
 EMAIL_RESPOSTA = "contato@suaparanoia.com.br"
 # "sim" para testar sem dinheiro de verdade; troque para "nao" quando for vender.
 MELHOR_ENVIO_SANDBOX = "nao"
+# Transportadoras com agência ou ponto de postagem em Ponte Nova (conferido no Melhor Envio em 12/12/2026).
+# Loggi, Azul, LATAM, Total Express, Buslog e iMile não têm ponto aqui.
+FRETE_TRANSPORTADORAS = "Correios,Jadlog,JeT"
 PAYPAL_SANDBOX = "sim"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).

@@ -88,20 +88,6 @@
         "base": "pac",
         "fator": 0.9,
         "dias_a_mais": 1
-      },
-      {
-        "id": "loggi",
-        "nome": "Loggi Express",
-        "base": "pac",
-        "fator": 1.05,
-        "dias_a_mais": -2
-      },
-      {
-        "id": "azul",
-        "nome": "Azul Cargo Express",
-        "base": "sedex",
-        "fator": 0.95,
-        "dias_a_mais": 0
       }
     ]
   },
