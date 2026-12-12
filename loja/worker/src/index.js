@@ -188,7 +188,7 @@ async function freteMelhorEnvio(cep, itens, env) {
     .map((s) => ({
       id: `me-${s.id}`,
       // "Jadlog .Package", "Correios PAC", "Loggi Express": transportadora primeiro, sem repetir o nome.
-      nome: !s.company?.name || s.name.toLowerCase().includes(s.company.name.toLowerCase()) ? s.name : `${s.company.name} ${s.name}`,
+      nome: (!s.company?.name || s.name.toLowerCase().includes(s.company.name.toLowerCase()) ? s.name : `${s.company.name} ${s.name}`).replace(/^JeT\b/, 'J&T'),
       preco: arredondar(Number(s.custom_price || s.price)),
       dias: Number(s.custom_delivery_time || s.delivery_time),
     }))
