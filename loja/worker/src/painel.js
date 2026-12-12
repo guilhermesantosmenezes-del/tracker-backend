@@ -215,6 +215,7 @@ function normalizarProduto(id, p) {
     ...(p.esgotado ? { esgotado: true } : {}),
     ...(p.categoria === 'acessorio' && slug(p.subcategoria) ? { subcategoria: slug(p.subcategoria) } : {}),
     ...(destaquesDe(p.destaques).length ? { destaques: destaquesDe(p.destaques) } : {}),
+    ...(destaquesPorModeloDe(p, opcoes) ? { destaques_por_modelo: destaquesPorModeloDe(p, opcoes) } : {}),
     ...(p.categoria === 'acessorio' && brindeDe(p.brinde) ? { brinde: brindeDe(p.brinde) } : {}),
   };
 }
@@ -231,6 +232,16 @@ function destaquesDe(lista) {
     .map((d) => (Array.isArray(d) ? [texto(d[0], 40), texto(d[1], 140)] : [texto(d?.titulo, 40), texto(d?.texto, 140)]))
     .filter(([t, x]) => t || x)
     .slice(0, 4);
+}
+
+// Destaques por modelo (Básica, Oversized): até 4 por modelo, só para modelos que existem no produto.
+function destaquesPorModeloDe(p, opcoes) {
+  const modelos = opcoes.find((o) => o.nome.toLowerCase() === 'modelo')?.valores || [];
+  const fonte = p.destaques_por_modelo;
+  if (!modelos.length || !fonte || typeof fonte !== 'object') return null;
+  const saida = {};
+  for (const m of modelos) if (Array.isArray(fonte[m])) saida[m] = destaquesDe(fonte[m]);
+  return Object.keys(saida).length ? saida : null;
 }
 
 // Brinde: preço de 1 unidade com 1 camiseta (com1) e com 2 ou mais (com2), em reais.

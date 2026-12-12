@@ -967,7 +967,34 @@ function refazerVariantes(p) {
   // Todas as combinações das opções; mantém id e disponibilidade das que já existiam.
   const combinacoes = p.opcoes.reduce((acc, o) => acc.flatMap((c) => o.valores.map((v) => [...c, v])), [[]]);
   const antigas = new Map(p.variantes.map((v) => [v.valores.join('|'), v]));
-  p.variantes = combinacoes.map((valores) => antigas.get(valores.join('|')) || { id: `n${Math.random().toString(36).slice(2, 10)}`, valores, preco: 0, disponivel: true });
+  // Valores que já existiam em alguma variação (por posição). Combinação nova só entra se tiver um valor novo:
+  // assim uma cor desmarcada num modelo (ex.: Branco só na Básica) não volta sozinha.
+  const conhecidos = p.opcoes.map((_, i) => new Set(p.variantes.map((v) => v.valores[i])));
+  const temValorNovo = (valores) => !p.variantes.length || valores.some((x, i) => !conhecidos[i].has(x));
+  p.variantes = combinacoes
+    .filter((valores) => antigas.has(valores.join('|')) || temValorNovo(valores))
+    .map((valores) => antigas.get(valores.join('|')) || { id: `n${Math.random().toString(36).slice(2, 10)}`, valores, preco: 0, disponivel: true });
+}
+
+// Liga ou desliga uma cor num modelo: cria ou tira as variações dessa cor nesse modelo (todos os tamanhos).
+function alternarCorNoModelo(p, iModelo, modelo, iCor, cor, ligar) {
+  if (!ligar) { p.variantes = p.variantes.filter((v) => !(v.valores[iModelo] === modelo && v.valores[iCor] === cor)); return; }
+  const combinacoes = p.opcoes.reduce((acc, o, i) => acc.flatMap((c) => (i === iModelo ? [modelo] : i === iCor ? [cor] : o.valores).map((x) => [...c, x])), [[]]);
+  const existentes = new Set(p.variantes.map((v) => v.valores.join('|')));
+  for (const valores of combinacoes) if (!existentes.has(valores.join('|'))) p.variantes.push({ id: `n${Math.random().toString(36).slice(2, 10)}`, valores, preco: 0, disponivel: true });
+}
+
+// Destaques que o site mostra hoje para cada modelo (malha, gola, algodão, estampa): ponto de partida para editar.
+function destaquesPadraoDoModelo(p, modelo) {
+  const c = estado.catalogo || {};
+  const malha = c.malha_por_modelo?.[modelo];
+  const lista = [
+    ...(malha ? [[`Malha ${malha}`, /oversized/i.test(modelo) ? 'encorpada, corte largo' : 'mais leve, corte tradicional']] : []),
+    ...(c.qualidade_por_modelo?.[modelo] || []),
+    ...(p.destaques?.length ? p.destaques : c.qualidade || []),
+  ];
+  const vistos = new Set();
+  return lista.filter(([t]) => !vistos.has(t) && vistos.add(t)).slice(0, 4).map(([t, x]) => [t, x]);
 }
 
 function aplicarPrecos(p, tabela) {
@@ -1025,9 +1052,15 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   const cabecaModelo = (modelo) => {
     const cores = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'cor');
     const doModelo = p.variantes.filter((v) => v.valores[idxModelo] === modelo);
-    const listaCores = cores >= 0 ? [...new Set(doModelo.map((v) => v.valores[cores]))] : [];
+    const marcadas = new Set(doModelo.map((v) => v.valores[cores]));
     const preco = precos?.[modelo]?.preco;
-    return `<div class="grupo-modelo"><b>${esc(modelo)}</b>${preco ? `<span>${dinheiro(preco)}</span>` : ''}${listaCores.length ? `<small>${listaCores.length === 1 ? 'Cor' : 'Cores'}: ${listaCores.map(esc).join(', ')}</small>` : ''}</div>`;
+    const chips = cores >= 0 ? `<div class="cores-modelo" role="group" aria-label="Cores da ${esc(modelo)}">${p.opcoes[cores].valores.map((cor) => `<button type="button" class="filtro" data-cor="${esc(modelo)}|${esc(cor)}" aria-pressed="${marcadas.has(cor)}">${esc(cor)}</button>`).join('')}</div>` : '';
+    return `<div class="grupo-modelo"><b>${esc(modelo)}</b>${preco ? `<span>${dinheiro(preco)}</span>` : ''}${cores >= 0 ? `<small>Cores da ${esc(modelo)} (toque para marcar ou desmarcar)</small>` : ''}${chips}${doModelo.length ? '' : `<small class="sem-cor">Nenhuma cor marcada: a ${esc(modelo)} não aparece na loja.</small>`}</div>`;
+  };
+  const destaquesDoModelo = (modelo) => {
+    p.destaques_por_modelo = p.destaques_por_modelo || {};
+    if (!p.destaques_por_modelo[modelo]) p.destaques_por_modelo[modelo] = destaquesPadraoDoModelo(p, modelo);
+    return p.destaques_por_modelo[modelo];
   };
   const etiquetaEstoque = () => (p.esgotado ? 'produto esgotado' : `${p.variantes.filter((v) => !varianteEsgotada(p, v)).length} de ${p.variantes.length} à venda`);
   const desenhar = () => {
@@ -1089,11 +1122,11 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         </div>
         <div class="cartao estoque ${p.esgotado ? 'apagado' : ''}" id="lista-estoque" style="margin-top:10px">
           <div class="estoque-cab"><span>Opção</span><span>Qtd.</span><span>À venda</span></div>
-          ${p.variantes.map((v, i) => ({ v, i })).sort((x, y) => (idxModelo >= 0 ? ordemModelo(x.v) - ordemModelo(y.v) : 0) || x.i - y.i).map(({ v, i }, k, lista) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; const novoGrupo = idxModelo >= 0 && (k === 0 || lista[k - 1].v.valores[idxModelo] !== v.valores[idxModelo]); return `${novoGrupo ? cabecaModelo(v.valores[idxModelo]) : ''}<div class="linha-estoque">
+          ${(idxModelo >= 0 ? p.opcoes[idxModelo].valores : ['']).map((modelo) => `${idxModelo >= 0 ? cabecaModelo(modelo) : ''}${p.variantes.map((v, i) => ({ v, i })).filter(({ v }) => idxModelo < 0 || v.valores[idxModelo] === modelo).sort((x, y) => { for (let k = 0; k < p.opcoes.length; k++) { const d = p.opcoes[k].valores.indexOf(x.v.valores[k]) - p.opcoes[k].valores.indexOf(y.v.valores[k]); if (d) return d; } return 0; }).map(({ v, i }) => { const fila = estado.esperas?.[`${p.id}|${v.id}`] || 0; return `<div class="linha-estoque">
             <label class="rotulo" for="disp-${i}">${esc((idxModelo >= 0 ? v.valores.filter((_, j) => j !== idxModelo) : v.valores).join(' · ') || 'Disponível')}${fila ? `<small class="esperando">${fila} ${fila === 1 ? 'pessoa espera · recebe' : 'pessoas esperam · recebem'} e-mail ao ligar</small>` : ''}<small class="zerou" data-zerou="${i}" ${v.estoque === 0 ? '' : 'hidden'}>acabou · esgotada</small></label>
             <input class="entrada qtd" inputmode="numeric" data-qtd="${i}" value="${v.estoque ?? ''}" placeholder="—" aria-label="Quantidade de ${esc(v.valores.join(' ') || 'peças')}">
             <span class="chave"><input type="checkbox" id="disp-${i}" data-estoque="${i}" ${v.disponivel ? 'checked' : ''}></span>
-          </div>`; }).join('')}
+          </div>`; }).join('')}`).join('')}
         </div>
         <p class="nota" style="margin:8px 2px 0">Quantidade em branco: sem controle. Com número, cada venda paga desconta 1 e, no zero, a opção esgota sozinha.</p>
       </section>
@@ -1123,15 +1156,22 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       </section>` : ''}
 
       <section class="secao">
-        <div class="titulo-secao"><h2>Destaques</h2><span class="etiqueta">até 4 caixinhas</span></div>
+        ${idxModelo >= 0 ? p.opcoes[idxModelo].valores.map((modelo) => { const lista = destaquesDoModelo(modelo); return `<div class="titulo-secao" style="margin-top:14px"><h2>Destaques da ${esc(modelo)}</h2><span class="etiqueta">até 4 caixinhas</span></div>
+        <div class="cartao destaques">
+          ${[0, 1, 2, 3].map((i) => { const d = lista[i] || ['', '']; return `<div class="destaque">
+            <span class="num">${i + 1}</span>
+            <input class="entrada" data-destaque-m="${esc(modelo)}|${i}|0" value="${esc(d[0])}" maxlength="40" placeholder="Título" aria-label="Título do destaque ${i + 1} da ${esc(modelo)}">
+            <input class="entrada" data-destaque-m="${esc(modelo)}|${i}|1" value="${esc(d[1])}" maxlength="140" placeholder="Texto curto" aria-label="Texto do destaque ${i + 1} da ${esc(modelo)}">
+          </div>`; }).join('')}
+        </div>`; }).join('') : `<div class="titulo-secao"><h2>Destaques</h2><span class="etiqueta">até 4 caixinhas</span></div>
         <div class="cartao destaques">
           ${[0, 1, 2, 3].map((i) => { const d = p.destaques?.[i] || ['', '']; return `<div class="destaque">
             <span class="num">${i + 1}</span>
             <input class="entrada" data-destaque="${i}:0" value="${esc(d[0])}" maxlength="40" placeholder="${['Ex.: Gola canelada', 'Ex.: 750 mL', 'Título', 'Título'][i]}" aria-label="Título do destaque ${i + 1}">
             <input class="entrada" data-destaque="${i}:1" value="${esc(d[1])}" maxlength="140" placeholder="${['Ex.: ribana 2×1 de 2,7 cm', 'Ex.: aço inox, mantém gelado', 'Texto curto', 'Texto curto'][i]}" aria-label="Texto do destaque ${i + 1}">
           </div>`; }).join('')}
-        </div>
-        <p class="nota" style="margin:8px 2px 0">Aparecem em caixinhas na página do produto. Deixe em branco o que não usar.</p>
+        </div>`}
+        <p class="nota" style="margin:8px 2px 0">Aparecem em caixinhas na página do produto${idxModelo >= 0 ? ', conforme o modelo que o cliente escolher' : ''}. Deixe em branco o que não usar.</p>
       </section>
 
       <section class="secao">
@@ -1223,6 +1263,20 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     $$('[data-brinde-v]').forEach((el) => el.addEventListener('input', () => {
       const i = Number(el.dataset.brindeV.split(':')[0]);
       if (p.variantes[i].brinde !== false) lerBrindeDoModelo(i);
+    }));
+    $$('[data-destaque-m]').forEach((el) => el.addEventListener('input', () => {
+      const [modelo, i, j] = el.dataset.destaqueM.split('|');
+      const lista = destaquesDoModelo(modelo);
+      while (lista.length <= Number(i)) lista.push(['', '']);
+      lista[Number(i)][Number(j)] = el.value;
+    }));
+    $$('[data-cor]').forEach((b) => b.addEventListener('click', () => {
+      const [modelo, cor] = b.dataset.cor.split('|');
+      const iCor = p.opcoes.findIndex((o) => o.nome.toLowerCase() === 'cor');
+      alternarCorNoModelo(p, idxModelo, modelo, iCor, cor, b.getAttribute('aria-pressed') !== 'true');
+      mudou = true;
+      vibrar();
+      desenhar();
     }));
     $$('[data-destaque]').forEach((el) => el.addEventListener('input', () => {
       const [i, j] = el.dataset.destaque.split(':').map(Number);
@@ -1332,6 +1386,9 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       const envio = structuredClone(p);
       delete envio._precoPor;
       envio.destaques = (p.destaques || []).map(([t, x]) => [t.trim(), x.trim()]).filter(([t, x]) => t || x);
+      if (idxModelo >= 0) {
+        envio.destaques_por_modelo = Object.fromEntries(p.opcoes[idxModelo].valores.map((m) => [m, destaquesDoModelo(m).map(([t, x]) => [t.trim(), x.trim()]).filter(([t, x]) => t || x)]));
+      } else delete envio.destaques_por_modelo;
       if (envio.categoria !== 'acessorio') { delete envio.brinde; delete envio.subcategoria; }
       if (!envio.brinde || envio.variantes.length < 2) envio.variantes.forEach((v) => { v.brinde = undefined; });
       delete envio.precosPorModelo;
