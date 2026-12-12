@@ -22,7 +22,7 @@ import {
   ehDaEuropa, freteEuropaTabela, somarEnvioDoBrasil,
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
-import { catalogoAtual, rotaPainel } from './painel.js';
+import { catalogoAtual, rotaPainel, baixarEstoque } from './painel.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
@@ -441,6 +441,7 @@ async function atualizarPedido(env, numero, mudancas) {
     if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
     await esquecerCarrinho(env, novo.cliente?.email); // comprou: sem lembrete de carrinho
     if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero);
+    if (!atual.estoqueBaixado) { await baixarEstoque(env, novo.itens); novo.estoqueBaixado = true; }
     const printful = await enviarParaPrintful(env, novo);
     if (printful) novo.printful = printful;
     await avisarVendaNova(env, novo); // notificação no celular do lojista (e e-mail, se o Resend estiver ligado)
@@ -518,9 +519,11 @@ function validarItens(itens) {
     if (!produto || produto.oculto) throw new ErroCliente('Produto não encontrado.');
     const variante = acharVariante(produto, item.variante);
     if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
-    if (!variante.disponivel) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);
+    if (produto.esgotado) throw new ErroCliente(`${produto.nome} esgotou.`);
+    if (!variante.disponivel || variante.estoque === 0) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);
     const qtd = Math.trunc(Number(item.qtd));
     if (!(qtd >= 1 && qtd <= 10)) throw new ErroCliente('Quantidade inválida.');
+    if (typeof variante.estoque === 'number' && qtd > variante.estoque) throw new ErroCliente(`Só ${variante.estoque === 1 ? 'resta 1 unidade' : `restam ${variante.estoque} unidades`} de ${produto.nome} (${variante.valores.join(', ')}).`);
     return { produto, variante, qtd };
   });
 }

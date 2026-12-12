@@ -49,6 +49,7 @@ const real = {
   ajustesNotificacoes: async (ajustes) => (await chamar('/api/painel/notificacoes/ajustes', { metodo: 'PUT', corpo: ajustes })).ajustes,
   testarNotificacao: () => chamar('/api/painel/notificacoes/teste', { metodo: 'POST', corpo: {} }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
+  salvarCategorias: async (categorias) => (await chamar('/api/painel/categorias', { metodo: 'PUT', corpo: { categorias } })).categorias,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
   // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
   enviarMiniatura: async (url, blob) => { const id = String(url).split('/api/img/')[1]; if (id) await chamar(`/api/painel/imagens?de=${encodeURIComponent(id)}`, { metodo: 'POST', corpo: blob, tipo: blob.type }); },
@@ -265,6 +266,17 @@ const demonstracao = {
     if (p) d.catalogo.apagados = { ...(d.catalogo.apagados || {}), [id]: { nome: p.nome, miniatura: p.miniatura || '' } };
     d.catalogo.produtos = d.catalogo.produtos.filter((x) => x.id !== id);
     guardarDemo(); await espera();
+  },
+  async salvarCategorias(categorias) {
+    const d = await estadoDemo();
+    const vistos = new Set();
+    const id = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+    const lista = categorias.map((c) => ({ id: id(c.id) || id(c.nome), nome: String(c.nome || '').trim().slice(0, 40) })).filter((c) => c.id && c.nome && !vistos.has(c.id) && vistos.add(c.id));
+    d.catalogo.regras.categorias_acessorio = lista;
+    const ids = new Set(lista.map((c) => c.id));
+    for (const p of d.catalogo.produtos) if (p.subcategoria && !ids.has(p.subcategoria)) delete p.subcategoria;
+    guardarDemo(); await espera();
+    return lista;
   },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },
