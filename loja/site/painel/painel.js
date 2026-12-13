@@ -398,7 +398,7 @@ const MEDIDAS_BANNER = {
 };
 const PESO_IDEAL_KB = 300;
 const CAPA_DO_SITE = { celular: 'img/capa/capa-celular.webp', computador: 'img/capa/capa-computador.webp', link: '', alt: 'Camiseta Negative Mental Attitude' };
-const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho']];
+const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho'], ['#c9eb3f', 'Verde-lima']];
 const kb = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
 
 // Deixa a foto no tamanho certo e leve: WebP quando o aparelho sabe gerar (Android, computador), senão JPG.
