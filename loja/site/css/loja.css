@@ -703,7 +703,7 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 @keyframes g-peca { from { opacity: 0; transform: scale(.2) rotate(-40deg); } to { opacity: 1; transform: none; } }
 @keyframes g-gira { from { transform: rotate(-120deg) scale(.7); } to { transform: none; } }
 .entrar-google.animando #botao-google { opacity: 0; transform: translateY(14px); filter: blur(6px); }
-.entrar-google.pronto .google-intro { max-height: 0; opacity: 0; padding: 0; transition: max-height .45s ease, opacity .3s ease, padding .45s ease; }
+.entrar-google.pronto .google-intro { max-height: 96px; opacity: 1; padding: 8px 0 16px; }
 .entrar-google.pronto #botao-google { opacity: 1; transform: none; filter: none; transition: opacity .45s ease .1s, transform .55s cubic-bezier(.2, .9, .3, 1.2) .1s, filter .45s ease .1s; }
 
 .integracoes { overflow-x: clip; }
