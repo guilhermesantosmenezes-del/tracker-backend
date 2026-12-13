@@ -5,7 +5,7 @@
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js?v=2';
-import { abrirPagamento } from './pagamento.js';
+import { abrirPagamento } from './pagamento.js?v=2';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
@@ -197,7 +197,7 @@ function blocoPreco(valor, grande, produto) {
   const pix = pctPix() ? `<span class="preco-pix">${brl(precoPix(valor))} no Pix</span>` : '';
   return grande
     ? `<p class="preco">${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou <b class="marca">${parcelas()}x de ${brl(valor / parcelas())}</b> sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
-    : `<p>${brl(valor)}</p><small>${pix || `ou ${parcelas()}x de ${brl(valor / parcelas())}`}</small>`;
+    : `<p>${brl(valor)}</p><small>${pix || `ou <span class="marca">${parcelas()}x de ${brl(valor / parcelas())}</span>`}</small>`;
 }
 
 function itensDoCarrinho() {
@@ -1040,7 +1040,7 @@ function paginaCheckout() {
     const moeda = moedaDoPais(estado.tabelaFrete, $pais.value);
     document.getElementById('forma-pagamento').innerHTML = br
       ? `<label class="escolha"><input type="radio" name="pagamento" value="pix" checked><span>Pix<small>${pctPix() ? `${pctPix()}% de desconto, aprovado na hora` : 'Aprovado na hora'}</small></span><span class="valor" id="valor-pix"></span></label>
-         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago"><span>Cartão de crédito<small>${parcelas()}x sem juros ou até ${estado.regras.parcelas_max}x</small></span></label>
+         <label class="escolha"><input type="radio" name="pagamento" value="mercadopago"><span>Cartão de crédito<small><span class="marca">${parcelas()}x sem juros</span> ou até ${estado.regras.parcelas_max}x</small></span></label>
          <label class="escolha"><input type="radio" name="pagamento" value="boleto"><span>Boleto<small>Compensa em até 3 dias úteis</small></span></label>`
       : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Cartão ou PayPal<small>Valores em ${moeda === 'EUR' ? 'euro' : 'dólar'}. ${temEuropaNoCarrinho() ? 'Enviado de dentro da Europa, sem taxa de importação.' : 'Taxas de importação, se houver, são pagas na entrega.'}</small></span></label>`;
     const rotuloCpf = () => { document.getElementById('rotulo-cpf').textContent = form.elements.pagamento?.value === 'boleto' ? 'CPF (obrigatório no boleto)' : 'CPF (para a nota e o envio)'; };

@@ -156,7 +156,7 @@ async function pagarBoleto(corpo, o) {
 
 async function pagarCartao(corpo, o, mostrarErro) {
   const sj = o.parcelasSemJuros || 2;
-  const info = `<p class="nota">Até ${sj}x sem juros ou até 12x com juros do cartão. Os dados vão direto para o Mercado Pago, dentro desta página.</p>`;
+  const info = `<p class="nota">Até <span class="marca">${sj}x sem juros</span> ou até 12x com juros do cartão. Os dados vão direto para o Mercado Pago, dentro desta página.</p>`;
   if (o.demo) {
     corpo.innerHTML = `${info}
       ${formularioCartaoDemo(o.pedido.total, sj)}`;
