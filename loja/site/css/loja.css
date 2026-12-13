@@ -638,3 +638,4 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 #resumo-checkout .mini-item > span:last-child, #resumo-checkout .resumo > div:not(.desconto) > span:last-child { color: var(--destaque); }
 .parcelas b, .marca { color: var(--destaque); }
 .frete-carrinho { margin: 0 0 16px; }
+.oculto-retirada { display: none !important; }

@@ -54,11 +54,11 @@ test('modo demonstração: frete por tabela no Brasil', async () => {
   const { opcoes } = await r.json();
   assert.equal(r.status, 200);
   // Correios e outras transportadoras, da mais barata para a mais cara
-  assert.deepEqual(opcoes.map((o) => o.id), ['jet', 'jadlog', 'pac', 'sedex']);
+  assert.deepEqual(opcoes.map((o) => o.id), ['jet', 'jadlog', 'pac', 'sedex', 'retirada']);
   const pac = opcoes.find((o) => o.id === 'pac');
   assert.equal(pac.preco, 22.9); // sudeste 19,90 + 1 item extra 3,00
   assert.equal(pac.dias, 7);
-  assert.ok(opcoes.every((o, i) => i === 0 || o.preco >= opcoes[i - 1].preco));
+  assert.ok(opcoes.filter((o) => !o.retirada).every((o, i, l) => i === 0 || o.preco >= l[i - 1].preco));
 });
 
 test('frete grátis acima de R$ 290 na opção mais barata', async () => {
@@ -66,8 +66,24 @@ test('frete grátis acima de R$ 290 na opção mais barata', async () => {
   const r = await chamar('/api/frete', { itens: [{ id: NMA, variante: NMA_G, qtd: 3 }], destino: { cep: '30140071' } }, {});
   const { opcoes } = await r.json();
   assert.equal(opcoes[0].preco, 0);
-  assert.equal(opcoes.filter((o) => o.preco === 0).length, 1);
+  assert.equal(opcoes.filter((o) => o.preco === 0 && !o.retirada).length, 1);
   assert.ok(opcoes.find((o) => o.id === 'sedex').preco > 0);
+});
+
+test('retirada grátis em Ponte Nova só para CEP de MG, e o checkout aceita', async () => {
+  const mg = await (await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '35430205' } }, {})).json();
+  const ret = mg.opcoes.find((o) => o.id === 'retirada');
+  assert.equal(ret.preco, 0);
+  assert.equal(ret.nome, 'Retirar em Ponte Nova');
+  const sp = await (await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '01310100' } }, {})).json();
+  assert.ok(!sp.opcoes.some((o) => o.id === 'retirada'));
+  simularApis({ 'api.mercadopago.com/checkout/preferences': { id: 'p', init_point: 'https://mp.teste/x' } });
+  const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste' };
+  const r = await chamar('/api/checkout', { itens, freteId: 'retirada', cliente: { ...clienteBR, endereco: 'Retirada em Ponte Nova (combinar pelo WhatsApp)' }, pagamento: 'pix' }, env);
+  assert.equal(r.status, 200);
+  assert.equal(JSON.parse(chamadas[0].opcoes.body).shipments.cost, 0);
+  const sp2 = await chamar('/api/checkout', { itens, freteId: 'retirada', cliente: { ...clienteBR, cep: '01310-100' }, pagamento: 'pix' }, env);
+  assert.equal(sp2.status, 400);
 });
 
 test('CEP errado dá mensagem clara', async () => {
@@ -108,7 +124,7 @@ test('com token, frete vem do Melhor Envio', async () => {
   const env = { MELHOR_ENVIO_TOKEN: 'tok', CEP_ORIGEM: '01001-000', MELHOR_ENVIO_SANDBOX: 'sim' };
   const r = await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '30140071' } }, env);
   const { opcoes } = await r.json();
-  assert.deepEqual(opcoes.map((o) => [o.id, o.preco, o.dias]), [['me-1', 23.45, 8], ['me-2', 41.1, 3]]);
+  assert.deepEqual(opcoes.map((o) => [o.id, o.preco, o.dias]), [['me-1', 23.45, 8], ['me-2', 41.1, 3], ['retirada', 0, undefined]]);
   const enviado = JSON.parse(chamadas[0].opcoes.body);
   assert.equal(enviado.from.postal_code, '01001000');
   assert.equal(enviado.products[0].quantity, 2);

@@ -125,9 +125,16 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
 }
 
 // Frete grátis no Brasil acima do valor das regras, na opção mais barata.
+// Retirada grátis na loja em Ponte Nova (pedido do Guilherme). Aparece só para CEP de Minas Gerais (começa com 3).
+// O id 'retirada' é o que o app de gestão reconhece.
+export const RETIRADA = { id: 'retirada', nome: 'Retirar em Ponte Nova', preco: 0, prazo: 0, retirada: true };
+export function comRetirada(opcoes, cep) {
+  return limparCep(cep).startsWith('3') ? [...opcoes, { ...RETIRADA, gratis: true }] : opcoes;
+}
+
 export function aplicarFreteGratis(regras, opcoes, valorProdutos, pais) {
   if (pais !== 'BR' || !regras.frete_gratis_acima || valorProdutos < regras.frete_gratis_acima) return opcoes;
-  const maisBarata = [...opcoes].sort((a, b) => a.preco - b.preco)[0];
+  const maisBarata = [...opcoes].filter((o) => !o.retirada).sort((a, b) => a.preco - b.preco)[0];
   return opcoes.map((o) => (o === maisBarata ? { ...o, preco: 0, gratis: true } : o));
 }
 
@@ -217,7 +224,8 @@ export function janelaDoPrazo(prazo, producao = 5, hoje = new Date()) {
 }
 
 // Marca a opção mais barata e a mais rápida (só quando são opções diferentes).
-export function destaquesFrete(opcoes) {
+export function destaquesFrete(todas) {
+  const opcoes = todas.filter((o) => !o.retirada);
   if (opcoes.length < 2) return {};
   const barata = [...opcoes].sort((a, b) => a.preco - b.preco || (a.dias ?? 99) - (b.dias ?? 99))[0];
   const comDias = opcoes.filter((o) => Number.isFinite(o.dias));

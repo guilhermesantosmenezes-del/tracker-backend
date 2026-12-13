@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js';
 import { abrirPagamento } from './pagamento.js';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
@@ -137,7 +137,7 @@ async function calcularFrete(destino, itens) {
     if (destino.pais && destino.pais !== 'BR' && comProduto.some((i) => ehEuropa(i.produto))) return somarEnvioDoBrasil(estado.tabelaFrete, destino.pais, comProduto, freteEuropaTabela(estado.tabelaFrete, destino.pais, comProduto));
     if (destino.pais && destino.pais !== 'BR') return freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens);
     const { totalProdutos } = calcularCarrinho(estado.regras, itensComProduto(itens), { brinde: estado.brinde });
-    return aplicarFreteGratis(estado.regras, freteBrasilTabela(estado.tabelaFrete, destino.cep, itens), totalProdutos, 'BR');
+    return comRetirada(aplicarFreteGratis(estado.regras, freteBrasilTabela(estado.tabelaFrete, destino.cep, itens), totalProdutos, 'BR'), destino.cep);
   }
   return (await chamarApi('/api/frete', { itens, destino, brinde: estado.brinde })).opcoes;
 }
@@ -149,6 +149,7 @@ function itensComProduto(itens) {
 }
 
 function prazoTexto(o) {
+  if (o.retirada) return `Pronto para retirar até ${janelaDeEntrega(0, diasProducao()).replace(/^chega até /, '')}. A gente combina pelo WhatsApp.`;
   const janela = o.dias ? janelaDeEntrega(o.dias, diasProducao()) : janelaDoPrazo(o.prazo, diasProducao());
   return janela ? janela.replace(/^chega/, 'Chega') : o.prazo;
 }
@@ -895,12 +896,12 @@ function paginaCheckout() {
               <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required><small class="nota" id="msg-cep" aria-live="polite"></small></label>
               <label class="so-brasil"><span id="rotulo-cpf">CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
             </div>
-            <label><span id="rotulo-endereco">Rua ou avenida</span><input class="campo" name="endereco" id="endereco" autocomplete="address-line1" required></label>
-            <div class="linha-campos so-brasil campos-numero">
+            <label class="so-entrega"><span id="rotulo-endereco">Rua ou avenida</span><input class="campo" name="endereco" id="endereco" autocomplete="address-line1" required></label>
+            <div class="linha-campos so-brasil so-entrega campos-numero">
               <label><span>Número</span><input class="campo" name="numero" id="numero" autocomplete="off" required placeholder="ou s/n"></label>
               <label><span>Complemento <small>(opcional)</small></span><input class="campo" name="complemento" id="complemento" autocomplete="address-line2" placeholder="apto, bloco, fundos"></label>
             </div>
-            <label class="so-brasil"><span>Bairro</span><input class="campo" name="bairro" id="bairro" autocomplete="address-level3"></label>
+            <label class="so-brasil so-entrega"><span>Bairro</span><input class="campo" name="bairro" id="bairro" autocomplete="address-level3"></label>
             <div class="linha-campos">
               <label><span>Cidade</span><input class="campo" name="cidade" id="cidade" autocomplete="address-level2" required></label>
               <label><span>Estado</span><input class="campo" name="estado" id="uf" autocomplete="address-level1"></label>
@@ -1031,7 +1032,16 @@ function paginaCheckout() {
         <label class="escolha"><input type="radio" name="frete" value="${esc(o.id)}" ${i === 0 ? 'checked' : ''}>
           <span>${esc(o.nome)}${seloFrete(marcas, o)}<small>${esc(prazoTexto(o))}</small></span><span class="valor">${o.gratis ? '<b class="gratis">Grátis</b>' : dinheiro(o.preco, o.moeda)}</span></label>`).join('')
         + (opcoes.some((o) => o.demonstracao) ? '<p class="nota">Valores de demonstração.</p>' : '');
-      const escolher = () => { estado.freteCheckout = opcoes.find((o) => o.id === form.frete.value) || opcoes[0]; resumoCheckout(); };
+      const escolher = () => {
+        estado.freteCheckout = opcoes.find((o) => o.id === form.frete.value) || opcoes[0];
+        // Na retirada não precisa de rua e número.
+        const retirada = !!estado.freteCheckout?.retirada;
+        form.querySelectorAll('.so-entrega').forEach((el) => {
+          el.classList.toggle('oculto-retirada', retirada);
+          el.querySelectorAll('input[name=endereco], input[name=numero]').forEach((i) => { i.required = !retirada; });
+        });
+        resumoCheckout();
+      };
       alvo.querySelectorAll('input').forEach((r) => r.addEventListener('change', escolher));
       escolher();
     } catch (erro) {
@@ -1109,7 +1119,11 @@ function paginaCheckout() {
     // Tira vírgulas e espaços sobrando do endereço preenchido pelo CEP ("Rua X, ").
     if (dados.endereco) dados.endereco = dados.endereco.replace(/[\s,]+$/, '').replace(/,\s*,/g, ',').trim();
     let problema = '';
-    if (dados.pais === 'BR') {
+    if (estado.freteCheckout?.retirada) {
+      dados.endereco = 'Retirada em Ponte Nova (combinar pelo WhatsApp)';
+      dados.cidade = dados.cidade || 'Ponte Nova';
+      dados.numero = 's/n';
+    } else if (dados.pais === 'BR') {
       // No Brasil, número, complemento e bairro vêm em campos separados e viram uma linha só: "Rua X, 100 - apto 2, Centro".
       const numero = String(dados.numero || '').trim();
       if (dados.endereco && !numero) problema = 'Falta o número do endereço. Se não tiver número, escreva "s/n".';
@@ -1194,7 +1208,7 @@ function validarFormulario(d) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return 'Confira seu e-mail.';
   if (d.pais === 'BR' && limparCep(d.cep).length !== 8) return 'Confira o CEP.';
   if (!d.endereco || !d.cidade) return 'Preencha o endereço de entrega.';
-  if (d.pais === 'BR' && !/\d|s\/?n\b|sem n[uú]mero/i.test(d.endereco)) return 'Falta o número no endereço. Se não tiver número, escreva "s/n".';
+  if (d.pais === 'BR' && !estado.freteCheckout?.retirada && !/\d|s\/?n\b|sem n[uú]mero/i.test(d.endereco)) return 'Falta o número no endereço. Se não tiver número, escreva "s/n".';
   if (temEuropaNoCarrinho() && !PAISES_EUROPA.includes(d.pais)) return 'A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Tire essa peça do carrinho ou escolha um desses países.';
   if (!estado.freteCheckout) return 'Escolha uma opção de frete.';
   if (d.pagamento === 'boleto' && String(d.documento || '').replace(/\D/g, '').length < 11) return 'Para pagar com boleto, informe o CPF.';

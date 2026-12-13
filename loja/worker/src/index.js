@@ -17,7 +17,7 @@
 import { avisarCliente } from './emails.js';
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar,
+  limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar, comRetirada,
   calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
   ehDaEuropa, freteEuropaTabela, somarEnvioDoBrasil,
 } from '../../site/js/frete-calc.js';
@@ -100,7 +100,7 @@ async function calcularFrete(destino, itens, env, brinde = '') {
   if (cep.length !== 8) throw new ErroCliente('CEP inválido. Use 8 números.');
   const opcoes = env.MELHOR_ENVIO_TOKEN ? await freteMelhorEnvio(cep, itens, env) : freteBrasilTabela(tabelaFrete, cep, itens);
   const { totalProdutos } = calcularCarrinho(REGRAS, itens, { moeda: 'BRL', brinde });
-  return aplicarFreteGratis(REGRAS, opcoes, totalProdutos, 'BR');
+  return comRetirada(aplicarFreteGratis(REGRAS, opcoes, totalProdutos, 'BR'), cep);
 }
 
 // Europe Collection: preço real da Printful (POST /shipping/rates), em euro.
