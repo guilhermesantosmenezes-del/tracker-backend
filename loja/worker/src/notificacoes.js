@@ -155,7 +155,7 @@ const semDetalhe = (nome) => String(nome || '').replace(/\s*\(\)$/, '').replace(
 const outrasPecas = (n) => (n > 0 ? ` +${n} peça${n === 1 ? '' : 's'}` : '');
 
 // Venda paga (ou pedido de teste na loja de teste): notificação e, se o Resend estiver ligado, e-mail para a loja.
-export async function avisarVendaNova(env, pedido, { teste = false } = {}) {
+export async function avisarVendaNova(env, pedido, { teste = false, ensaio = false } = {}) {
   try {
     const ajustes = await lerAjustes(env);
     const itens = pedido.itens || [];
@@ -163,7 +163,7 @@ export async function avisarVendaNova(env, pedido, { teste = false } = {}) {
     const principal = itens[0];
     const c = pedido.cliente || {};
     const lugar = c.pais && c.pais !== 'BR' ? [c.cidade, c.pais].filter(Boolean).join(', ') : [c.cidade, c.estado].filter(Boolean).join('/');
-    const titulo = `${ICONE.venda} ${teste ? 'Pedido de teste' : 'Venda nova'}: ${dinheiro(pedido.total, pedido.moeda)}`;
+    const titulo = `${ICONE.venda} ${ensaio ? 'TESTE · ' : ''}${teste ? 'Pedido de teste' : 'Venda nova'}: ${dinheiro(pedido.total, pedido.moeda)}`;
     const texto = [
       principal ? `${principal.qtd > 1 ? `${principal.qtd}× ` : ''}${semDetalhe(principal.nome)}${outrasPecas(pecas - (Number(principal.qtd) || 1))}` : `${pecas} peça${pecas === 1 ? '' : 's'}`,
       lugar,
@@ -181,7 +181,7 @@ export async function avisarVendaNova(env, pedido, { teste = false } = {}) {
       const lista = itens.map((i) => `${i.qtd}× ${i.nome}`).join('\n');
       await enviarEmail(env, {
         para,
-        assunto: `${ICONE.venda} Venda nova: ${dinheiro(pedido.total, pedido.moeda)} (${pedido.numero})`,
+        assunto: `${ICONE.venda} ${ensaio ? 'TESTE · ' : ''}Venda nova: ${dinheiro(pedido.total, pedido.moeda)} (${pedido.numero})`,
         texto: `Venda paga na loja.\n\nPedido ${pedido.numero}\n${lista}\nTotal: ${dinheiro(pedido.total, pedido.moeda)}\nCliente: ${c.nome || ''}${lugar ? ` (${lugar})` : ''}\n${app ? `\nAbrir no app: ${app}` : ''}`,
       });
     }
