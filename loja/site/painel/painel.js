@@ -2560,6 +2560,61 @@ async function telaAcessos() {
 
 // ---------- ajustes ----------
 
+// ---------- Widget da Tela de Início (Scriptable) ----------
+
+async function scriptDoWidget(token) {
+  const modelo = await (await fetch('widget-scriptable.js', { cache: 'no-store' })).text();
+  const painel = new URL('./', location.href).href;
+  return modelo.replace('__API__', enderecoApi() || location.origin).replace('__CODIGO__', token).replace('__PAINEL__', painel);
+}
+
+async function telaWidget() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Widget do iPhone', { voltar: '#/ajustes' }) + carregando(2);
+  const r = await tentar(() => api.widget());
+  if (!viva() || !r) return;
+  let token = r.token;
+  $app.innerHTML = `${cabecalho('Widget do iPhone', { voltar: '#/ajustes' })}
+  <div class="tela">
+    <section class="cartao">
+      <p class="nota" style="margin-top:0">Mostra na Tela de Início a receita, as visitas, o ticket médio, a taxa de conversão e as vendas, igual ao da Nuvemshop, na cor da sua marca. Usa o app grátis <b>Scriptable</b>.</p>
+      <ol class="passos-widget">
+        <li>Instale o <a href="https://apps.apple.com/app/scriptable/id1405459188" target="_blank" rel="noopener">Scriptable</a> na App Store (grátis).</li>
+        <li>Toque em <b>Copiar código do widget</b> aqui embaixo.</li>
+        <li>No Scriptable, toque no <b>+</b>, cole o código, toque no nome lá em cima e chame de <b>Paranoia</b>. Toque em <b>OK</b>.</li>
+        <li>Na Tela de Início, segure num espaço vazio, toque em <b>Editar</b> &gt; <b>Adicionar widget</b> &gt; <b>Scriptable</b> e escolha o tamanho médio.</li>
+        <li>Segure o widget, toque em <b>Editar widget</b> e em <b>Script</b> escolha <b>Paranoia</b>. Em <b>Parameter</b>, deixe vazio para ver o dia de hoje, ou escreva <b>7</b> ou <b>30</b> para os últimos dias.</li>
+      </ol>
+      <button class="botao largo" id="copiar-widget">Copiar código do widget</button>
+    </section>
+    <section class="secao cartao">
+      <div class="titulo-secao" style="margin:0"><h2>Segurança</h2></div>
+      <p class="nota">O código só deixa ver esses números, não mexe em nada da loja. Se você perder o celular, gere um código novo: o antigo para de funcionar e é só copiar e colar de novo no Scriptable.</p>
+      <button class="botao claro largo" id="novo-widget">Gerar código novo</button>
+    </section>
+  </div>`;
+  // O iPhone só deixa copiar no próprio toque: o código fica pronto antes.
+  let texto = await scriptDoWidget(token).catch(() => '');
+  $('#copiar-widget').addEventListener('click', async (e) => {
+    const botao = e.currentTarget;
+    try {
+      if (!texto) texto = await scriptDoWidget(token);
+      await navigator.clipboard.writeText(texto);
+      vibrar();
+      botao.textContent = 'Copiado! Agora cole no Scriptable';
+      avisar('Código copiado. Abra o Scriptable e cole num script novo.');
+    } catch {
+      avisar('Não consegui copiar. Tente de novo.', true);
+    }
+  });
+  $('#novo-widget').addEventListener('click', async (e) => {
+    const sim = await perguntar({ titulo: 'Gerar código novo?', texto: 'O widget que já está no celular para de funcionar até você colar o código novo no Scriptable.', sim: 'Gerar código novo', nao: 'Cancelar', perigo: true });
+    if (!sim) return;
+    const n = await tentar(() => api.novoWidget(), e.currentTarget);
+    if (n) { token = n.token; texto = await scriptDoWidget(token).catch(() => ''); $('#copiar-widget').textContent = 'Copiar código do widget'; avisar('Código novo pronto. Copie e cole no Scriptable.'); }
+  });
+}
+
 async function telaAjustes() {
   const viva = presa();
   $app.innerHTML = cabecalho('Ajustes', { voltar: '#/' }) + carregando(3);
@@ -2569,7 +2624,7 @@ async function telaAjustes() {
   const dq = (n) => (r.desconto_quantidade || []).find((d) => d.minimo === n)?.percentual ?? '';
   $app.innerHTML = `${cabecalho('Ajustes', { voltar: '#/' })}
   <div class="tela">
-    ${catalogo ? '<a class="cartao linha-link" href="#/layout" style="margin-bottom:14px"><span><strong>Layout da loja</strong><small>Banners da capa, texto principal e cores</small></span><span class="seta"></span></a><a class="cartao linha-link" href="#/cupons" style="margin-bottom:14px"><span><strong>Cupons</strong><small>Códigos de desconto e quantos % cada um dá</small></span><span class="seta"></span></a>' : ''}
+    ${catalogo ? '<a class="cartao linha-link" href="#/layout" style="margin-bottom:14px"><span><strong>Layout da loja</strong><small>Banners da capa, texto principal e cores</small></span><span class="seta"></span></a><a class="cartao linha-link" href="#/cupons" style="margin-bottom:14px"><span><strong>Cupons</strong><small>Códigos de desconto e quantos % cada um dá</small></span><span class="seta"></span></a><a class="cartao linha-link" href="#/widget" style="margin-bottom:14px"><span><strong>Widget do iPhone</strong><small>Receita, visitas e vendas na Tela de Início</small></span><span class="seta"></span></a>' : ''}
     ${catalogo ? `<form id="form-regras" class="cartao">
       <div class="titulo-secao" style="margin:0"><h2>Regras da loja</h2></div>
       <label class="campo"><span>Frete grátis acima de</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" name="frete_gratis_acima" value="${r.frete_gratis_acima ?? ''}"></div></label>
@@ -2677,6 +2732,7 @@ function rotear() {
   if (partes[0] === 'clientes') return telaClientes();
   if (partes[0] === 'layout') return telaLayout();
   if (partes[0] === 'cupons') return telaCupons();
+  if (partes[0] === 'widget') { $abas.hidden = false; return telaWidget(); }
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
   if (partes[0] === 'acessos') return telaAcessos();

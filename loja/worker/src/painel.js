@@ -35,6 +35,7 @@ import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
+import { calcularWidget, janelas, novoTokenDoWidget, tokensIguais } from './widget.js';
 import { rotaNotificacoes, avisarVisitaNova, lerAjustes } from './notificacoes.js';
 
 class ErroAcesso extends Error {}
@@ -49,12 +50,13 @@ const FUSO_BRASIL_MS = -3 * 3600000;
 
 export async function rotaPainel(request, url, env, cors) {
   const caminho = url.pathname;
-  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/visita'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
+  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/visita', '/api/widget'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
   try {
     const m = request.method;
     if (m === 'GET' && caminho === '/api/catalogo') return json(catalogoPublico(await catalogoAtual(env)), 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
     if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors);
     if (m === 'POST' && caminho === '/api/visita') return await registrarVisita(request, env, cors);
+    if (m === 'GET' && caminho === '/api/widget') return json(await numerosDoWidget(env, url), 200, { ...cors, 'Cache-Control': 'no-store' });
     if (m === 'POST' && caminho === '/api/painel/entrar') return json(await entrar(await lerJson(request), env), 200, cors);
 
     await conferirToken(request, env);
@@ -70,6 +72,8 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'PUT categorias') r = await salvarCategorias(env, await lerJson(request));
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
     else if (rota === 'PUT layout') r = await salvarLayout(env, await lerJson(request));
+    else if (rota === 'GET widget') r = await tokenDoWidget(env, false);
+    else if (rota === 'POST widget') r = await tokenDoWidget(env, true);
     else if (rota === 'GET cupons') r = { cupons: await lerCupons(env) };
     else if (rota === 'PUT cupons/:chave') r = await salvarCupom(env, chave, await lerJson(request));
     else if (rota === 'DELETE cupons/:chave') r = await apagarCupom(env, chave);
@@ -576,6 +580,37 @@ async function resumo(env) {
       freteReal: Boolean(env.MELHOR_ENVIO_TOKEN),
     },
   };
+}
+
+// ---------- Widget da Tela de Início ----------
+
+async function tokenDoWidget(env, trocar) {
+  let token = trocar ? '' : await env.PEDIDOS.get('widget-token');
+  if (!token) {
+    token = novoTokenDoWidget();
+    await env.PEDIDOS.put('widget-token', token);
+  }
+  return { token };
+}
+
+async function numerosDoWidget(env, url) {
+  const guardado = await env.PEDIDOS.get('widget-token');
+  if (!tokensIguais(url.searchParams.get('t') || '', guardado || '')) throw new ErroAcesso('Código do widget inválido. Copie o script de novo no app.');
+  const periodo = ['7', '30'].includes(url.searchParams.get('periodo')) ? url.searchParams.get('periodo') : 'hoje';
+  const agora = Date.now();
+  const pedidos = await lerPedidos(env);
+  const vendas = pedidos.filter((p) => STATUS_VENDA.includes(p.status));
+  let visitas = { atual: 0, anterior: 0 };
+  if (env.ACESSOS) {
+    await prepararBanco(env);
+    const j = janelas(periodo, agora);
+    const contar = async ([de, ate]) => (await env.ACESSOS.prepare(
+      'SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE quando >= ? AND quando < ?',
+    ).bind(de, ate).first())?.n || 0;
+    visitas = { atual: await contar(j.atual), anterior: await contar(j.anterior) };
+  }
+  const catalogo = await catalogoAtual(env);
+  return calcularWidget({ vendas, visitas, periodo, agora, cor: catalogo?.layout?.cores?.destaque || '#e8c547' });
 }
 
 // ---------- Acessos (D1) ----------
