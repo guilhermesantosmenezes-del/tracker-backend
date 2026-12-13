@@ -151,7 +151,7 @@ function itensComProduto(itens) {
 function prazoTexto(o) {
   if (o.retirada) return `Pronto para retirar até ${janelaDeEntrega(0, diasProducao()).replace(/^chega até /, '')}. A gente combina pelo WhatsApp.`;
   const janela = o.dias ? janelaDeEntrega(o.dias, diasProducao()) : janelaDoPrazo(o.prazo, diasProducao());
-  return janela ? janela.replace(/^chega/, 'Chega') : o.prazo;
+  return janela ? janela.replace(/^chega/, 'Chega') : String(o.prazo || '');
 }
 
 const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];

@@ -127,7 +127,7 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
 // Frete grátis no Brasil acima do valor das regras, na opção mais barata.
 // Retirada grátis na loja em Ponte Nova (pedido do Guilherme). Aparece só para CEP de Minas Gerais (começa com 3).
 // O id 'retirada' é o que o app de gestão reconhece.
-export const RETIRADA = { id: 'retirada', nome: 'Retirar em Ponte Nova', preco: 0, prazo: 0, retirada: true };
+export const RETIRADA = { id: 'retirada', nome: 'Retirar em Ponte Nova', preco: 0, prazo: '', retirada: true };
 export function comRetirada(opcoes, cep) {
   return limparCep(cep).startsWith('3') ? [...opcoes, { ...RETIRADA, gratis: true }] : opcoes;
 }
