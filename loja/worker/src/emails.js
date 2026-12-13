@@ -75,6 +75,26 @@ export function idiomaDoPedido(pedido) {
   return pedido?.moeda === 'EUR' || (pedido?.itens || []).some((i) => i.europa) ? 'en' : 'pt';
 }
 
+// Retirada em Ponte Nova (frete.id 'retirada'): "enviado" vira "pronto para retirar", sem rastreio.
+const ETAPAS_RETIRADA = {
+  embalado: {
+    assunto: (n) => `Seu pedido ${n} está embalado`,
+    titulo: 'Pedido embalado',
+    texto: 'Suas peças estão prontas e embaladas. Logo você recebe o aviso de que já pode retirar.',
+  },
+  enviado: {
+    assunto: (n) => `Seu pedido ${n} está pronto para retirar`,
+    titulo: 'Pronto para retirar',
+    texto: 'Seu pedido já pode ser retirado em Ponte Nova (MG). Chame a gente no WhatsApp (31) 99871-7209 para combinar o dia e o horário.',
+  },
+  entregue: {
+    assunto: (n) => `Pedido ${n} retirado`,
+    titulo: 'Pedido retirado',
+    texto: 'Seu pedido foi retirado. Obrigado! Se algo não estiver certo, responda este e-mail ou fale com a gente no WhatsApp.',
+  },
+};
+export const ehRetirada = (pedido) => pedido?.frete?.id === 'retirada';
+
 export const ETAPAS_COM_EMAIL = Object.keys(ETAPAS);
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -87,11 +107,11 @@ export function linkDeRastreio(codigo) {
 
 export function montarEmail(pedido, status, siteUrl = '', fotos = {}) {
   const idioma = idiomaDoPedido(pedido);
-  const etapa = (idioma === 'en' ? ETAPAS_EN : ETAPAS)[status];
+  const etapa = (ehRetirada(pedido) && ETAPAS_RETIRADA[status]) || (idioma === 'en' ? ETAPAS_EN : ETAPAS)[status];
   if (!etapa) return null;
   const w = PALAVRAS[idioma];
   const nome = (pedido.cliente?.nome || '').split(' ')[0];
-  const rastreio = status === 'enviado' ? pedido.rastreio : '';
+  const rastreio = status === 'enviado' && !ehRetirada(pedido) ? pedido.rastreio : '';
   const link = rastreio ? (pedido.linkRastreio || linkDeRastreio(rastreio)) : '';
   const conta = siteUrl ? `${siteUrl}/#/conta` : '';
   const itens = (pedido.itens || []).map((i) => `${i.qtd}× ${i.nome}`);
