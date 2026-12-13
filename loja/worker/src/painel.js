@@ -25,7 +25,7 @@
 //   KV "PEDIDOS": pedidos, catálogo editado, matérias e fotos (1.000 gravações por dia de graça: sobra).
 //   D1 "ACESSOS": uma linha por visita (100 mil gravações por dia de graça).
 
-import { avisarCliente } from './emails.js';
+import { avisarCliente, montarEmail, enviarEmail } from './emails.js';
 import { devolverPagamento } from './devolucao.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
@@ -76,6 +76,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
     else if (rota === 'GET esperas') r = await esperas(env);
     else if (rota === 'GET agora') r = await quemEstaAgora(env);
+    else if (rota === 'POST email-teste') r = await emailDeTeste(env, await lerJson(request));
     else if (recurso === 'notificacoes' && (r = await rotaNotificacoes(env, m, chave, m === 'GET' ? null : await lerJson(request).catch(() => ({}))))) { /* resposta em r */ }
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
@@ -766,4 +767,24 @@ function exigirKv(env) {
 
 async function lerJson(request) {
   try { return await request.json(); } catch { throw new ErroCliente('Pedido mal formatado.'); }
+}
+
+// Manda um e-mail de exemplo (pedido pago) para o lojista conferir se o Resend está ligado.
+async function emailDeTeste(env, corpo) {
+  const para = String(corpo?.para || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(para)) throw new ErroCliente('Digite um e-mail válido.');
+  const catalogo = await catalogoAtual(env);
+  const prod = (catalogo.produtos || []).find((p) => p.categoria === 'camiseta' && !p.esgotado) || catalogo.produtos?.[0];
+  const v = prod?.variantes?.find((x) => x.disponivel !== false) || prod?.variantes?.[0];
+  const preco = v?.preco || 119.9;
+  const pedido = {
+    numero: 'TESTE', moeda: 'BRL', cliente: { nome: 'Teste', email: para },
+    itens: [{ id: prod?.id, variante: v?.id, nome: `${prod?.nome || 'Camiseta'} (${(v?.valores || []).join(', ')})`, qtd: 1, preco }],
+    subtotal: preco, descontos: 0, frete: { nome: 'PAC (Correios)', preco: 0 }, total: preco,
+  };
+  const fotos = prod?.miniatura ? { [prod.id]: String(prod.miniatura).startsWith('http') ? prod.miniatura : `${env.SITE_URL}/${String(prod.miniatura).replace(/^\//, '')}` } : {};
+  const email = montarEmail(pedido, 'pago', env.SITE_URL, fotos);
+  const r = await enviarEmail(env, { para, assunto: `[Teste] ${email.assunto}`, texto: email.texto, html: email.html });
+  if (!r.ok) throw new ErroCliente(`O e-mail não saiu: ${r.motivo}.`);
+  return { ok: true };
 }

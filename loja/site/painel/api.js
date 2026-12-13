@@ -48,6 +48,7 @@ const real = {
   desativarNotificacoes: (endpoint) => chamar('/api/painel/notificacoes', { metodo: 'DELETE', corpo: { endpoint } }),
   ajustesNotificacoes: async (ajustes) => (await chamar('/api/painel/notificacoes/ajustes', { metodo: 'PUT', corpo: ajustes })).ajustes,
   testarNotificacao: () => chamar('/api/painel/notificacoes/teste', { metodo: 'POST', corpo: {} }),
+  emailTeste: async (para) => chamar('/api/painel/email-teste', { metodo: 'POST', corpo: { para } }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   salvarCategorias: async (categorias) => (await chamar('/api/painel/categorias', { metodo: 'PUT', corpo: { categorias } })).categorias,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
@@ -279,6 +280,7 @@ const demonstracao = {
     guardarDemo(); await espera();
     return lista;
   },
+  async emailTeste() { await espera(); return { ok: true }; },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },
   async enviarImagem(blob) {

@@ -1690,6 +1690,13 @@ async function telaAjustes() {
       <button class="botao largo" style="margin-top:16px">Salvar regras</button>
     </form>` : ''}
 
+    ${catalogo ? `<form id="form-email-teste" class="secao cartao">
+      <div class="titulo-secao" style="margin:0"><h2>E-mails da loja</h2></div>
+      <p class="nota">Manda um e-mail de exemplo (pedido pago) para conferir se os e-mails estão saindo.</p>
+      <label class="campo"><span>Mandar para</span><input class="entrada" type="email" name="para" inputmode="email" autocomplete="email" required value="${esc(localStorage.getItem('painel-email-teste') || '')}"></label>
+      <button class="botao claro largo" style="margin-top:10px">Enviar e-mail de teste</button>
+    </form>` : ''}
+
     <section class="secao cartao" id="secao-notificacoes"><div class="titulo-secao" style="margin:0"><h2>Notificações</h2></div><p class="nota">Carregando…</p></section>
 
     <section class="secao cartao">
@@ -1720,6 +1727,13 @@ async function telaAjustes() {
     };
     const salvas = await tentar(() => api.salvarRegras(regras), e.submitter);
     if (salvas) { estado.catalogo.regras = salvas; vibrar(); avisar('Regras salvas. A loja atualiza em até 1 minuto.'); }
+  });
+  $('#form-email-teste')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const para = new FormData(e.target).get('para').trim();
+    localStorage.setItem('painel-email-teste', para);
+    const ok = await tentar(() => api.emailTeste(para), e.submitter);
+    if (ok) { vibrar(); avisar(`E-mail enviado para ${para}. Olhe também o spam.`); }
   });
   $('#salvar-api').addEventListener('click', () => {
     const v = $('#api').value.trim();
