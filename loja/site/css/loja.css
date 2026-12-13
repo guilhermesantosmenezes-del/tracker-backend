@@ -299,6 +299,10 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .topo-conta:hover { color: var(--destaque); }
 .conta { max-width: 640px; }
 .conta-form { display: grid; gap: 14px; margin: 24px 0; }
+.entrar-google { margin: 24px 0 0; }
+.entrar-google #botao-google { min-height: 44px; }
+.entrar-google .ou { display: flex; align-items: center; gap: 12px; margin: 20px 0 0; font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
+.entrar-google .ou::before, .entrar-google .ou::after { content: ''; flex: 1; height: 1px; background: currentColor; opacity: .35; }
 .conta-form label span { display: block; margin-bottom: 6px; font: 700 12px var(--mono); text-transform: uppercase; letter-spacing: .06em; color: var(--cinza); }
 .conta-titulo { font-size: 24px; margin: 32px 0 14px; }
 .conta-pedido { padding: 16px; border: 1px solid var(--linha); background: var(--preto-2); margin-bottom: 12px; }

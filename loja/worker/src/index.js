@@ -619,6 +619,7 @@ function gerarNumeroPedido() {
 function configuracaoPublica(env) {
   return {
     mercadopagoPublicKey: env.MERCADOPAGO_PUBLIC_KEY || null,
+    googleClientId: env.GOOGLE_CLIENT_ID || null,
     paypalClientId: env.PAYPAL_CLIENT_ID || null,
     paypalSandbox: env.PAYPAL_SANDBOX === 'sim',
   };

@@ -1,6 +1,7 @@
 // Conta do cliente na loja: criar conta, entrar e ver os próprios pedidos.
 //   POST /api/conta/criar   { nome, email, senha, telefone?, v?, s? } -> token
 //   POST /api/conta/entrar  { email, senha, v?, s? } -> token
+//   POST /api/conta/google  { credencial, v?, s? } -> token (Entrar com Google; cria a conta se não existir)
 //   GET  /api/conta         dados e pedidos de quem entrou (token no cabeçalho Authorization)
 //
 // Senhas: nunca guardadas. Guardamos só um "resumo" (PBKDF2 com sal próprio e um segredo do servidor).
@@ -26,6 +27,7 @@ export async function rotaConta(request, url, env, cors) {
     let r;
     if (rota === 'POST /api/conta/criar') r = await criarConta(await lerJson(request), env);
     else if (rota === 'POST /api/conta/entrar') r = await entrar(await lerJson(request), env);
+    else if (rota === 'POST /api/conta/google') r = await entrarComGoogle(await lerJson(request), env);
     else if (rota === 'GET /api/conta') r = await minhaConta(request, env);
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
@@ -116,6 +118,7 @@ async function criarConta(corpo, env) {
 async function entrar(corpo, env) {
   const email = emailLimpo(corpo.email);
   const cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
+  if (cliente && !cliente.senha) throw Object.assign(new ErroCliente('Essa conta entra pelo Google. Toque em "Entrar com Google".'), { status: 401 });
   const confere = cliente && iguais(await resumoDaSenha(String(corpo.senha || ''), cliente.sal, env), cliente.senha);
   if (!confere) {
     await new Promise((ok) => setTimeout(ok, 700)); // atrasa quem tenta adivinhar
@@ -127,6 +130,54 @@ async function entrar(corpo, env) {
     await env.PEDIDOS.put(chaveCliente(email), JSON.stringify(cliente));
   }
   return { token: await gerarToken(email, env), nome: cliente.nome, email, visitante };
+}
+
+// ---------- Entrar com Google ----------
+// O botão do Google (no navegador) devolve um "ID token" assinado pelo Google. Aqui conferimos a
+// assinatura com as chaves públicas do Google, se é para a nossa loja (GOOGLE_CLIENT_ID) e se o
+// e-mail foi verificado. Conta com o mesmo e-mail é a mesma conta: os pedidos antigos aparecem.
+const b64url = (t) => Uint8Array.from(atob(t.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(t.length / 4) * 4, '=')), (c) => c.charCodeAt(0));
+let chavesGoogle = { ate: 0, chaves: [] };
+
+async function chavesDoGoogle() {
+  if (chavesGoogle.ate > Date.now()) return chavesGoogle.chaves;
+  const r = await fetch('https://www.googleapis.com/oauth2/v3/certs');
+  if (!r.ok) throw new ErroCliente('Não deu para falar com o Google agora. Tente de novo.');
+  const idade = Number((r.headers.get('cache-control') || '').match(/max-age=(\d+)/)?.[1] || 3600);
+  chavesGoogle = { ate: Date.now() + idade * 1000, chaves: (await r.json()).keys || [] };
+  return chavesGoogle.chaves;
+}
+
+export async function conferirTokenDoGoogle(credencial, clientId, agora = Date.now(), chaves = null) {
+  const partes = String(credencial || '').split('.');
+  if (partes.length !== 3) throw new ErroCliente('Login do Google inválido.');
+  let cabecalho, dados;
+  try {
+    cabecalho = JSON.parse(new TextDecoder().decode(b64url(partes[0])));
+    dados = JSON.parse(new TextDecoder().decode(b64url(partes[1])));
+  } catch { throw new ErroCliente('Login do Google inválido.'); }
+  const jwk = (chaves || (await chavesDoGoogle())).find((k) => k.kid === cabecalho.kid);
+  if (!jwk || cabecalho.alg !== 'RS256') throw new ErroCliente('Login do Google inválido.');
+  const chave = await crypto.subtle.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['verify']);
+  const ok = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', chave, b64url(partes[2]), codificador.encode(`${partes[0]}.${partes[1]}`));
+  if (!ok) throw new ErroCliente('Login do Google inválido.');
+  if (!['accounts.google.com', 'https://accounts.google.com'].includes(dados.iss)) throw new ErroCliente('Login do Google inválido.');
+  if (dados.aud !== clientId) throw new ErroCliente('Login do Google inválido.');
+  if (!(Number(dados.exp) * 1000 > agora)) throw new ErroCliente('O login do Google expirou. Tente de novo.');
+  if (!dados.email || dados.email_verified === false || dados.email_verified === 'false') throw new ErroCliente('Seu e-mail do Google não está confirmado.');
+  return { email: emailLimpo(dados.email), nome: texto(dados.name || dados.given_name || '', 120) };
+}
+
+async function entrarComGoogle(corpo, env) {
+  if (!env.GOOGLE_CLIENT_ID) throw new ErroCliente('O login com Google ainda não está ligado.');
+  const { email, nome } = await conferirTokenDoGoogle(corpo.credencial, env.GOOGLE_CLIENT_ID);
+  let cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
+  if (!cliente) cliente = { nome: nome || email.split('@')[0], email, telefone: '', criadoEm: new Date().toISOString() };
+  cliente.google = true;
+  const visitante = await ligarVisitante(env, cliente, corpo);
+  if (visitante) cliente.visitante = visitante;
+  await env.PEDIDOS.put(chaveCliente(email), JSON.stringify(cliente));
+  return { token: await gerarToken(email, env), nome: cliente.nome, email, visitante: cliente.visitante || null };
 }
 
 // Só o que o cliente precisa ver do próprio pedido.

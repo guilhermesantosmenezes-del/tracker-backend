@@ -247,7 +247,7 @@ test('pagamento dentro do site: Pix com QR, status e cartão aprovado marca como
   const PEDIDOS = kvFalso();
   const env = { MERCADOPAGO_ACCESS_TOKEN: 'mp', MERCADOPAGO_PUBLIC_KEY: 'APP_USR-pub', PAYPAL_CLIENT_ID: 'pp-id', PAYPAL_SANDBOX: 'sim', SITE_URL: 'https://loja.teste', API_URL: 'https://api.teste', PEDIDOS };
   const config = await (await chamar('/api/config', null, env, 'GET')).json();
-  assert.deepEqual(config, { mercadopagoPublicKey: 'APP_USR-pub', paypalClientId: 'pp-id', paypalSandbox: true });
+  assert.deepEqual(config, { mercadopagoPublicKey: 'APP_USR-pub', googleClientId: null, paypalClientId: 'pp-id', paypalSandbox: true });
 
   // Pix: o pedido nasce sem preferência e sem link
   simularApis({});

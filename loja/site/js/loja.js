@@ -1540,6 +1540,7 @@ function formularioConta(modo, aviso = '') {
     <section class="pagina conta">
       <h1>${criar ? 'Criar conta' : 'Entrar'}</h1>
       <p class="nota">${criar ? 'Com a conta você acompanha seus pedidos e o rastreio.' : 'Entre para ver seus pedidos e o rastreio.'}</p>
+      <div id="entrar-google" class="entrar-google" hidden><div id="botao-google"></div><p class="ou"><span>ou com e-mail</span></p></div>
       <form id="form-conta" class="conta-form" novalidate>
         ${criar ? '<label><span>Nome</span><input class="campo" name="nome" autocomplete="name" required></label>' : ''}
         <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
@@ -1552,6 +1553,7 @@ function formularioConta(modo, aviso = '') {
       <p class="nota">Use o mesmo e-mail das suas compras. Veja a <a href="#/privacidade">privacidade</a>.</p>
     </section>`;
   document.getElementById('trocar-modo').addEventListener('click', (e) => { e.preventDefault(); formularioConta(criar ? 'entrar' : 'criar'); });
+  ligarBotaoGoogle(criar);
   document.getElementById('form-conta').addEventListener('submit', async (e) => {
     e.preventDefault();
     const botao = e.submitter;
@@ -1570,6 +1572,49 @@ function formularioConta(modo, aviso = '') {
       botao.disabled = false;
     }
   });
+}
+
+// "Entrar com Google" (Google Identity Services). Só aparece quando o servidor tem GOOGLE_CLIENT_ID.
+// O Google devolve um token assinado; o servidor confere e entra na conta do mesmo e-mail (ou cria).
+let configPublica = null;
+function carregarScript(src) {
+  return new Promise((ok, falhou) => {
+    if (document.querySelector(`script[src="${src}"]`)) return window.google?.accounts ? ok() : document.querySelector(`script[src="${src}"]`).addEventListener('load', ok);
+    const s = document.createElement('script');
+    s.src = src; s.async = true; s.onload = ok; s.onerror = falhou;
+    document.head.append(s);
+  });
+}
+async function ligarBotaoGoogle(criar) {
+  try {
+    if (!configPublica) configPublica = await fetch(`${API}/api/config`).then((r) => (r.ok ? r.json() : {}));
+    const clientId = configPublica.googleClientId;
+    const caixa = document.getElementById('entrar-google');
+    if (!clientId || !caixa) return;
+    await carregarScript('https://accounts.google.com/gsi/client');
+    if (!document.getElementById('botao-google')) return; // a pessoa já saiu da página
+    google.accounts.id.initialize({
+      client_id: clientId,
+      ux_mode: 'popup',
+      callback: async ({ credential }) => {
+        const erro = document.getElementById('erro-conta');
+        try {
+          const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
+          localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
+          mostrarConta();
+          avisar(`Oi, ${r.nome.split(' ')[0]}!`);
+          paginaConta();
+        } catch (falha) {
+          if (erro) { erro.textContent = falha.message; erro.hidden = false; }
+        }
+      },
+    });
+    const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
+    google.accounts.id.renderButton(document.getElementById('botao-google'), {
+      theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
+    });
+    caixa.hidden = false;
+  } catch { /* sem Google: fica só o e-mail e senha */ }
 }
 
 function liberarContador(enviar) {
