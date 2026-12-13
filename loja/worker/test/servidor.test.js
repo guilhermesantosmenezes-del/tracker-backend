@@ -267,6 +267,9 @@ test('pagamento dentro do site: Pix com QR, status e cartão aprovado marca como
   const enviado = JSON.parse(chamadas[0].opcoes.body);
   assert.equal(enviado.transaction_amount, pix.total); // o valor do navegador (1) é ignorado
   assert.equal(enviado.external_reference, pix.numero);
+  const expira = Date.parse(enviado.date_of_expiration);
+  assert.match(enviado.date_of_expiration, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}-03:00$/);
+  assert.ok(Math.abs(expira - Date.now() - 30 * 60e3) < 60e3); // Pix vale 30 minutos
   assert.ok(chamadas[0].opcoes.headers['X-Idempotency-Key'].startsWith(pix.numero));
   assert.equal((await (await chamar(`/api/pedido/${pix.numero}/status`, null, env, 'GET')).json()).status, 'aguardando pagamento');
 

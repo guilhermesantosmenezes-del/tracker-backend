@@ -112,7 +112,10 @@ async function pagarPix(corpo, o, mostrarErro) {
   const relogio = setInterval(() => {
     const resta = Math.max(0, fim - Date.now());
     if (!document.body.contains(tempo)) return clearInterval(relogio);
-    tempo.textContent = `O código vale por mais ${Math.floor(resta / 60e3)}:${String(Math.floor(resta / 1e3) % 60).padStart(2, '0')}.`;
+    const h = Math.floor(resta / 3600e3);
+    const m = Math.floor(resta / 60e3) % 60;
+    const s = String(Math.floor(resta / 1e3) % 60).padStart(2, '0');
+    tempo.textContent = `O código vale por mais ${h ? `${h}h${String(m).padStart(2, '0')}` : `${m}:${s}`}.`;
     if (!resta) { clearInterval(relogio); mostrarErro('O código Pix expirou. Volte e gere outro.'); }
   }, 1000);
   if (o.demo) { corpo.querySelector('#simular').addEventListener('click', () => { clearInterval(relogio); o.aoPagar(o.pedido.numero, false); }); return; }

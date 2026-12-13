@@ -576,6 +576,11 @@ function validarCliente(c) {
 
 // ---------- Utilidades ----------
 
+// "2026-12-13T03:30:00.000-03:00", o formato que o Mercado Pago pede para datas.
+function horarioDeBrasilia(ms) {
+  return `${new Date(ms - 3 * 3600e3).toISOString().slice(0, 23)}-03:00`;
+}
+
 function comErroCliente(fn) {
   try { return fn(); } catch (e) { throw new ErroCliente(e.message); }
 }
@@ -631,6 +636,8 @@ async function rotaPagarMercadoPago(corpo, env) {
       ...(payer.identification?.number ? { identification: { type: String(payer.identification.type || 'CPF').slice(0, 10), number: String(payer.identification.number).replace(/\D/g, '').slice(0, 20) } } : {}),
       ...(ehBoleto && payer.address ? { address: payer.address } : {}),
     },
+    // Pix vale 30 minutos (o mínimo do Mercado Pago; sem isso ele dá 24 horas).
+    ...(ehPix ? { date_of_expiration: horarioDeBrasilia(Date.now() + 30 * 60e3) } : {}),
     ...(ehPix || ehBoleto ? {} : {
       token: String(f.token).slice(0, 200),
       installments: Math.max(1, Math.min(12, Math.trunc(Number(f.installments) || 1))),
