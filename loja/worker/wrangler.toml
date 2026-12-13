@@ -20,6 +20,8 @@ SITE_URL = "https://suaparanoia.com.br"
 SITES_PERMITIDOS = "https://suaparanoia.com.br,https://www.suaparanoia.com.br,https://loja-paranoia.suaparanoia.workers.dev"
 # Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
 API_URL = "https://loja-paranoia-api.suaparanoia.workers.dev"
+# "Entrar com Google" (cliente OAuth Web do Google Cloud; origens suaparanoia.com.br e www).
+GOOGLE_CLIENT_ID = "314110871993-i926a153r7uu4d4scsr6gu2b42ltcgor.apps.googleusercontent.com"
 # CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
 CEP_ORIGEM = "35430205"
 CONTATO_EMAIL = "contato@suaparanoia.com.br"

@@ -1391,7 +1391,8 @@ const SOBRE = `
 
 const TROCAS = `
   <p><strong>Envio.</strong> Cada peça é produzida em até 5 dias úteis depois da confirmação do pagamento e então vai para a transportadora que você escolheu. A data de entrega aparece no checkout, antes de você pagar, já contando a produção. Você recebe o código de rastreio por e-mail.</p>
-  <p><strong>Exterior.</strong> Enviamos para fora do Brasil pelos Correios. Taxas de importação do país de destino ficam por conta de quem recebe.</p>
+  <p><strong>Europe Collection.</strong> Produzida e enviada pela Printful de dentro da Europa, para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.</p>
+  <p><strong>Retirada.</strong> Em Minas Gerais você pode retirar grátis em Ponte Nova. A gente combina o horário pelo WhatsApp.</p>
   <p><strong>Trocas.</strong> Você tem 7 dias depois de receber para pedir troca ou devolução, como manda o Código de Defesa do Consumidor. A peça precisa estar sem uso e com etiqueta.</p>
   <p class="nota">Texto provisório: confira com a política atual da loja.</p>`;
 
@@ -1428,6 +1429,7 @@ function rotear() {
   else if (caminho === '/sobre') paginaTexto('Sobre', SOBRE);
   else if (caminho === '/trocas') paginaTexto('Trocas e envio', TROCAS);
   else if (caminho === '/conta') paginaConta();
+  else if (caminho === '/termos') paginaTexto('Termos de uso', TERMOS);
   else if (caminho === '/privacidade') {
     paginaTexto('Privacidade', PRIVACIDADE);
     document.getElementById('nao-contar').addEventListener('click', (e) => {
@@ -1640,14 +1642,30 @@ function avisoDePrivacidade() {
   }));
 }
 
+const QUEM_SOMOS = 'PARANOIA, CNPJ 52.045.305/0001-13, Rua Farmacêutico Antônio Vieira Duarte Lanna, 12, apto 401, Guarapiranga, Ponte Nova, MG, CEP 35430-205. E-mail <a href="mailto:contato@suaparanoia.com.br">contato@suaparanoia.com.br</a>, WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>';
+
 const PRIVACIDADE = `
-  <p><strong>Pedidos.</strong> Para entregar sua compra guardamos nome, e-mail, telefone, endereço e CPF. Esses dados só são usados para o envio, a nota e o contato sobre o pedido. O pagamento é feito no Mercado Pago ou no PayPal: a loja nunca vê o número do seu cartão.</p>
-  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Não guardamos IP, nome ou e-mail e não sabemos quem você é. As visitas ficam guardadas por 90 dias.</p>
-  <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Quem compra não recebe. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
+  <p>Esta política vale para o site suaparanoia.com.br. Quem cuida dos seus dados é a ${QUEM_SOMOS}.</p>
+  <p><strong>Pedidos.</strong> Para entregar sua compra guardamos nome, e-mail, telefone, endereço e CPF. Esses dados são usados para o envio, a nota fiscal e o contato sobre o pedido, e são passados só para quem precisa deles: a transportadora (pelo Melhor Envio) e, nas peças da Europe Collection, a Printful, que produz e envia. O pagamento é feito no Mercado Pago ou no PayPal: a loja nunca vê o número do seu cartão.</p>
+  <p><strong>E-mails.</strong> Mandamos e-mails sobre o seu pedido (confirmação, produção, envio, entrega). Novidades e cupons só para quem se inscreveu na lista, e dá para sair pelo link de cada e-mail.</p>
   <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
+  <p><strong>Entrar com Google.</strong> Se você escolher entrar com o Google, recebemos do Google só o seu nome e o seu e-mail, para criar ou abrir a sua conta. Não recebemos sua senha do Google nem acesso a outros dados ou serviços da sua conta Google, e não usamos esses dados para outra coisa.</p>
+  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Não guardamos IP e não sabemos quem você é, a não ser que você entre na sua conta. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
+  <p><strong>Seus direitos (LGPD).</strong> Você pode pedir para ver, corrigir ou apagar seus dados, ou retirar um consentimento, pelo e-mail ou WhatsApp acima. Dados de pedidos ficam guardados pelo tempo que a lei fiscal exige.</p>
   <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>
-  <p>Dúvidas ou pedidos sobre seus dados (LGPD): fale com a gente pelo WhatsApp <a href="https://wa.me/5531998717209" rel="noopener">(31) 99871-7209</a>.</p>
-  <p class="nota">Texto provisório: confira antes de publicar.</p>`;
+  <p class="nota">Atualizada em 13/12/2026.</p>`;
+
+const TERMOS = `
+  <p>Estes termos valem para as compras no site suaparanoia.com.br, da ${QUEM_SOMOS}.</p>
+  <p><strong>Produtos e preços.</strong> Os preços estão em reais na loja do Brasil e em euro na Europe Collection. O valor final, com frete e descontos, aparece no checkout antes de você pagar. As fotos mostram a peça real; a cor pode variar um pouco de tela para tela.</p>
+  <p><strong>Pagamento.</strong> No Brasil: Pix, cartão (até 12x, com as parcelas sem juros indicadas no site) e boleto, pelo Mercado Pago. Europe Collection: cartão ou PayPal. O pedido começa a ser produzido depois que o pagamento é aprovado.</p>
+  <p><strong>Produção e entrega.</strong> Cada peça é produzida em até 5 dias úteis depois do pagamento e então vai para a transportadora escolhida. A data mostrada no checkout já conta a produção. Em Minas Gerais dá para retirar grátis em Ponte Nova, combinando pelo WhatsApp. A loja do Brasil entrega só no Brasil. A Europe Collection é produzida e enviada pela Printful, só para Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido.</p>
+  <p><strong>Brindes e cupons.</strong> Com camiseta no carrinho, você pode escolher 1 brinde por pedido, pelo preço indicado no checkout. Cupons valem nas condições escritas em cada um e não se somam ao desconto por quantidade.</p>
+  <p><strong>Trocas e devoluções.</strong> Você tem 7 dias depois de receber para desistir da compra ou pedir troca, como manda o Código de Defesa do Consumidor. A peça precisa estar sem uso e com etiqueta. Se a peça vier com defeito, a gente resolve. O dinheiro volta pela mesma forma de pagamento.</p>
+  <p><strong>Conta.</strong> Você é responsável pelos dados que informa e pela sua senha. Seus dados são tratados como na <a href="#/privacidade">Política de privacidade</a>.</p>
+  <p><strong>Contato.</strong> Qualquer problema, fale com a gente pelo e-mail ou WhatsApp acima antes de tudo.</p>
+  <p class="nota">Atualizados em 13/12/2026.</p>`;
 
 async function iniciar() {
   try {
