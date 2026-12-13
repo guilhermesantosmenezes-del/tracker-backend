@@ -192,6 +192,7 @@ function telaEntrar(erro = '') {
 async function telaInicio() {
   const viva = presa();
   $app.innerHTML = cabecalho('Paranoia', { grande: true, direita: `<a class="icone-botao" href="#/ajustes" aria-label="Ajustes">${ICONE.ajustes}</a>` }) + carregando(3);
+  garantirCatalogo().catch(() => {}); // traz a cor de destaque da loja para o app
   const r = await tentar(() => api.resumo());
   if (!r) return;
   if (!viva()) return;
@@ -932,6 +933,7 @@ async function telaLayout() {
     const salvo = await tentar(() => api.salvarLayout(dados()), e.currentTarget);
     if (!salvo) return;
     estado.catalogo.layout = salvo;
+    aplicarCorDoApp(salvo?.cores?.destaque);
     l.padrao = false;
     mudou = false;
     $('#publicar').classList.remove('mudou');
@@ -981,7 +983,7 @@ async function imagemParaStories(p) {
   while (g.measureText(p.nome.toUpperCase()).width > 960 && tamanho > 40) { tamanho -= 4; g.font = `800 ${tamanho}px Archivo, "Helvetica Neue", Arial, sans-serif`; }
   g.fillText(p.nome.toUpperCase(), 540, 1530);
   const preco = menorPreco(p);
-  if (preco) { g.fillStyle = '#e8c547'; g.font = '700 64px "Courier Prime", "Courier New", monospace'; g.fillText(dinheiro(preco), 540, 1640); }
+  if (preco) { g.fillStyle = corDoApp(); g.font = '700 64px "Courier Prime", "Courier New", monospace'; g.fillText(dinheiro(preco), 540, 1640); }
   g.fillStyle = '#ebe5d6'; g.font = '700 40px "Courier Prime", "Courier New", monospace';
   g.fillText('suaparanoia.com.br', 540, 1820);
   return new Promise((ok) => tela.toBlob(ok, 'image/png'));
@@ -1629,8 +1631,19 @@ async function telaCategorias() {
 
 async function garantirCatalogo(forcar = false) {
   if (!estado.catalogo || forcar) estado.catalogo = await api.catalogo();
+  aplicarCorDoApp(estado.catalogo?.layout?.cores?.destaque);
   return estado.catalogo;
 }
+
+// O amarelo do app segue a cor de destaque da loja (Layout > Identidade da marca > Cores).
+// Fica guardada no aparelho para o app já abrir com a cor certa.
+function corDoApp() { return getComputedStyle(document.documentElement).getPropertyValue('--acento').trim() || '#e8c547'; }
+function aplicarCorDoApp(cor) {
+  const valida = /^#[0-9a-f]{6}$/i.test(cor || '') ? cor : '';
+  if (valida) document.documentElement.style.setProperty('--acento', valida); else document.documentElement.style.removeProperty('--acento');
+  try { if (valida) localStorage.setItem('paranoia-app-cor', valida); else localStorage.removeItem('paranoia-app-cor'); } catch { /* sem localStorage */ }
+}
+try { const guardada = localStorage.getItem('paranoia-app-cor'); if (guardada) document.documentElement.style.setProperty('--acento', guardada); } catch { /* sem localStorage */ }
 
 // Excluir: pergunta antes, tira do catálogo e avisa. Pedidos antigos guardam nome e preço da peça,
 // e o servidor guarda nome e foto do produto excluído para o pedido continuar mostrando a miniatura.
