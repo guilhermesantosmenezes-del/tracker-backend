@@ -183,8 +183,19 @@ async function fotosDosItens(env, pedido) {
 // Logo da loja (branco, fundo transparente) no topo de todos os e-mails.
 export const LOGO_EMAIL = '<img src="https://suaparanoia.com.br/img/logo.png" width="160" alt="PARANOIA" style="display:block;width:160px;height:auto;margin:0 0 28px;border:0">';
 
+// O amarelo dos e-mails segue a cor de destaque escolhida no app (Layout > Identidade da marca > Cores).
+export async function comCorDaMarca(env, html) {
+  if (!html) return html;
+  try {
+    const { catalogoAtual } = await import('./painel.js');
+    const cor = (await catalogoAtual(env))?.layout?.cores?.destaque;
+    return /^#[0-9a-f]{6}$/i.test(cor || '') ? html.replaceAll('#e8c547', cor) : html;
+  } catch { return html; }
+}
+
 export async function enviarEmail(env, { para, assunto, texto, html, copiaOculta }) {
   if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return { ok: false, motivo: 'e-mail ainda não configurado' };
+  html = await comCorDaMarca(env, html);
   try {
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST',

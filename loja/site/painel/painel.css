@@ -560,3 +560,17 @@ textarea.entrada { resize: vertical; font-family: inherit; }
   .ed-painel-corpo { padding-top: 16px; }
   .ed-previa { padding: 20px; }
 }
+.ed-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 12px; background: var(--sup); }
+.ed-abas button { padding: 10px 6px; border: 0; border-radius: 9px; background: none; color: var(--suave); font: 700 13px/1.1 var(--larga); cursor: pointer; }
+.ed-abas button[aria-selected="true"] { background: var(--sup-2); color: var(--texto); }
+.ed-pagina { margin: 0 2px 10px; color: var(--suave); font-size: 13px; }
+.ed-pagina b { color: var(--texto); }
+.ed-conteudo > .ed-item { margin-bottom: 8px; }
+.ed-conteudo .lista-secoes + .ed-dica { margin-top: 12px; }
+.fontes-opcoes { display: grid; gap: 8px; }
+.fonte-opcao { display: grid; gap: 6px; padding: 14px 16px; border: 2px solid transparent; border-radius: var(--raio); background: var(--sup); color: var(--texto); text-align: left; cursor: pointer; }
+.fonte-opcao[aria-checked="true"] { border-color: var(--acento); }
+.fonte-opcao:disabled { opacity: .45; cursor: not-allowed; }
+.fonte-amostra { font-size: 28px; line-height: 1.15; }
+.fonte-opcao small { color: var(--suave); font-size: 12.5px; }
+.cor-destaque { display: grid; place-items: center; color: #1b1b1b; font: 800 13px/1 var(--larga); }

@@ -75,3 +75,17 @@ test('normalizarLayout guarda cores da marca e a barra de anúncio, recusando va
   assert.deepEqual(l.cores, { destaque: '#c9eb3f', fundo: '' });
   assert.deepEqual(l.anuncio, { ativo: true, texto: 'Frete grátis', link: '' });
 });
+
+test('normalizarLayout aceita só as fontes da lista', () => {
+  assert.deepEqual(normalizarLayout({ fontes: { titulo: 'metalmania', texto: 'poppins' } }).fontes, { titulo: 'metalmania', texto: 'poppins' });
+  assert.deepEqual(normalizarLayout({ fontes: { titulo: 'Comic Sans', texto: '<x>' } }).fontes, { titulo: 'manufacturing', texto: 'atual' });
+});
+
+test('e-mails trocam o amarelo pela cor de destaque escolhida no app', async () => {
+  const { comCorDaMarca } = await import('../src/emails.js');
+  const semCor = kvFalso();
+  assert.equal(await comCorDaMarca({ PEDIDOS: semCor }, '<a style="background:#e8c547">x</a>'), '<a style="background:#e8c547">x</a>');
+  const comCor = kvFalso();
+  await comCor.put('catalogo', JSON.stringify({ produtos: [], regras: {}, layout: { cores: { destaque: '#c9eb3f' } } }));
+  assert.equal(await comCorDaMarca({ PEDIDOS: comCor }, '<a style="background:#e8c547">x</a>'), '<a style="background:#c9eb3f">x</a>');
+});

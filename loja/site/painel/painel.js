@@ -434,7 +434,7 @@ function layoutParaEditar(catalogo) {
     banners: (l.banners?.length ? l.banners : [CAPA_DO_SITE]).map((b) => ({ ...b })),
     titulo: l.titulo || 'Bad Vibes',
     texto: l.texto || `${catalogo.regras?.slogan || 'Bad days, todos os dias'}. Estampas autorais, feitas em Minas.`,
-    corTitulo: l.corTitulo || '#e8c547',
+    corTitulo: l.corTitulo && l.corTitulo !== '#e8c547' ? l.corTitulo : '',
     corTexto: l.corTexto || '#ebe5d6',
     pretoEBranco: l.pretoEBranco !== false,
     segundos: l.segundos || 6,
@@ -465,6 +465,21 @@ const ICONE_ARRASTAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="
 const ICONE_CELULAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18.5h2"/></svg>';
 const ICONE_COMPUTADOR = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4" width="19" height="12" rx="1.5"/><path d="M8 20h8M12 16v4"/></svg>';
 
+// Fontes que dá para escolher (os arquivos estão em ../fonts e ../css/fontes.css; a mesma lista no site e no servidor).
+const FONTES_APP = {
+  titulo: [
+    { id: 'manufacturing', nome: 'Manufacturing Consent (atual)', familia: "'Manufacturing Consent', serif" },
+    { id: 'unifraktur', nome: 'UnifrakturCook', familia: "'UnifrakturCook', serif" },
+    { id: 'metalmania', nome: 'Metal Mania', familia: "'Metal Mania', serif" },
+  ],
+  texto: [
+    { id: 'atual', nome: 'Archivo e Courier (atual)', familia: "'Archivo', system-ui, sans-serif" },
+    { id: 'montserrat', nome: 'Montserrat', familia: "'Montserrat', sans-serif" },
+    { id: 'poppins', nome: 'Poppins', familia: "'Poppins', sans-serif" },
+    { id: 'lufga', nome: 'Lufga', familia: "'Lufga', 'Poppins', sans-serif", bloqueada: true, nota: 'paga, falta a licença' },
+  ],
+};
+
 function secoesParaEditar(layout) {
   const salvas = Array.isArray(layout?.secoes) ? layout.secoes.filter((s) => SECOES_HOME.some((x) => x.id === s?.id)) : [];
   const ids = salvas.map((s) => s.id);
@@ -486,7 +501,9 @@ async function telaLayout() {
   let celularDiferente = l.banners.some((b) => b.celular && b.computador && b.celular !== b.computador);
   const info = {}; // tamanho e peso de cada foto: "0:celular" -> { largura, altura, peso, avisos }
   let ver = 'celular';
-  let tela = 'menu'; // menu | cores | cabecalho | inicio | secao:<id>
+  let tela = 'menu'; // menu | cores | tipografia | cabecalho | secao:<id>
+  let aba = 'secoes'; // abas do menu, como na Nuvemshop: Seções da página | Identidade da marca
+  l.fontes = { titulo: catalogo.layout?.fontes?.titulo || 'manufacturing', texto: catalogo.layout?.fontes?.texto || 'atual' };
   let gavetaAberta = true;
   let mudou = false;
   perguntaAoSair = () => mudou;
@@ -561,9 +578,11 @@ async function telaLayout() {
     const pesada = d.peso > PESO_IDEAL_KB * 1024;
     return `<small class="medida${pesada ? ' alerta' : ''}">${d.largura} × ${d.altura} px · ${kb(d.peso)}</small>${(d.avisos || []).map((a) => `<small class="medida alerta">${esc(a)}</small>`).join('')}`;
   };
+  // Título e frase da capa podem seguir a cor de destaque (valor vazio): é o padrão, para tudo mudar junto.
   const seletorCor = (campo, valor, cores = CORES_PRONTAS) => `<div class="cores-prontas" role="group">
+    ${campo === 'corTitulo' || campo === 'corTexto' ? `<button type="button" class="cor-pronta cor-destaque" data-cor-campo="${campo}" data-cor="" style="--c:${l.cores.destaque || '#e8c547'}" aria-label="Igual à cor de destaque" title="Igual à cor de destaque" aria-pressed="${!valor}"><span>D</span></button>` : ''}
     ${cores.map(([c, nome]) => `<button type="button" class="cor-pronta" data-cor-campo="${campo}" data-cor="${c}" style="--c:${c}" aria-label="${nome}" title="${nome}" aria-pressed="${valor === c}"></button>`).join('')}
-    <label class="cor-livre" aria-label="Outra cor"><input type="color" data-cor-livre="${campo}" value="${valor || cores[0][0]}"><span>Outra</span></label>
+    <label class="cor-livre" aria-label="Outra cor"><input type="color" data-cor-livre="${campo}" value="${valor || l.cores.destaque || cores[0][0]}"><span>Outra</span></label>
   </div>`;
   const fotoBanner = (b, i, tipo) => `<div class="banner-foto ${tipo}">
     <span class="rotulo-foto">${tipo === 'computador' && !celularDiferente ? 'Imagem' : `Imagem para ${MEDIDAS_BANNER[tipo].rotulo.toLowerCase()}`}</span>
@@ -598,12 +617,35 @@ async function telaLayout() {
   const telas = {
     menu: () => ({
       titulo: 'Editar layout',
-      corpo: `<div class="ed-lista">
-        ${linhaMenu('cores', 'Cores da sua marca', 'Cor de destaque e fundo da loja')}
-        ${linhaMenu('cabecalho', 'Cabeçalho', 'Faixa de aviso no topo')}
-        ${linhaMenu('inicio', 'Página inicial', 'Banners e ordem das seções')}
-      </div>
-      ${l.padrao ? '' : '<button type="button" class="ed-link-perigo" id="layout-padrao">Voltar ao layout padrão</button>'}`,
+      corpo: `<div class="ed-abas" role="tablist">
+          <button type="button" role="tab" data-aba-ed="secoes" aria-selected="${aba === 'secoes'}">Seções</button>
+          <button type="button" role="tab" data-aba-ed="marca" aria-selected="${aba === 'marca'}">Identidade da marca</button>
+        </div>
+        ${aba === 'secoes' ? `<p class="ed-pagina">Página: <b>Início</b></p>
+          ${linhaMenu('cabecalho', 'Cabeçalho', 'Faixa de aviso no topo')}
+          <ol class="lista-secoes" id="lista-secoes">${l.secoes.map((s, i) => {
+            const def = SECOES_HOME.find((x) => x.id === s.id);
+            return `<li class="secao-item${s.ativo ? '' : ' desligada'}" data-i="${i}">
+              <span class="arrastar" data-arrastar="${i}" aria-hidden="true">${ICONE_ARRASTAR}</span>
+              <button type="button" class="secao-abrir" data-ir="secao:${s.id}"><strong>${esc(def.nome)}</strong><small>${s.ativo ? esc(def.resumo) : 'Escondida'}</small></button>
+              <button type="button" class="icone-botao olho" data-olho="${s.id}" aria-pressed="${s.ativo}" aria-label="${s.ativo ? 'Esconder' : 'Mostrar'} ${esc(def.nome)}">${s.ativo ? ICONE_OLHO : ICONE_OLHO_FECHADO}</button>
+            </li>`;
+          }).join('')}</ol>
+          <p class="ed-dica">Arraste pelo <span class="ed-ic">${ICONE_ARRASTAR}</span> para mudar a ordem. O olho mostra ou esconde a seção.</p>`
+        : `<div class="ed-lista">
+          ${linhaMenu('cores', 'Cores', 'Cor de destaque e fundo da loja')}
+          ${linhaMenu('tipografia', 'Tipografia', `Títulos: ${esc(FONTES_APP.titulo.find((f) => f.id === l.fontes.titulo)?.nome || '')} · Texto: ${esc(FONTES_APP.texto.find((f) => f.id === l.fontes.texto)?.nome || '')}`)}
+        </div>`}
+        ${l.padrao ? '' : '<button type="button" class="ed-link-perigo" id="layout-padrao">Voltar ao layout padrão</button>'}`,
+    }),
+    tipografia: () => ({
+      titulo: 'Tipografia',
+      volta: 'menu',
+      corpo: ['titulo', 'texto'].map((tipo) => `<h3 class="ed-subtitulo">${tipo === 'titulo' ? 'Fonte dos títulos' : 'Fonte do texto'}</h3>
+        <div class="fontes-opcoes" role="radiogroup">${FONTES_APP[tipo].map((f) => `<button type="button" role="radio" class="fonte-opcao" data-fonte="${tipo}:${f.id}" aria-checked="${l.fontes[tipo] === f.id}" ${f.bloqueada ? 'disabled' : ''}>
+          <span class="fonte-amostra" style="font-family:${f.familia}${tipo === 'texto' ? ';font-size:15px' : ''}">${tipo === 'titulo' ? 'Bad Vibes' : 'Camiseta oversized, malha 240 g. Ação, ç e acentos.'}</span>
+          <small>${esc(f.nome)}${f.nota ? ` · ${esc(f.nota)}` : ''}</small>
+        </button>`).join('')}</div>`).join(''),
     }),
     cores: () => ({
       titulo: 'Cores da sua marca',
@@ -619,22 +661,9 @@ async function telaLayout() {
         <p class="nota">Em branco, fica a mensagem de hoje (a que aparece em cinza).</p>
         <label class="campo"><span>Link</span>${seletorLink(l.anuncio.link, 'id="anuncio-link"')}</label>`,
     }),
-    inicio: () => ({
-      titulo: 'Página inicial',
-      volta: 'menu',
-      corpo: `<p class="ed-dica">Ordem das seções: arraste pelo <span class="ed-ic">${ICONE_ARRASTAR}</span> para mudar a ordem, toque no olho para mostrar ou esconder e toque no nome para editar.</p>
-        <ol class="lista-secoes" id="lista-secoes">${l.secoes.map((s, i) => {
-          const def = SECOES_HOME.find((x) => x.id === s.id);
-          return `<li class="secao-item${s.ativo ? '' : ' desligada'}" data-i="${i}">
-            <span class="arrastar" data-arrastar="${i}" aria-hidden="true">${ICONE_ARRASTAR}</span>
-            <button type="button" class="secao-abrir" data-ir="secao:${s.id}"><strong>${esc(def.nome)}</strong><small>${s.ativo ? esc(def.resumo) : 'Escondida'}</small></button>
-            <button type="button" class="icone-botao olho" data-olho="${s.id}" aria-pressed="${s.ativo}" aria-label="${s.ativo ? 'Esconder' : 'Mostrar'} ${esc(def.nome)}">${s.ativo ? ICONE_OLHO : ICONE_OLHO_FECHADO}</button>
-          </li>`;
-        }).join('')}</ol>`,
-    }),
     capa: () => ({
       titulo: 'Carrossel de banners',
-      volta: 'inicio',
+      volta: 'menu',
       corpo: `<div class="cartao medidas">
           <strong>Tamanho das imagens</strong>
           <p><b>Computador:</b> ${MEDIDAS_BANNER.computador.largura} × ${MEDIDAS_BANNER.computador.altura} px, deitada</p>
@@ -657,7 +686,7 @@ async function telaLayout() {
       const campos = Object.keys(def.campos || {});
       return {
         titulo: def.nome,
-        volta: 'inicio',
+        volta: 'menu',
         corpo: `<label class="chave"><span class="rotulo">Mostrar na página inicial<small>${esc(def.resumo)}</small></span><input type="checkbox" data-ativo="${id}" ${s.ativo ? 'checked' : ''}></label>
           ${campos.length ? campos.map((c) => `<label class="campo"><span>${ROTULOS_SECAO[c]}</span>${c === 'texto'
             ? `<textarea class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" rows="4" placeholder="${esc(def.campos[c])}">${esc(s[c] || '')}</textarea>`
@@ -679,7 +708,8 @@ async function telaLayout() {
     $('#ed-painel-corpo').scrollTop = 0;
     if (id === 'capa') { desenharBanners(); ligarCapa(); }
     if (tela === 'cabecalho') ligarCabecalho();
-    if (tela === 'inicio') ligarArrastar();
+    if (tela === 'menu' && aba === 'secoes') ligarArrastar();
+    if (tela === 'tipografia') ligarFontes();
     ligarCores();
   }
 
@@ -694,6 +724,16 @@ async function telaLayout() {
     };
     $$('[data-cor-campo]').forEach((b) => b.addEventListener('click', () => escolherCor(b.dataset.corCampo, b.dataset.cor)));
     $$('[data-cor-livre]').forEach((inp) => inp.addEventListener('input', () => escolherCor(inp.dataset.corLivre, inp.value)));
+  }
+
+  function ligarFontes() {
+    $$('[data-fonte]').forEach((b) => b.addEventListener('click', () => {
+      const [tipo, id] = b.dataset.fonte.split(':');
+      l.fontes[tipo] = id;
+      $$(`[data-fonte^="${tipo}:"]`).forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+      vibrar();
+      marcar();
+    }));
   }
 
   function ligarCabecalho() {
@@ -843,6 +883,8 @@ async function telaLayout() {
 
   const painel = $('#ed-painel-corpo');
   painel.addEventListener('click', async (e) => {
+    const abaEd = e.target.closest('[data-aba-ed]');
+    if (abaEd) { aba = abaEd.dataset.abaEd; desenharPainel(); return; }
     const ir = e.target.closest('[data-ir]');
     const olho = e.target.closest('[data-olho]');
     if (ir) {

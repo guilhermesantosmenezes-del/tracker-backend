@@ -172,7 +172,7 @@ async function pagarCartao(corpo, o, mostrarErro) {
     initialization: { amount: o.pedido.total, payer: { email: o.cliente.email } },
     customization: {
       paymentMethods: { maxInstallments: 12 },
-      visual: { style: { theme: 'dark', customVariables: { baseColor: '#e8c547', formBackgroundColor: '#2c2c2c' } } },
+      visual: { style: { theme: 'dark', customVariables: { baseColor: getComputedStyle(document.documentElement).getPropertyValue('--destaque').trim() || '#e8c547', formBackgroundColor: '#2c2c2c' } } },
     },
     callbacks: {
       onReady: () => {},

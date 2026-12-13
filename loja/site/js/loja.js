@@ -505,7 +505,8 @@ const CAPA_PADRAO = {
 function capaDaHome() {
   const layout = estado.layout || {};
   const banners = layout.banners?.length ? layout.banners : [{ ...CAPA_PADRAO, padrao: true }];
-  const cor = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
+  // Amarelo antigo (#e8c547) = seguir a cor de destaque: trocar o destaque no app muda tudo que era amarelo.
+  const cor = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') && v.toLowerCase() !== '#e8c547' ? v : '');
   const estilo = [cor(layout.corTitulo) && `--capa-titulo:${layout.corTitulo}`, cor(layout.corTexto) && `--capa-texto:${layout.corTexto}`].filter(Boolean).join(';');
   const texto = layout.texto || `${estado.regras.slogan || ''}. Estampas autorais, feitas em Minas.`;
   const foto = (b, i) => {
@@ -1799,13 +1800,24 @@ async function iniciar() {
   iniciarCaptura();
 }
 
-// Cores da marca e barra de anúncio, escolhidas no app (Layout > Cores da sua marca / Cabeçalho).
+// Fontes que o app deixa escolher (css/fontes.css). Lufga é paga: só entra quando houver o arquivo com licença.
+const FONTES = {
+  titulo: { manufacturing: '', unifraktur: "'UnifrakturCook', 'Manufacturing Consent', serif", metalmania: "'Metal Mania', 'Manufacturing Consent', serif" },
+  texto: { atual: '', montserrat: "'Montserrat', system-ui, sans-serif", poppins: "'Poppins', system-ui, sans-serif", lufga: "'Lufga', 'Poppins', system-ui, sans-serif" },
+};
+
+// Cores, fontes e faixa do topo, escolhidas no app (Layout > Identidade da marca / Cabeçalho).
 function aplicarMarca() {
   const cores = estado.layout?.cores || {};
   const raiz = document.documentElement.style;
   const cor = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
   if (cor(cores.destaque)) raiz.setProperty('--destaque', cores.destaque); else raiz.removeProperty('--destaque');
   if (cor(cores.fundo)) { raiz.setProperty('--preto', cores.fundo); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cores.fundo); } else raiz.removeProperty('--preto');
+  const fontes = estado.layout?.fontes || {};
+  const titulo = FONTES.titulo[fontes.titulo] || '';
+  const texto = FONTES.texto[fontes.texto] || '';
+  if (titulo) raiz.setProperty('--marca', titulo); else raiz.removeProperty('--marca');
+  if (texto) { raiz.setProperty('--texto', texto); raiz.setProperty('--mono', texto); } else { raiz.removeProperty('--texto'); raiz.removeProperty('--mono'); }
   // Faixa do topo (#aviso-topo): sem nada salvo no app, fica o texto que já vem no index.html.
   const faixa = document.getElementById('aviso-topo');
   if (!faixa) return;

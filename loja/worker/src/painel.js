@@ -387,6 +387,10 @@ function normalizarSecoes(lista) {
   return secoes;
 }
 
+// Fontes que o app deixa escolher (os arquivos ficam em site/fonts, a lista igual em site/js/loja.js FONTES).
+const FONTES_TITULO = ['manufacturing', 'unifraktur', 'metalmania'];
+const FONTES_TEXTO = ['atual', 'montserrat', 'poppins', 'lufga'];
+
 export function normalizarLayout(corpo = {}) {
   const banners = (Array.isArray(corpo.banners) ? corpo.banners : []).slice(0, LIMITE_BANNERS).map((b) => {
     const celular = urlFoto(b?.celular) || '';
@@ -412,6 +416,10 @@ export function normalizarLayout(corpo = {}) {
     cores: {
       destaque: COR.test(corpo.cores?.destaque || '') ? corpo.cores.destaque.toLowerCase() : '',
       fundo: COR.test(corpo.cores?.fundo || '') ? corpo.cores.fundo.toLowerCase() : '',
+    },
+    fontes: {
+      titulo: FONTES_TITULO.includes(corpo.fontes?.titulo) ? corpo.fontes.titulo : 'manufacturing',
+      texto: FONTES_TEXTO.includes(corpo.fontes?.texto) ? corpo.fontes.texto : 'atual',
     },
     anuncio: (() => {
       const link = texto(corpo.anuncio?.link, 300);
