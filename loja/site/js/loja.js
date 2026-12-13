@@ -400,6 +400,7 @@ function paginaInicial() {
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
     </section>
+    ${secaoIntegracoes()}
     <section class="secao drop">
       <div>
         <h2>Próximo drop</h2>
@@ -432,6 +433,52 @@ function paginaInicial() {
   mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   carregarInstagram();
+  animarIntegracoes();
+}
+
+// Como pagar e receber: cartões que chegam desfocados do centro e se espalham (pedido do Guilherme:
+// "animação mostrando as integrações"). Sem animação para quem pediu menos movimento no aparelho.
+function secaoIntegracoes() {
+  const cartoes = [
+    ['pix', 'Pix', 'Aprovado na hora, QR Code aqui no site'],
+    ['cartao', 'Cartão', `Até ${estado.regras.parcelas_max || 12}x, ${parcelas()}x sem juros`],
+    ['boleto', 'Boleto', 'Compensa em até 3 dias úteis'],
+    ['mp', 'Mercado Pago', 'Você paga sem sair da loja'],
+    ['frete', 'Correios · Jadlog · J&T', 'Frete e prazo pelo Melhor Envio'],
+    ['retira', 'Retirada grátis', 'Em Ponte Nova, combinada no WhatsApp'],
+    ['google', 'Google', 'Entre na sua conta com um toque'],
+    ['prod', 'Produção', 'Cada peça em até 5 dias úteis'],
+    ['whats', 'WhatsApp', '(31) 99871-7209'],
+  ];
+  return `<section class="secao integracoes" id="integracoes" aria-labelledby="integracoes-titulo">
+      <div class="secao-titulo"><h2 id="integracoes-titulo">Pagar e receber</h2><span>Tudo dentro do site</span></div>
+      <ul class="integracoes-palco">
+        <li class="integracao logo int-logo" style="--i:0"><div><img src="img/logo.webp" alt="PARANOIA" width="640" height="306" loading="lazy"></div></li>
+        ${cartoes.map(([tipo, titulo, texto], i) => `<li class="integracao int-${tipo}" style="--i:${i + 4}"><div><strong>${esc(titulo)}</strong><span>${esc(texto)}</span></div></li>`).join('')}
+      </ul>
+    </section>`;
+}
+
+function animarIntegracoes() {
+  const palco = document.querySelector('.integracoes-palco');
+  if (!palco || matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  // O logo aparece primeiro; cada cartão sai de trás dele, grande e desfocado, e vai para o seu lugar.
+  const posicionar = () => {
+    const centro = palco.querySelector('.integracao.logo').getBoundingClientRect();
+    palco.querySelectorAll('.integracao:not(.logo)').forEach((c) => {
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--de-x', `${centro.left + centro.width / 2 - (r.left + r.width / 2)}px`);
+      c.style.setProperty('--de-y', `${centro.top + centro.height / 2 - (r.top + r.height / 2)}px`);
+    });
+  };
+  posicionar();
+  palco.classList.add('preparado');
+  const observador = new IntersectionObserver(([e]) => {
+    if (!e.isIntersecting) return;
+    observador.disconnect();
+    requestAnimationFrame(() => palco.classList.add('ativo'));
+  }, { threshold: 0.35 });
+  observador.observe(palco);
 }
 
 // Feed do @sua.paranoia: só busca quando a pessoa chega perto da seção, para não pesar a abertura.
@@ -1542,7 +1589,7 @@ function formularioConta(modo, aviso = '') {
     <section class="pagina conta">
       <h1>${criar ? 'Criar conta' : 'Entrar'}</h1>
       <p class="nota">${criar ? 'Com a conta você acompanha seus pedidos e o rastreio.' : 'Entre para ver seus pedidos e o rastreio.'}</p>
-      <div id="entrar-google" class="entrar-google" hidden><div id="botao-google"></div><p class="ou"><span>ou com e-mail</span></p></div>
+      <div id="entrar-google" class="entrar-google" hidden><div class="google-intro" aria-hidden="true">${LOGO_GOOGLE}</div><div id="botao-google"></div><p class="ou"><span>ou com e-mail</span></p></div>
       <form id="form-conta" class="conta-form" novalidate>
         ${criar ? '<label><span>Nome</span><input class="campo" name="nome" autocomplete="name" required></label>' : ''}
         <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
@@ -1587,6 +1634,14 @@ function carregarScript(src) {
     document.head.append(s);
   });
 }
+// Logo oficial do Google (as quatro cores), animado por partes no CSS.
+const LOGO_GOOGLE = `<svg viewBox="0 0 48 48" width="56" height="56">
+  <path class="g-vermelho" fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+  <path class="g-azul" fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/>
+  <path class="g-amarelo" fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/>
+  <path class="g-verde" fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+</svg>`;
+
 async function ligarBotaoGoogle(criar) {
   try {
     if (!configPublica) configPublica = await fetch(`${API}/api/config`).then((r) => (r.ok ? r.json() : {}));
@@ -1616,6 +1671,12 @@ async function ligarBotaoGoogle(criar) {
       theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
     });
     caixa.hidden = false;
+    // O "G" monta peça por peça e depois dá lugar ao botão.
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) caixa.classList.add('pronto');
+    else {
+      requestAnimationFrame(() => caixa.classList.add('animando'));
+      setTimeout(() => caixa.classList.add('pronto'), 1300);
+    }
   } catch { /* sem Google: fica só o e-mail e senha */ }
 }
 
