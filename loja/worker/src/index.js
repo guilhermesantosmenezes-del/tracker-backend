@@ -62,6 +62,7 @@ export default {
       else if (rota === 'GET /api/admin/printful') resposta = await rotaAdminPrintful(request, env);
       else if (rota === 'GET /api/admin/agencias') resposta = await rotaAdminAgencias(request, url, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else if (rota === 'GET /api/status/mercadopago') resposta = await conferirMercadoPago(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
       else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
       else if (request.method === 'GET' && /^\/api\/pedido\/[A-Za-z0-9-]{4,40}\/status$/.test(url.pathname)) resposta = await statusDoPedido(url.pathname.split('/')[3], env);
@@ -497,6 +498,21 @@ async function rotaAdminAgencias(request, url, env) {
 }
 
 // Diagnóstico: os produtos da loja na Printful, com os ids das variações (só com a senha do app).
+// Confere se o Access Token do Mercado Pago funciona. Só devolve sim/não, nada da conta.
+async function conferirMercadoPago(env) {
+  if (!env.MERCADOPAGO_ACCESS_TOKEN) return { configurado: false };
+  const cab = { Authorization: `Bearer ${env.MERCADOPAGO_ACCESS_TOKEN}` };
+  const r = await fetch('https://api.mercadopago.com/v1/payment_methods', { headers: cab });
+  const busca = await fetch('https://api.mercadopago.com/v1/payments/search?limit=1', { headers: cab });
+  return {
+    configurado: true,
+    producao: String(env.MERCADOPAGO_ACCESS_TOKEN).startsWith('APP_USR-'),
+    chaveFunciona: r.ok,
+    apiPagamentosFunciona: busca.ok,
+    pix: r.ok ? (await r.json()).some((m) => m.id === 'pix') : null,
+  };
+}
+
 async function rotaAdminPrintful(request, env) {
   const senha = (request.headers.get('Authorization') || '').replace(/^Bearer /, '');
   if (!env.ADMIN_SENHA || !senhasIguais(senha, env.ADMIN_SENHA)) throw new ErroCliente('Senha errada.');
