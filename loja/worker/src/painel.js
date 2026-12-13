@@ -413,7 +413,7 @@ async function alterarPedido(env, numeroPedido, corpo) {
   let mudouStatus = false;
   if (corpo.status !== undefined) {
     if (!STATUS_PEDIDO.includes(corpo.status)) throw new ErroCliente('Status inválido.');
-    if (corpo.status === 'enviado' && !pedido.rastreio) throw new ErroCliente('Digite o código de rastreio para marcar como enviado. O cliente recebe esse código por e-mail.');
+    if (corpo.status === 'enviado' && !pedido.rastreio && pedido.frete?.id !== 'retirada') throw new ErroCliente('Digite o código de rastreio para marcar como enviado. O cliente recebe esse código por e-mail.');
     if (corpo.status !== pedido.status) {
       pedido.historico = [...(pedido.historico || []), { status: corpo.status, em: agora }];
       pedido.status = corpo.status;
@@ -422,7 +422,7 @@ async function alterarPedido(env, numeroPedido, corpo) {
   }
   if (corpo.nota !== undefined) pedido.nota = texto(corpo.nota, 1000);
   // Avisa o cliente por e-mail quando a etapa muda, ou quando o código de rastreio é corrigido depois do envio.
-  const corrigiuRastreio = !mudouStatus && pedido.status === 'enviado' && pedido.rastreio && pedido.rastreio !== rastreioAntes;
+  const corrigiuRastreio = !mudouStatus && pedido.status === 'enviado' && pedido.frete?.id !== 'retirada' && pedido.rastreio && pedido.rastreio !== rastreioAntes;
   let aviso = null;
   if (mudouStatus && pedido.status === 'pago') {
     await esquecerCarrinho(env, pedido.cliente?.email);

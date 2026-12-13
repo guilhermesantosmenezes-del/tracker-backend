@@ -451,6 +451,7 @@ async function secaoNotificacoes() {
 const A_ENVIAR = ['pago', 'em produção', 'embalado'];
 const STATUS_MANUAIS = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
 const NOME_ETAPA = { devolvido: 'Devolvido', pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado' };
+const NOME_ETAPA_RETIRADA = { enviado: 'Pronto p/ retirar', entregue: 'Retirado' };
 const ICONE_EMAIL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="vertical-align:-2px"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 const CLASSE_STATUS = { 'aguardando pagamento': 'aguardando', 'em análise': 'aguardando', pago: 'pago', 'em produção': 'pago', embalado: 'pago', enviado: 'enviado', entregue: 'entregue', cancelado: 'cancelado', recusado: 'recusado', devolvido: 'devolvido' };
 const TEXTO_STATUS = { pago: 'pago · produzir', 'demonstração (sem cobrança)': 'teste · sem cobrança' };
@@ -526,9 +527,11 @@ async function telaPedido(numero) {
   const passos = [['Pedido feito', p.criadoEm], ...(p.historico || []).map((h) => [h.status, h.em])];
 
   const avisoEmail = c.email ? `<p class="nota" style="margin:10px 0 0">${ICONE_EMAIL} ${esc(c.email)} recebe um e-mail.</p>` : '<p class="nota" style="margin:10px 0 0">Este pedido não tem e-mail, então ninguém é avisado.</p>';
+  const retirada = p.frete?.id === 'retirada';
+  const nomeEtapa = (s) => (retirada && NOME_ETAPA_RETIRADA[s]) || NOME_ETAPA[s];
   const etapas = `<ol class="etapas" aria-label="Etapas">${['pago', 'em produção', 'embalado', 'enviado', 'entregue'].map((s, i, todas) => {
     const atual = todas.indexOf(p.status);
-    return `<li class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${esc(NOME_ETAPA[s])}</li>`;
+    return `<li class="${i < atual ? 'feita' : i === atual ? 'atual' : ''}">${esc(nomeEtapa(s))}</li>`;
   }).join('')}</ol>`;
   let acoes = '';
   if (p.status === 'pago') {
@@ -541,6 +544,21 @@ async function telaPedido(numero) {
     acoes = `<div class="cartao secao">
       ${etapas}
       <button class="botao largo" style="margin-top:14px" data-status="embalado">Marcar como embalado</button>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'embalado' && retirada) {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <p class="nota" style="margin:12px 0 0"><strong>Retirada em Ponte Nova.</strong> Não precisa de etiqueta nem rastreio.</p>
+      <button class="botao largo" style="margin-top:12px" data-status="enviado">Avisar que está pronto para retirar</button>
+      <a class="botao claro largo pequeno" style="margin-top:10px" href="${zapDoCliente(c.telefone, `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA está pronto para retirar. Qual dia e horário fica bom para você?`)}" target="_blank" rel="noopener">Combinar no WhatsApp</a>
+      ${avisoEmail}
+    </div>`;
+  } else if (p.status === 'enviado' && retirada) {
+    acoes = `<div class="cartao secao">
+      ${etapas}
+      <a class="botao claro largo pequeno" style="margin-top:12px" href="${zapDoCliente(c.telefone, `Oi, ${primeiroNome}! Seu pedido ${p.numero} da PARANOIA está pronto para retirar. Qual dia e horário fica bom para você?`)}" target="_blank" rel="noopener">Combinar no WhatsApp</a>
+      <button class="botao largo" style="margin-top:8px" data-status="entregue">Marcar como retirado</button>
       ${avisoEmail}
     </div>`;
   } else if (p.status === 'embalado') {
@@ -628,7 +646,7 @@ async function telaPedido(numero) {
     <section class="secao">
       <div class="titulo-secao"><h2>Histórico</h2></div>
       <div class="cartao"><ol class="linha-tempo">${passos.map(([s, em]) => `<li class="feito">${esc(s[0].toUpperCase() + s.slice(1))}<small>${new Date(em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</small></li>`).join('')}</ol>
-      ${(p.avisos || []).length ? `<p class="nota" style="margin:6px 0 6px">E-mails para o cliente</p><ul class="avisos-email">${p.avisos.slice().reverse().map((a) => `<li class="${a.ok ? 'ok' : 'falhou'}">${esc(NOME_ETAPA[a.status] || a.status)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}<small>${a.ok ? 'enviado' : `não foi: ${esc(a.motivo)}`}</small></li>`).join('')}</ul>` : ''}
+      ${(p.avisos || []).length ? `<p class="nota" style="margin:6px 0 6px">E-mails para o cliente</p><ul class="avisos-email">${p.avisos.slice().reverse().map((a) => `<li class="${a.ok ? 'ok' : 'falhou'}">${esc(nomeEtapa(a.status) || a.status)} · ${new Date(a.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}<small>${a.ok ? 'enviado' : `não foi: ${esc(a.motivo)}`}</small></li>`).join('')}</ul>` : ''}
       ${p.rastreio ? `<p class="nota" style="margin:4px 0 0">Rastreio: <b style="color:var(--texto)">${esc(p.rastreio)}</b></p>` : ''}</div>
     </section>
 
