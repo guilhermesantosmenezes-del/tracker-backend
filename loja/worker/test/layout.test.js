@@ -67,3 +67,11 @@ test('normalizarLayout guarda a ordem das seções, liga/desliga e completa as q
   assert.equal(l.secoes[1].ativo, false);
   assert.equal(l.secoes[2].ativo, true);
 });
+
+test('normalizarLayout guarda cores da marca e a barra de anúncio, recusando valores ruins', () => {
+  const l = normalizarLayout({ cores: { destaque: '#C9EB3F', fundo: 'red' }, anuncio: { ativo: true, texto: 'Frete grátis', link: 'javascript:x' } });
+  assert.equal(normalizarLayout({}).anuncio.ativo, true);
+  assert.equal(normalizarLayout({ anuncio: { ativo: false } }).anuncio.ativo, false);
+  assert.deepEqual(l.cores, { destaque: '#c9eb3f', fundo: '' });
+  assert.deepEqual(l.anuncio, { ativo: true, texto: 'Frete grátis', link: '' });
+});

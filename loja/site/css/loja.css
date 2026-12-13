@@ -657,3 +657,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 @media (prefers-reduced-motion: reduce) { .capa-slide { transition: none; } }
 .capa-cor .capa-cor-texto { pointer-events: none; }
 .capa-cor .capa-cor-texto a, .capa-cor .capa-cor-texto button { pointer-events: auto; }
+
+/* Faixa do topo com link (app > Layout > Cabeçalho) */
+.aviso-topo a { color: inherit; text-decoration: none; }

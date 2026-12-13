@@ -409,6 +409,14 @@ export function normalizarLayout(corpo = {}) {
     pretoEBranco: corpo.pretoEBranco !== false,
     segundos: segundos === null ? 6 : Math.round(segundos),
     secoes: normalizarSecoes(corpo.secoes),
+    cores: {
+      destaque: COR.test(corpo.cores?.destaque || '') ? corpo.cores.destaque.toLowerCase() : '',
+      fundo: COR.test(corpo.cores?.fundo || '') ? corpo.cores.fundo.toLowerCase() : '',
+    },
+    anuncio: (() => {
+      const link = texto(corpo.anuncio?.link, 300);
+      return { ativo: corpo.anuncio?.ativo !== false, texto: texto(corpo.anuncio?.texto, 120), link: /^(#\/|https:\/\/)/.test(link) ? link : '' };
+    })(),
   };
 }
 

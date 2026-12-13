@@ -1767,6 +1767,7 @@ async function iniciar() {
   estado.produtos = catalogo.produtos;
   estado.regras = catalogo.regras;
   estado.layout = catalogo.layout || null; // capa editada no app (banners, texto, cores)
+  aplicarMarca();
   const $parcelasRodape = document.getElementById('parcelas-rodape');
   if ($parcelasRodape) $parcelasRodape.textContent = parcelas();
   estado.qualidade = catalogo.qualidade || [];
@@ -1798,11 +1799,33 @@ async function iniciar() {
   iniciarCaptura();
 }
 
+// Cores da marca e barra de anúncio, escolhidas no app (Layout > Cores da sua marca / Cabeçalho).
+function aplicarMarca() {
+  const cores = estado.layout?.cores || {};
+  const raiz = document.documentElement.style;
+  const cor = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
+  if (cor(cores.destaque)) raiz.setProperty('--destaque', cores.destaque); else raiz.removeProperty('--destaque');
+  if (cor(cores.fundo)) { raiz.setProperty('--preto', cores.fundo); document.querySelector('meta[name="theme-color"]')?.setAttribute('content', cores.fundo); } else raiz.removeProperty('--preto');
+  // Faixa do topo (#aviso-topo): sem nada salvo no app, fica o texto que já vem no index.html.
+  const faixa = document.getElementById('aviso-topo');
+  if (!faixa) return;
+  if (!aplicarMarca.original) aplicarMarca.original = faixa.innerHTML;
+  const anuncio = estado.layout?.anuncio;
+  faixa.hidden = anuncio?.ativo === false;
+  if (anuncio?.texto) {
+    faixa.textContent = '';
+    const alvo = anuncio.link ? Object.assign(document.createElement('a'), { href: anuncio.link }) : faixa;
+    alvo.textContent = anuncio.texto;
+    if (alvo !== faixa) faixa.append(alvo);
+  } else faixa.innerHTML = aplicarMarca.original;
+}
+
 function ligarPrevia() {
   document.documentElement.classList.add('modo-previa');
   window.addEventListener('message', (ev) => {
     if (ev.origin !== location.origin || ev.data?.tipo !== 'layout-previa') return;
     estado.layout = ev.data.layout || null;
+    aplicarMarca();
     if (location.hash && location.hash !== '#/') { location.hash = '#/'; return; }
     const y = window.scrollY;
     paginaInicial();
