@@ -35,12 +35,14 @@ import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
+import { calcularWidget, janelas, novoTokenDoWidget, tokensIguais } from './widget.js';
 import { rotaNotificacoes, avisarVisitaNova, lerAjustes } from './notificacoes.js';
 
 class ErroAcesso extends Error {}
 
 const CATEGORIAS = ['camiseta', 'manga-longa', 'moletom', 'acessorio'];
 const STATUS_PEDIDO = ['aguardando pagamento', 'pago', 'em produção', 'embalado', 'enviado', 'entregue', 'cancelado', 'devolvido'];
+const VOLTA_MIN_MS = 30000; // menos que isso (recarregar a página, puxar a central de avisos) não conta como volta
 const STATUS_VENDA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
 const STATUS_A_ENVIAR = ['pago', 'em produção', 'embalado'];
 const TIPOS_VISITA = ['pagina', 'carrinho', 'checkout', 'compra', 'ping', 'esquecer', 'saiu'];
@@ -49,12 +51,13 @@ const FUSO_BRASIL_MS = -3 * 3600000;
 
 export async function rotaPainel(request, url, env, cors) {
   const caminho = url.pathname;
-  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/visita'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
+  if (!caminho.startsWith('/api/painel/') && !['/api/catalogo', '/api/visita', '/api/widget'].includes(caminho) && !caminho.startsWith('/api/img/')) return null;
   try {
     const m = request.method;
     if (m === 'GET' && caminho === '/api/catalogo') return json(catalogoPublico(await catalogoAtual(env)), 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
     if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors);
     if (m === 'POST' && caminho === '/api/visita') return await registrarVisita(request, env, cors);
+    if (m === 'GET' && caminho === '/api/widget') return json(await numerosDoWidget(env, url), 200, { ...cors, 'Cache-Control': 'no-store' });
     if (m === 'POST' && caminho === '/api/painel/entrar') return json(await entrar(await lerJson(request), env), 200, cors);
 
     await conferirToken(request, env);
@@ -70,6 +73,8 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'PUT categorias') r = await salvarCategorias(env, await lerJson(request));
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
     else if (rota === 'PUT layout') r = await salvarLayout(env, await lerJson(request));
+    else if (rota === 'GET widget') r = await tokenDoWidget(env, false);
+    else if (rota === 'POST widget') r = await tokenDoWidget(env, true);
     else if (rota === 'GET cupons') r = { cupons: await lerCupons(env) };
     else if (rota === 'PUT cupons/:chave') r = await salvarCupom(env, chave, await lerJson(request));
     else if (rota === 'DELETE cupons/:chave') r = await apagarCupom(env, chave);
@@ -578,11 +583,42 @@ async function resumo(env) {
   };
 }
 
+// ---------- Widget da Tela de Início ----------
+
+async function tokenDoWidget(env, trocar) {
+  let token = trocar ? '' : await env.PEDIDOS.get('widget-token');
+  if (!token) {
+    token = novoTokenDoWidget();
+    await env.PEDIDOS.put('widget-token', token);
+  }
+  return { token };
+}
+
+async function numerosDoWidget(env, url) {
+  const guardado = await env.PEDIDOS.get('widget-token');
+  if (!tokensIguais(url.searchParams.get('t') || '', guardado || '')) throw new ErroAcesso('Código do widget inválido. Copie o script de novo no app.');
+  const periodo = ['7', '30'].includes(url.searchParams.get('periodo')) ? url.searchParams.get('periodo') : 'hoje';
+  const agora = Date.now();
+  const pedidos = await lerPedidos(env);
+  const vendas = pedidos.filter((p) => STATUS_VENDA.includes(p.status));
+  let visitas = { atual: 0, anterior: 0 };
+  if (env.ACESSOS) {
+    await prepararBanco(env);
+    const j = janelas(periodo, agora);
+    const contar = async ([de, ate]) => (await env.ACESSOS.prepare(
+      'SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE quando >= ? AND quando < ?',
+    ).bind(de, ate).first())?.n || 0;
+    visitas = { atual: await contar(j.atual), anterior: await contar(j.anterior) };
+  }
+  const catalogo = await catalogoAtual(env);
+  return calcularWidget({ vendas, visitas, periodo, agora, cor: catalogo?.layout?.cores?.destaque || '#e8c547' });
+}
+
 // ---------- Acessos (D1) ----------
 
-let bancoPronto = false;
+const bancosProntos = new WeakSet();
 export async function prepararBanco(env) {
-  if (bancoPronto) return;
+  if (bancosProntos.has(env.ACESSOS)) return;
   await env.ACESSOS.batch([
     // Uma linha por página vista. "ate" é a última vez que a pessoa estava nessa página (o site avisa a cada 20 s).
     env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitas (
@@ -604,7 +640,7 @@ export async function prepararBanco(env) {
   ]) {
     try { await env.ACESSOS.prepare(sql).run(); } catch { /* coluna já existe */ }
   }
-  bancoPronto = true;
+  bancosProntos.add(env.ACESSOS);
 }
 
 function origemDaVisita(referencia, utm) {
@@ -657,7 +693,12 @@ async function registrarVisita(request, env, cors) {
       .bind(agora, hojeNoBrasil(agora), 'saiu', pagina, fixo.length >= 8 ? fixo : visita, visita).run();
     return vazio;
   }
-  if (tipo === 'ping') {
+  // Voltou ao site depois de sair (outra aba, outro app, tela bloqueada) ou de 30 min parado:
+  // conta como entrada nova e avisa de novo (pedido do Guilherme, 13/12).
+  const ultima = await env.ACESSOS.prepare('SELECT tipo, quando, ate FROM visitas WHERE visita = ? ORDER BY quando DESC LIMIT 1').bind(visita).first();
+  const voltou = Boolean(ultima) && ((ultima.tipo === 'saiu' && agora - ultima.quando >= VOLTA_MIN_MS)
+    || agora - Math.max(ultima.quando || 0, ultima.ate || 0) > 30 * 60000);
+  if (tipo === 'ping' && !voltou) {
     // A pessoa continua na página: atualiza o "até quando" da última página dessa visita.
     await env.ACESSOS.prepare(
       "UPDATE visitas SET ate = ? WHERE rowid = (SELECT rowid FROM visitas WHERE visita = ? AND tipo = 'pagina' ORDER BY quando DESC LIMIT 1) AND quando > ?",
@@ -668,16 +709,19 @@ async function registrarVisita(request, env, cors) {
   if (Math.random() < 0.01) await env.ACESSOS.prepare('DELETE FROM visitas WHERE quando < ?').bind(agora - 90 * DIA_MS).run();
   if (fixo.length >= 8) await numeroDoVisitante(env, fixo, agora);
   // Visita nova (primeira página dela): pode virar notificação no celular, se o lojista ligou.
-  const avisarVisita = tipo === 'pagina' && env.PEDIDOS && (await lerAjustes(env)).visitas === 'cada'
-    && !(await env.ACESSOS.prepare('SELECT 1 FROM visitas WHERE visita = ? LIMIT 1').bind(visita).first());
+  // Um ping de quem voltou vira uma página nova, para aparecer de novo no histórico.
+  const tipoGuardado = tipo === 'ping' ? 'pagina' : tipo;
+  const avisarVisita = tipoGuardado === 'pagina' && (!ultima || voltou) && env.PEDIDOS && (await lerAjustes(env)).visitas === 'cada';
+  // Já esteve aqui antes (nesta visita ou noutra, se tem número fixo)?
+  const jaVeio = voltou || (fixo.length >= 8 && Boolean(await env.ACESSOS.prepare('SELECT 1 FROM visitas WHERE visitante = ? AND visita != ? LIMIT 1').bind(fixo, visita).first()));
   await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante, visita, ate, cidade, regiao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-    .bind(agora, hojeNoBrasil(agora), tipo, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
+    .bind(agora, hojeNoBrasil(agora), tipoGuardado, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
       /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador',
       fixo.length >= 8 ? fixo : visita, visita, agora, texto(request.cf?.city, 80) || null, texto(request.cf?.regionCode, 10) || null)
     .run();
   if (avisarVisita) {
     await avisarVisitaNova(env, {
-      pagina, origem: origemDaVisita(corpo.r, corpo.u), pais: texto(request.cf?.country, 2), cidade: texto(request.cf?.city, 80),
+      pagina, voltou: jaVeio, origem: origemDaVisita(corpo.r, corpo.u), pais: texto(request.cf?.country, 2), cidade: texto(request.cf?.city, 80),
       aparelho: /mobile|iphone|android/i.test(agente) ? 'Celular' : /ipad|tablet/i.test(agente) ? 'Tablet' : 'Computador',
     });
   }

@@ -212,14 +212,14 @@ export async function avisarCarrinhosParados(env, carrinhos) {
 }
 
 // Primeira página de uma visita nova. Modo "cada": avisa na hora, uma notificação por visitante.
-export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais, cidade }) {
+export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais, cidade, voltou = false }) {
   try {
     const ajustes = await lerAjustes(env);
     if (ajustes.visitas !== 'cada') return;
     // Uma notificação por visita nova, sem intervalo (pedido do Guilherme, 13/12).
     const de = origem && origem !== 'direto' ? ` pelo ${origem}` : '';
     const r = await notificar(env, {
-      titulo: `${ICONE.visita} Alguém entrou no site`,
+      titulo: `${ICONE.visita} ${voltou ? 'Alguém voltou ao site' : 'Alguém entrou no site'}`,
       texto: `${aparelho || 'Visitante'}${cidade ? ` de ${cidade}` : ''}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}`,
       url: './#/acessos',
       tag: `visita-${Date.now()}`, // tag única: uma não apaga a outra na tela do celular

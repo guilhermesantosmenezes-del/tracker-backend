@@ -62,6 +62,8 @@ const real = {
   carrinhos: () => chamar('/api/painel/carrinhos'),
   inscritos: () => chamar('/api/painel/inscritos'),
   clientes: () => chamar('/api/painel/clientes'),
+  widget: () => chamar('/api/painel/widget'),
+  novoWidget: () => chamar('/api/painel/widget', { metodo: 'POST', corpo: {} }),
   cupons: () => chamar('/api/painel/cupons'),
   salvarCupom: (codigo, dados) => chamar(`/api/painel/cupons/${encodeURIComponent(codigo)}`, { metodo: 'PUT', corpo: dados }),
   apagarCupom: (codigo) => chamar(`/api/painel/cupons/${encodeURIComponent(codigo)}`, { metodo: 'DELETE' }),
@@ -287,6 +289,8 @@ const demonstracao = {
     return lista;
   },
   async emailTeste() { await espera(); return { ok: true }; },
+  async widget() { await espera(); return { token: 'demonstracao' }; },
+  async novoWidget() { await espera(); return { token: 'demonstracao' }; },
   async salvarLayout(layout) { const d = await estadoDemo(); if (layout.padrao === true) delete d.catalogo.layout; else d.catalogo.layout = { ...layout, padrao: undefined }; guardarDemo(); await espera(); return d.catalogo.layout || null; },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },

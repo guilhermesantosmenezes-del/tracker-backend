@@ -23,6 +23,7 @@ import {
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel, baixarEstoque } from './painel.js';
+import { comGuardado } from './guardado.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
@@ -41,7 +42,8 @@ async function usarCatalogo(env) {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, envOriginal) {
+    const env = comGuardado(envOriginal);
     const url = new URL(request.url);
     const cors = cabecalhosCors(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -78,7 +80,8 @@ export default {
   },
 
   // De hora em hora: lembrete de carrinho abandonado (cron no wrangler.toml).
-  async scheduled(evento, env, ctx) {
+  async scheduled(evento, envOriginal, ctx) {
+    const env = comGuardado(envOriginal);
     ctx.waitUntil(usarCatalogo(env).then(() => Promise.all([lembrarCarrinhos(env), resumoDeVisitas(env)])));
   },
 };
@@ -340,6 +343,12 @@ async function rotaWebhookMercadoPago(request, url, env) {
   if (!resposta.ok) return { ok: true };
   const pagamento = await resposta.json();
   const traducao = { approved: 'pago', pending: 'aguardando pagamento', in_process: 'em análise', rejected: 'recusado', cancelled: 'cancelado', refunded: 'devolvido' };
+  // Rede de segurança: pagamento aprovado de um pedido que não ficou guardado vira pedido mesmo assim,
+  // com o que o Mercado Pago sabe (valor, cliente, itens), para nunca sumir uma venda paga.
+  if (pagamento.status === 'approved' && pagamento.external_reference && env.PEDIDOS
+    && !(await env.PEDIDOS.get(`pedido:${pagamento.external_reference}`))) {
+    await env.PEDIDOS.put(`pedido:${pagamento.external_reference}`, JSON.stringify(pedidoDoPagamento(pagamento)));
+  }
   await atualizarPedido(env, pagamento.external_reference, {
     status: traducao[pagamento.status] || pagamento.status,
     formaPagamento: pagamento.payment_type_id,
@@ -436,6 +445,27 @@ async function salvarPedido(env, pedido) {
   if (!env.PEDIDOS) return;
   await env.PEDIDOS.put(`pedido:${pedido.numero}`, JSON.stringify(pedido));
   await indexarPedidoDoEmail(env, pedido); // para o cliente ver o pedido em "Minha conta"
+}
+
+export function pedidoDoPagamento(pagamento) {
+  const p = pagamento.payer || {};
+  const itens = (pagamento.additional_info?.items || []).map((i) => ({
+    id: i.id || '', variante: '', nome: i.title || 'Peça', qtd: Number(i.quantity) || 1, preco: Number(i.unit_price) || 0,
+  }));
+  const criadoEm = pagamento.date_created ? new Date(pagamento.date_created).toISOString() : new Date().toISOString();
+  return {
+    numero: pagamento.external_reference,
+    status: 'aguardando pagamento', // atualizarPedido logo em seguida põe "pago" e faz os avisos
+    moeda: pagamento.currency_id || 'BRL',
+    total: Number(pagamento.transaction_amount) || 0,
+    subtotal: Number(pagamento.transaction_amount) || 0,
+    descontos: [],
+    frete: null,
+    itens,
+    cliente: { nome: [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Cliente (ver no Mercado Pago)', email: p.email || '', pais: 'BR' },
+    criadoEm,
+    recuperado: 'Montado a partir do pagamento do Mercado Pago: confira endereço e itens com o cliente.',
+  };
 }
 
 async function atualizarPedido(env, numero, mudancas) {
