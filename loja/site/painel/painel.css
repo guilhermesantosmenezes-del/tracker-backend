@@ -397,3 +397,13 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .cores-modelo { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cores-modelo .filtro { padding: 6px 12px; font-size: 13px; }
 .grupo-modelo .sem-cor { color: var(--alerta); margin-top: 6px; }
+
+/* Clientes (lista de contatos) */
+.item-contato > summary { list-style: none; }
+.item-contato > summary::-webkit-details-marker { display: none; }
+.item-contato[open] > summary { background: var(--sup-2); }
+.contato-corpo { padding: 4px 14px 14px; background: var(--sup-2); word-break: break-word; }
+.contato-corpo p { margin: 0 0 8px; }
+.botoes-contato { display: flex; gap: 8px; flex-wrap: wrap; }
+.botoes-contato .botao { flex: 1; min-width: 96px; }
+.acoes-clientes { display: grid; gap: 10px; }

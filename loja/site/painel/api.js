@@ -60,6 +60,7 @@ const real = {
   visitantes: () => chamar('/api/painel/visitantes'),
   carrinhos: () => chamar('/api/painel/carrinhos'),
   inscritos: () => chamar('/api/painel/inscritos'),
+  clientes: () => chamar('/api/painel/clientes'),
 };
 
 // ---------- demonstração (tudo neste aparelho) ----------
@@ -290,6 +291,11 @@ const demonstracao = {
     return url;
   },
   async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
+  async clientes() {
+    await espera();
+    const gente = [['Joana Prado', 'Belo Horizonte', 'MG', 419.7, 3, true], ['Rafael Lima', 'São Paulo', 'SP', 149.9, 1, false], ['Bruna Souza', 'Curitiba', 'PR', 269.8, 2, true], ['Otávio Reis', 'Ponte Nova', 'MG', 0, 0, true]];
+    return { demonstracao: true, clientes: gente.map(([nome, cidade, estado, totalGasto, pedidos, marketing], i) => ({ nome, email: `${nome.split(' ')[0].toLowerCase()}@exemplo.com`, telefone: `3199999000${i}`, cidade, estado, totalGasto, pedidos, ultimoPedido: pedidos ? new Date(Date.now() - (i + 1) * 9 * 86400e3).toISOString() : null, marketing, conta: i !== 1, entra: i ? 'ainda não entrou' : 'senha', origem: i % 2 ? 'loja' : 'nuvemshop' })) };
+  },
   async inscritos() {
     await espera();
     const agora = Date.now();

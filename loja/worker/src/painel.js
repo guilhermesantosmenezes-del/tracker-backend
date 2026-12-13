@@ -29,6 +29,7 @@ import { avisarCliente, montarEmail, enviarEmail } from './emails.js';
 import { devolverPagamento } from './devolucao.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
+import { listaDeClientes } from './clientes.js';
 import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
@@ -74,6 +75,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'GET visitantes') r = await listaDeVisitantes(env);
     else if (rota === 'GET carrinhos') r = await listaDeCarrinhos(env);
     else if (rota === 'GET inscritos') r = await listaDeInscritos(env);
+    else if (rota === 'GET clientes') r = await listaDeClientes(env, await lerPedidos(env));
     else if (rota === 'GET esperas') r = await esperas(env);
     else if (rota === 'GET agora') r = await quemEstaAgora(env);
     else if (rota === 'POST email-teste') r = await emailDeTeste(env, await lerJson(request));

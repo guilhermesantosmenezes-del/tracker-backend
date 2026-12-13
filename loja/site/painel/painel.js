@@ -246,6 +246,7 @@ async function telaInicio() {
     </section>
 
     <section class="secao" id="carrinhos"></section>
+    <section class="secao" id="clientes-resumo"></section>
     <section class="secao" id="inscritos-resumo"></section>
   </div>`;
   ligarInstalar();
@@ -263,6 +264,7 @@ async function telaInicio() {
     if (novo?.visitas && valor && viva()) valor.textContent = numeroBr(novo.visitas.pessoas);
   });
   desenharCarrinhos(viva);
+  desenharResumoClientes(viva);
   desenharResumoInscritos(viva);
 }
 
@@ -294,6 +296,95 @@ async function telaInscritos() {
   $('#copiar-emails')?.addEventListener('click', async () => {
     await navigator.clipboard.writeText(r.inscritos.map((i) => i.email).join(', ')).catch(() => {});
     vibrar(); avisar('E-mails copiados.');
+  });
+}
+
+// ---------- Clientes (lista de contatos) ----------
+// Contas da loja (inclusive as trazidas da Nuvemshop), quem comprou sem conta e quem entrou na lista de e-mails.
+async function desenharResumoClientes(viva) {
+  const r = await api.clientes().catch(() => null);
+  const alvo = $('#clientes-resumo');
+  if (!viva() || !alvo || !r) return;
+  const aceitam = r.clientes.filter((c) => c.marketing).length;
+  alvo.innerHTML = `<a class="cartao linha-link" href="#/clientes"><span><strong>Clientes</strong><small>${numeroBr(r.clientes.length)} ${r.clientes.length === 1 ? 'contato' : 'contatos'} · ${numeroBr(aceitam)} aceitam e-mail</small></span><span class="seta"></span></a>`;
+}
+
+const ENTRA = { senha: 'entra com senha', google: 'entra com Google', 'ainda não entrou': 'ainda não entrou na loja nova' };
+
+function csvDosClientes(lista) {
+  const cel = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const linhas = [['Nome', 'E-mail', 'Telefone', 'Cidade', 'UF', 'Total gasto (R$)', 'Pedidos', 'Último pedido', 'Aceita e-mail', 'Tem conta', 'Veio de']];
+  for (const c of lista) linhas.push([c.nome, c.email, c.telefone, c.cidade, c.estado, c.totalGasto.toFixed(2).replace('.', ','), c.pedidos, c.ultimoPedido ? new Date(c.ultimoPedido).toLocaleDateString('pt-BR') : '', c.marketing ? 'sim' : 'não', c.conta ? 'sim' : 'não', c.origem === 'nuvemshop' ? 'Nuvemshop' : 'loja nova']);
+  return `﻿${linhas.map((l) => l.map(cel).join(';')).join('\r\n')}`;
+}
+
+async function telaClientes() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Clientes', { voltar: '#/' }) + carregando(5);
+  const r = await tentar(() => api.clientes());
+  if (!viva() || !r) return;
+  const todos = r.clientes;
+  estado.filtroClientes ||= 'todos';
+  estado.buscaClientes ||= '';
+  const filtros = [['todos', 'Todos', () => true], ['compraram', 'Já compraram', (c) => c.pedidos > 0], ['email', 'Aceitam e-mail', (c) => c.marketing]];
+  const passa = (c, id) => filtros.find((f) => f[0] === id)[2](c);
+  const visiveis = () => {
+    const q = estado.buscaClientes.trim().toLowerCase();
+    return todos.filter((c) => passa(c, estado.filtroClientes) && (!q || `${c.nome} ${c.email} ${c.cidade} ${c.telefone}`.toLowerCase().includes(q)));
+  };
+  const total = todos.reduce((s, c) => s + c.totalGasto, 0);
+  $app.innerHTML = `${cabecalho('Clientes', { voltar: '#/' })}
+  <div class="tela">
+    <div class="kpis">
+      <div class="kpi"><span class="etiqueta">Contatos</span><div class="valor">${numeroBr(todos.length)}</div><div class="sub">${numeroBr(todos.filter((c) => c.pedidos > 0).length)} já compraram</div></div>
+      <div class="kpi"><span class="etiqueta">Aceitam e-mail</span><div class="valor">${numeroBr(todos.filter((c) => c.marketing).length)}</div><div class="sub">${dinheiroCurto(total)} em vendas</div></div>
+    </div>
+    <div class="busca secao">${ICONE.busca}<input type="search" id="busca-clientes" placeholder="Buscar nome, e-mail ou cidade" value="${esc(estado.buscaClientes)}" aria-label="Buscar cliente"></div>
+    <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro-cliente="${id}" aria-pressed="${id === estado.filtroClientes}">${nome}<small>${todos.filter((c) => passa(c, id)).length}</small></button>`).join('')}</div>
+    <div id="lista-clientes"></div>
+    <div class="acoes-clientes secao">
+      <button class="botao claro largo" id="copiar-aceitam">Copiar e-mails de quem aceita</button>
+      <button class="botao claro largo" id="baixar-clientes">Baixar planilha (CSV)</button>
+    </div>
+    <p class="nota">Quem veio da Nuvemshop entra na loja nova pelo Google ou tocando em "Criar conta" com o mesmo e-mail. Os pedidos antigos aparecem na conta da pessoa. Só mande e-mail de propaganda para quem aceita.</p>
+  </div>`;
+  const desenhar = () => {
+    const lista = visiveis();
+    $('#lista-clientes').innerHTML = lista.length ? `<div class="lista">${lista.map((c) => `<details class="item-contato">
+      <summary class="item"><div class="meio">
+        <div class="linha1"><span class="nome">${esc(c.nome || c.email)}</span><span class="preco">${c.totalGasto ? dinheiro(c.totalGasto) : ''}</span></div>
+        <div class="linha2"><span>${esc([c.cidade && `${c.cidade}${c.estado ? `-${c.estado}` : ''}`, c.pedidos ? `${c.pedidos} ${c.pedidos === 1 ? 'pedido' : 'pedidos'}` : 'sem pedidos'].filter(Boolean).join(' · '))}</span>${c.marketing ? '<span class="pilula enviado">aceita e-mail</span>' : ''}</div>
+      </div></summary>
+      <div class="contato-corpo">
+        <p>${esc(c.email)}${c.telefone ? `<br>${esc(c.telefone)}` : ''}</p>
+        <p class="nota">${c.conta ? esc(ENTRA[c.entra] || '') : 'comprou sem criar conta'}${c.origem === 'nuvemshop' ? ' · veio da Nuvemshop' : ''}${c.ultimoPedido ? ` · último pedido ${new Date(c.ultimoPedido).toLocaleDateString('pt-BR')}` : ''}</p>
+        <div class="botoes-contato">
+          ${c.telefone ? `<a class="botao claro" target="_blank" rel="noopener" href="${zapDoCliente(c.telefone, `Oi ${(c.nome || '').split(' ')[0]}! Aqui é da PARANOIA.`)}">WhatsApp</a>` : ''}
+          <a class="botao claro" href="mailto:${esc(c.email)}">E-mail</a>
+        </div>
+      </div>
+    </details>`).join('')}</div>` : '<div class="cartao vazio"><strong>Ninguém aqui</strong>Tente outra busca ou outro filtro.</div>';
+  };
+  desenhar();
+  $('#busca-clientes').addEventListener('input', (e) => { estado.buscaClientes = e.target.value; desenhar(); });
+  $$('[data-filtro-cliente]').forEach((b) => b.addEventListener('click', () => {
+    estado.filtroClientes = b.dataset.filtroCliente;
+    $$('[data-filtro-cliente]').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    vibrar();
+    desenhar();
+  }));
+  $('#copiar-aceitam').addEventListener('click', async () => {
+    const emails = todos.filter((c) => c.marketing).map((c) => c.email);
+    await navigator.clipboard.writeText(emails.join(', ')).catch(() => {});
+    vibrar(); avisar(`${emails.length} e-mails copiados.`);
+  });
+  $('#baixar-clientes').addEventListener('click', () => {
+    const url = URL.createObjectURL(new Blob([csvDosClientes(visiveis())], { type: 'text/csv;charset=utf-8' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: `clientes-paranoia-${new Date().toISOString().slice(0, 10)}.csv` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
   });
 }
 
@@ -1796,6 +1887,7 @@ function rotear() {
   if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1], parametros) : telaProdutos();
   if (partes[0] === 'categorias') { $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === 'produtos' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); return telaCategorias(); }
   if (partes[0] === 'inscritos') return telaInscritos();
+  if (partes[0] === 'clientes') return telaClientes();
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
   if (partes[0] === 'acessos') return telaAcessos();

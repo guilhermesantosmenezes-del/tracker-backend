@@ -100,15 +100,20 @@ async function criarConta(corpo, env) {
   if (nome.length < 3) throw new ErroCliente('Informe seu nome.');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroCliente('E-mail inválido.');
   if (senha.length < 8) throw new ErroCliente('A senha precisa ter pelo menos 8 caracteres.');
-  if (await env.PEDIDOS.get(chaveCliente(email))) throw new ErroCliente('Já existe uma conta com esse e-mail. Entre com a sua senha.');
+  const antes = await env.PEDIDOS.get(chaveCliente(email), 'json');
+  // Cadastro trazido da Nuvemshop (sem senha e sem Google): a pessoa cria a senha agora e fica com os dados e pedidos antigos.
+  const importada = antes && !antes.senha && !antes.google && antes.importado;
+  if (antes && !importada) throw new ErroCliente(antes.senha ? 'Já existe uma conta com esse e-mail. Entre com a sua senha.' : 'Essa conta entra pelo Google. Toque em "Entrar com Google".');
   const sal = crypto.randomUUID();
   const cliente = {
-    nome,
+    ...(importada ? antes : {}),
+    nome: importada ? antes.nome || nome : nome,
     email,
-    telefone: texto(corpo.telefone, 30),
+    telefone: texto(corpo.telefone, 30) || (importada ? antes.telefone || '' : ''),
     sal,
     senha: await resumoDaSenha(senha, sal, env),
-    criadoEm: new Date().toISOString(),
+    criadoEm: importada ? antes.criadoEm : new Date().toISOString(),
+    ...(importada ? { senhaCriadaEm: new Date().toISOString() } : {}),
   };
   cliente.visitante = await ligarVisitante(env, cliente, corpo);
   await env.PEDIDOS.put(chaveCliente(email), JSON.stringify(cliente));
@@ -118,7 +123,8 @@ async function criarConta(corpo, env) {
 async function entrar(corpo, env) {
   const email = emailLimpo(corpo.email);
   const cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
-  if (cliente && !cliente.senha) throw Object.assign(new ErroCliente('Essa conta entra pelo Google. Toque em "Entrar com Google".'), { status: 401 });
+  if (cliente && !cliente.senha && cliente.google) throw Object.assign(new ErroCliente('Essa conta entra pelo Google. Toque em "Entrar com Google".'), { status: 401 });
+  if (cliente && !cliente.senha) throw Object.assign(new ErroCliente('Seu cadastro veio da loja antiga e ainda não tem senha. Toque em "Criar conta" e use este mesmo e-mail para criar a sua senha (ou entre com o Google).'), { status: 401 });
   const confere = cliente && iguais(await resumoDaSenha(String(corpo.senha || ''), cliente.sal, env), cliente.senha);
   if (!confere) {
     await new Promise((ok) => setTimeout(ok, 700)); // atrasa quem tenta adivinhar
@@ -211,4 +217,56 @@ async function minhaConta(request, env) {
 
 async function lerJson(request) {
   try { return await request.json(); } catch { throw new ErroCliente('Pedido mal formatado.'); }
+}
+
+// ---------- Lista de contatos (app) ----------
+// Junta as contas (inclusive as trazidas da Nuvemshop), quem comprou sem conta e quem está na lista de e-mails.
+// "Aceita e-mail" = marcou que aceita marketing (Nuvemshop) ou entrou na lista de e-mails da loja.
+const STATUS_QUE_CONTA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
+
+export async function listaDeClientes(env, pedidos) {
+  if (!env.PEDIDOS) return { clientes: [] };
+  const lerTudo = async (prefixo) => {
+    const nomes = [];
+    let cursor;
+    do {
+      const r = await env.PEDIDOS.list({ prefix: prefixo, cursor, limit: 1000 });
+      nomes.push(...r.keys.map((k) => k.name));
+      cursor = r.list_complete ? null : r.cursor;
+    } while (cursor);
+    return (await Promise.all(nomes.map((n) => env.PEDIDOS.get(n, 'json')))).filter(Boolean);
+  };
+  const [contas, inscritos] = await Promise.all([lerTudo('cliente:'), lerTudo('inscrito:')]);
+  const naLista = new Set(inscritos.map((i) => emailLimpo(i.email)));
+  const porEmail = new Map();
+  const pegar = (email) => {
+    if (!porEmail.has(email)) porEmail.set(email, { email, nome: '', telefone: '', cidade: '', estado: '', totalGasto: 0, pedidos: 0, ultimoPedido: null, conta: false, entra: '', origem: '', marketing: false, desde: null });
+    return porEmail.get(email);
+  };
+  for (const c of contas) {
+    const email = emailLimpo(c.email);
+    if (!email) continue;
+    const x = pegar(email);
+    Object.assign(x, {
+      nome: c.nome || '', telefone: c.telefone || '', cidade: c.cidade || '', estado: c.estado || '',
+      conta: true, origem: c.origem || 'loja', marketing: c.marketing === true, desde: c.criadoEm || null,
+      entra: c.senha ? 'senha' : c.google ? 'google' : 'ainda não entrou',
+    });
+  }
+  for (const p of pedidos) {
+    const email = emailLimpo(p.cliente?.email);
+    if (!email || !STATUS_QUE_CONTA.includes(p.status)) continue;
+    const x = pegar(email);
+    if (p.moeda === 'BRL') x.totalGasto = Math.round((x.totalGasto + Number(p.total || 0)) * 100) / 100;
+    x.pedidos += 1;
+    if (!x.ultimoPedido || p.criadoEm > x.ultimoPedido) x.ultimoPedido = p.criadoEm;
+    x.nome ||= p.cliente.nome || '';
+    x.telefone ||= p.cliente.telefone || '';
+    x.cidade ||= p.cliente.cidade || '';
+    x.estado ||= p.cliente.estado || '';
+    x.origem ||= p.origem === 'nuvemshop' ? 'nuvemshop' : 'loja';
+  }
+  for (const e of naLista) if (porEmail.has(e)) porEmail.get(e).marketing = true;
+  const clientes = [...porEmail.values()].sort((a, b) => b.totalGasto - a.totalGasto || a.nome.localeCompare(b.nome));
+  return { clientes };
 }
