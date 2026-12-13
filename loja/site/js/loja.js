@@ -1800,7 +1800,7 @@ async function iniciar() {
   iniciarCaptura();
 }
 
-// Fontes que o app deixa escolher (css/fontes.css). Lufga é paga: só entra quando houver o arquivo com licença.
+// Fontes que o app deixa escolher (css/fontes.css). A Lufga veio dos arquivos do Guilherme.
 const FONTES = {
   titulo: { manufacturing: '', unifraktur: "'UnifrakturCook', 'Manufacturing Consent', serif", metalmania: "'Metal Mania', 'Manufacturing Consent', serif" },
   texto: { atual: '', montserrat: "'Montserrat', system-ui, sans-serif", poppins: "'Poppins', system-ui, sans-serif", lufga: "'Lufga', 'Poppins', system-ui, sans-serif" },

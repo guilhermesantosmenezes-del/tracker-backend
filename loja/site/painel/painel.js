@@ -476,7 +476,7 @@ const FONTES_APP = {
     { id: 'atual', nome: 'Archivo e Courier (atual)', familia: "'Archivo', system-ui, sans-serif" },
     { id: 'montserrat', nome: 'Montserrat', familia: "'Montserrat', sans-serif" },
     { id: 'poppins', nome: 'Poppins', familia: "'Poppins', sans-serif" },
-    { id: 'lufga', nome: 'Lufga', familia: "'Lufga', 'Poppins', sans-serif", bloqueada: true, nota: 'paga, falta a licença' },
+    { id: 'lufga', nome: 'Lufga', familia: "'Lufga', 'Poppins', sans-serif" },
   ],
 };
 
