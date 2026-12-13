@@ -241,11 +241,6 @@ async function telaInicio() {
 
     ${cartaoInstalar()}
 
-    <div class="atalhos-inicio secao">
-      <a class="cartao linha-link" href="#/layout"><span><strong>Layout da loja</strong><small>Banners, texto e cores</small></span><span class="seta"></span></a>
-      <a class="cartao linha-link" href="#/cupons"><span><strong>Cupons</strong><small>Códigos de desconto</small></span><span class="seta"></span></a>
-    </div>
-
     <section class="secao">
       <div class="titulo-secao"><h2>Últimos pedidos</h2><a href="#/pedidos">Ver todos</a></div>
       ${r.ultimos.length ? `<div class="lista">${r.ultimos.map(itemPedido).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum pedido ainda</strong>Quando alguém comprar, aparece aqui.</div>'}
@@ -447,19 +442,86 @@ function layoutParaEditar(catalogo) {
   };
 }
 
+// Seções da página inicial, como no editor da Nuvemshop: ordem, liga/desliga e textos de cada uma.
+// Os ids são os mesmos do site (js/loja.js SECOES_PADRAO) e do servidor (SECOES_HOME).
+const SECOES_HOME = [
+  { id: 'capa', nome: 'Capa (banners)', resumo: 'Fotos grandes do topo, título, frase e cores' },
+  { id: 'letreiro', nome: 'Letreiro', resumo: 'Faixa que corre com os nomes das estampas' },
+  { id: 'ofertas', nome: 'Faixa de ofertas', resumo: 'Frete grátis e desconto por quantidade' },
+  { id: 'roupas', nome: 'Roupas', resumo: 'Vitrine das roupas, por estilo', campos: { titulo: 'Roupas' } },
+  { id: 'acessorios', nome: 'Acessórios', resumo: 'Vitrine dos acessórios', campos: { titulo: 'Acessórios' } },
+  { id: 'modelos', nome: 'Básica ou oversized', resumo: 'Diferença entre os modelos e a qualidade', campos: { titulo: 'Básica ou oversized' } },
+  { id: 'drop', nome: 'Próximo drop', resumo: 'Chamada para a lista no WhatsApp', campos: { titulo: 'Próximo drop', texto: 'Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.', botao: 'Me avise no WhatsApp' } },
+  { id: 'instagram', nome: 'Instagram', resumo: 'Últimos posts do @sua.paranoia', campos: { titulo: 'No Instagram' } },
+];
+const LIMITES_SECAO = { titulo: 60, texto: 300, botao: 40 };
+const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão' };
+
+function secoesParaEditar(layout) {
+  const salvas = Array.isArray(layout?.secoes) ? layout.secoes.filter((s) => SECOES_HOME.some((x) => x.id === s?.id)) : [];
+  const ids = salvas.map((s) => s.id);
+  return [...salvas, ...SECOES_HOME.filter((x) => !ids.includes(x.id)).map((x) => ({ id: x.id, ativo: true }))]
+    .map((s) => ({ ...s, ativo: s.ativo !== false }));
+}
+
 async function telaLayout() {
   const viva = presa();
-  $app.innerHTML = cabecalho('Layout da loja', { voltar: '#/' }) + carregando(4);
+  $app.innerHTML = cabecalho('Layout da loja') + carregando(4);
   const catalogo = await tentar(() => garantirCatalogo());
   if (!viva() || !catalogo) return;
   const l = layoutParaEditar(catalogo);
+  l.secoes = secoesParaEditar(catalogo.layout);
   const info = {}; // tamanho e peso de cada foto: "0:celular" -> { largura, altura, peso, avisos }
   let ver = 'celular';
+  let aberta = ''; // seção aberta para editar ('' = lista)
   let mudou = false;
   perguntaAoSair = () => mudou;
   const opcoesDeLink = [['', 'Sem link'], ['#/c/camiseta', 'Camisetas'], ['#/c/moletom', 'Moletons'], ['#/c/acessorio', 'Acessórios'],
     ...catalogo.produtos.filter((p) => !p.oculto).map((p) => [`#/p/${p.id}`, `Peça: ${p.nome}`])];
+  const capaPadrao = (b) => b.celular === CAPA_DO_SITE.celular && b.computador === CAPA_DO_SITE.computador;
+  // O que vai para o servidor (e para a prévia). Só a capa padrão = banners vazios: a loja usa a foto P&B de sempre.
+  const dados = () => {
+    const banners = l.banners.filter((b) => (b.celular || b.computador) && b.celular !== 'enviando' && b.computador !== 'enviando');
+    const { padrao, ...resto } = l; // "padrao" só diz se a loja usava a capa padrão; no servidor ele apagaria o layout
+    return { ...resto, banners: banners.length === 1 && capaPadrao(banners[0]) ? [] : banners };
+  };
 
+  // ---------- prévia ao vivo: a própria loja dentro de um quadro ----------
+  const LARGURA = { celular: 390, computador: 1280 };
+  const ALTURA = { celular: 780, computador: 760 };
+  const enderecoPrevia = new URL('../?previa=1#/', location.href).href;
+  let previaPronta = false;
+  let relogio = null;
+  const mandarPrevia = (imediato) => {
+    clearTimeout(relogio);
+    const enviar = () => {
+      const quadro = $('#previa-quadro');
+      if (!quadro || !previaPronta) return;
+      quadro.contentWindow.postMessage({ tipo: 'layout-previa', layout: dados(), secao: aberta || '' }, location.origin);
+    };
+    if (imediato) enviar(); else relogio = setTimeout(enviar, 250);
+  };
+  const ouvirPrevia = (ev) => {
+    if (ev.origin !== location.origin || ev.data?.tipo !== 'previa-pronta') return;
+    if (!viva()) { window.removeEventListener('message', ouvirPrevia); return; }
+    previaPronta = true;
+    $('.previa-caixa')?.classList.add('pronta');
+    mandarPrevia(true);
+  };
+  window.addEventListener('message', ouvirPrevia);
+  const ajustarEscala = () => {
+    const caixa = $('.previa-caixa');
+    const quadro = $('#previa-quadro');
+    if (!caixa || !quadro) return;
+    const escala = Math.min(1, caixa.clientWidth / LARGURA[ver]);
+    quadro.style.width = `${LARGURA[ver]}px`;
+    quadro.style.height = `${ALTURA[ver]}px`;
+    quadro.style.transform = `scale(${escala})`;
+    caixa.style.height = `${Math.round(ALTURA[ver] * escala)}px`;
+  };
+  window.addEventListener('resize', ajustarEscala);
+
+  // ---------- capa: banners ----------
   const medir = async (i, tipo) => {
     const src = l.banners[i]?.[tipo];
     const chave = `${i}:${tipo}`;
@@ -481,28 +543,10 @@ async function telaLayout() {
     const pesada = d.peso > PESO_IDEAL_KB * 1024;
     return `<small class="medida${pesada ? ' alerta' : ''}">${d.largura} × ${d.altura} px · ${kb(d.peso)}</small>${(d.avisos || []).map((a) => `<small class="medida alerta">${esc(a)}</small>`).join('')}`;
   };
-
-  const previa = () => {
-    const b = l.banners[0];
-    const src = b ? (ver === 'celular' ? b.celular || b.computador : b.computador || b.celular) : '';
-    return `<div class="previa-capa ${ver}${l.pretoEBranco ? ' pb' : ''}" style="--t:${l.corTitulo};--x:${l.corTexto}">
-      ${src ? `<img src="${esc(foto(src))}" alt="">` : ''}
-      <div class="previa-texto">
-        ${l.banners.length > 1 ? `<div class="previa-pontos">${l.banners.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
-        <strong>${esc(l.titulo || 'Bad Vibes')}</strong><p>${esc(l.texto)}</p>
-        <div class="previa-atalhos"><span>Camisetas</span><span>Moletons</span><span>Acessórios</span></div>
-      </div>
-    </div>`;
-  };
-
   const seletorCor = (campo, valor) => `<div class="cores-prontas" role="group">
     ${CORES_PRONTAS.map(([c, nome]) => `<button type="button" class="cor-pronta" data-cor-campo="${campo}" data-cor="${c}" style="--c:${c}" aria-label="${nome}" aria-pressed="${valor === c}"></button>`).join('')}
     <label class="cor-livre" aria-label="Outra cor"><input type="color" data-cor-livre="${campo}" value="${valor}"><span>Outra</span></label>
   </div>`;
-
-  function desenharPrevia() {
-    $('#previa').innerHTML = previa();
-  }
 
   function desenharBanners() {
     const alvo = $('#banners');
@@ -529,94 +573,116 @@ async function telaLayout() {
     l.banners.forEach((b, i) => ['celular', 'computador'].forEach((t) => { if (b[t] && b[t] !== 'enviando') medir(i, t); }));
   }
 
-  $app.innerHTML = `${cabecalho('Layout da loja', { voltar: '#/' })}
-  <div class="tela layout-loja">
-    <div class="filtros" role="group" aria-label="Ver prévia">
-      <button class="filtro" data-ver="celular" aria-pressed="true">Celular</button>
-      <button class="filtro" data-ver="computador" aria-pressed="false">Computador</button>
-    </div>
-    <div id="previa"></div>
-    ${l.padrao ? '<p class="nota">Hoje a loja usa a capa padrão. Ao salvar, ela passa a usar o que estiver aqui.</p>' : ''}
-
+  const editorCapa = () => `
     <section class="secao">
       <div class="titulo-secao"><h2>Banners</h2></div>
       <div class="cartao medidas">
         <strong>Tamanho das fotos</strong>
-        <p><b>Celular:</b> 1080 × 1500 px, em pé</p>
-        <p><b>Computador:</b> 1920 × 1080 px, deitada</p>
+        <p><b>Celular:</b> ${MEDIDAS_BANNER.celular.largura} × ${MEDIDAS_BANNER.celular.altura} px, em pé</p>
+        <p><b>Computador:</b> ${MEDIDAS_BANNER.computador.largura} × ${MEDIDAS_BANNER.computador.altura} px, deitada</p>
         <p><b>Peso:</b> até ${PESO_IDEAL_KB} KB cada. O app já diminui e deixa leve sozinho.</p>
         <p class="nota">Deixe o assunto da foto no meio e um pouco para cima: embaixo fica o texto. Com mais de um banner, a loja troca sozinha.</p>
       </div>
       <div id="banners"></div>
       <label class="campo"><span>Trocar de banner a cada</span><select class="entrada" id="segundos">${[4, 6, 8, 10, 15].map((n) => `<option value="${n}" ${n === l.segundos ? 'selected' : ''}>${n} segundos</option>`).join('')}</select></label>
-      <label class="chave" style="margin-top:14px"><span class="rotulo">Fotos em preto e branco<small>Deixa as fotos da capa sem cor, como hoje. Os produtos continuam coloridos.</small></span><input type="checkbox" id="pb" ${l.pretoEBranco ? 'checked' : ''}></label>
+      <label class="chave" style="margin-top:14px"><span class="rotulo">Fotos em preto e branco<small>Deixa as fotos da capa sem cor. Os produtos continuam coloridos.</small></span><input type="checkbox" id="pb" ${l.pretoEBranco ? 'checked' : ''}></label>
     </section>
-
     <section class="secao">
       <div class="titulo-secao"><h2>Texto principal</h2></div>
       <label class="campo"><span>Título grande</span><input class="entrada" id="titulo" maxlength="40" value="${esc(l.titulo)}"></label>
       <label class="campo"><span>Frase embaixo</span><textarea class="entrada" id="texto" maxlength="180" rows="3">${esc(l.texto)}</textarea></label>
     </section>
-
     <section class="secao">
       <div class="titulo-secao"><h2>Cores do texto</h2></div>
       <div class="campo"><span>Título</span>${seletorCor('corTitulo', l.corTitulo)}</div>
       <div class="campo"><span>Frase</span>${seletorCor('corTexto', l.corTexto)}</div>
-    </section>
+    </section>`;
 
-    <div class="botoes-fixos">
-      <button class="botao largo" id="salvar-layout">Salvar e publicar na loja</button>
-      ${l.padrao ? '' : '<button class="botao claro largo" id="layout-padrao">Voltar à capa padrão</button>'}
-    </div>
-  </div>`;
-  desenharPrevia();
-  desenharBanners();
-
-  const marcar = () => { mudou = true; desenharPrevia(); };
-  $$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
-    ver = b.dataset.ver;
-    $$('[data-ver]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-    desenharPrevia();
-  }));
-  $('#titulo').addEventListener('input', (e) => { l.titulo = e.target.value; marcar(); });
-  $('#texto').addEventListener('input', (e) => { l.texto = e.target.value; marcar(); });
-  $('#segundos').addEventListener('change', (e) => { l.segundos = Number(e.target.value); mudou = true; });
-  $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; marcar(); });
-  const escolherCor = (campo, cor) => {
-    l[campo] = cor;
-    $$(`[data-cor-campo="${campo}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cor === cor)));
-    $(`[data-cor-livre="${campo}"]`).value = cor;
-    vibrar();
-    marcar();
+  const editorSecao = (s, def) => {
+    const campos = Object.keys(def.campos || {});
+    return `<section class="secao">
+      <label class="chave"><span class="rotulo">Mostrar na página inicial<small>${esc(def.resumo)}</small></span><input type="checkbox" data-ativo="${s.id}" ${s.ativo ? 'checked' : ''}></label>
+      ${campos.length ? campos.map((c) => `<label class="campo"><span>${ROTULOS_SECAO[c]}</span>${c === 'texto'
+        ? `<textarea class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" rows="4" placeholder="${esc(def.campos[c])}">${esc(s[c] || '')}</textarea>`
+        : `<input class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" placeholder="${esc(def.campos[c])}" value="${esc(s[c] || '')}">`}</label>`).join('')
+        + '<p class="nota">Em branco, fica o texto padrão (o que aparece em cinza).</p>'
+        : '<p class="nota">Esta parte não tem texto para editar: os nomes e valores vêm dos produtos e das regras da loja.</p>'}
+    </section>`;
   };
-  $$('[data-cor-campo]').forEach((b) => b.addEventListener('click', () => escolherCor(b.dataset.corCampo, b.dataset.cor)));
-  $$('[data-cor-livre]').forEach((inp) => inp.addEventListener('input', () => escolherCor(inp.dataset.corLivre, inp.value)));
 
-  $('#banners').addEventListener('change', (e) => {
-    const sel = e.target.closest('[data-link]');
-    if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; mudou = true; }
-  });
-  $('#banners').addEventListener('click', async (e) => {
+  const listaSecoes = () => `<section class="secao">
+      <div class="titulo-secao"><h2>Página inicial</h2></div>
+      <p class="nota" style="margin:0 2px 10px">Toque numa parte para editar. Use as setas para mudar a ordem e a chave para mostrar ou esconder.</p>
+      <ol class="lista-secoes">${l.secoes.map((s, i) => {
+        const def = SECOES_HOME.find((x) => x.id === s.id);
+        return `<li class="cartao secao-item${s.ativo ? '' : ' desligada'}">
+          <button type="button" class="secao-abrir" data-abrir="${s.id}"><strong>${esc(def.nome)}</strong><small>${s.ativo ? esc(def.resumo) : 'Escondida'}</small></button>
+          <div class="secao-acoes">
+            <button type="button" class="icone-botao" data-mover="${i}:-1" aria-label="Subir ${esc(def.nome)}" ${i ? '' : 'disabled'}>↑</button>
+            <button type="button" class="icone-botao" data-mover="${i}:1" aria-label="Descer ${esc(def.nome)}" ${i < l.secoes.length - 1 ? '' : 'disabled'}>↓</button>
+            <label class="interruptor" aria-label="Mostrar ${esc(def.nome)}"><input type="checkbox" data-ativo="${s.id}" ${s.ativo ? 'checked' : ''}><span></span></label>
+          </div>
+        </li>`;
+      }).join('')}</ol>
+    </section>`;
+
+  function desenharEditor() {
+    const alvo = $('#editor');
+    if (!alvo) return;
+    if (!aberta) {
+      alvo.innerHTML = listaSecoes();
+    } else {
+      const s = l.secoes.find((x) => x.id === aberta);
+      const def = SECOES_HOME.find((x) => x.id === aberta);
+      alvo.innerHTML = `<button type="button" class="voltar-secoes" id="voltar-secoes">‹ Todas as partes</button>
+        <h2 class="titulo-editor">${esc(def.nome)}</h2>
+        ${aberta === 'capa' ? `<label class="chave"><span class="rotulo">Mostrar na página inicial<small>${esc(def.resumo)}</small></span><input type="checkbox" data-ativo="capa" ${s.ativo ? 'checked' : ''}></label>${editorCapa()}` : editorSecao(s, def)}`;
+      if (aberta === 'capa') { desenharBanners(); ligarCapaEditor(); }
+    }
+  }
+
+  function ligarCapaEditor() {
+    $('#titulo').addEventListener('input', (e) => { l.titulo = e.target.value; marcar(); });
+    $('#texto').addEventListener('input', (e) => { l.texto = e.target.value; marcar(); });
+    $('#segundos').addEventListener('change', (e) => { l.segundos = Number(e.target.value); marcar(); });
+    $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; marcar(); });
+    const escolherCor = (campo, cor) => {
+      l[campo] = cor;
+      $$(`[data-cor-campo="${campo}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cor === cor)));
+      $(`[data-cor-livre="${campo}"]`).value = cor;
+      vibrar();
+      marcar();
+    };
+    $$('[data-cor-campo]').forEach((b) => b.addEventListener('click', () => escolherCor(b.dataset.corCampo, b.dataset.cor)));
+    $$('[data-cor-livre]').forEach((inp) => inp.addEventListener('input', () => escolherCor(inp.dataset.corLivre, inp.value)));
+    $('#banners').addEventListener('change', (e) => {
+      const sel = e.target.closest('[data-link]');
+      if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; marcar(); }
+    });
+    $('#banners').addEventListener('click', clicarBanners);
+  }
+
+  async function clicarBanners(e) {
     const alvo = e.target.closest('button');
     if (!alvo) return;
     const reindexar = () => { for (const k of Object.keys(info)) delete info[k]; };
     if (alvo.id === 'add-banner') {
       l.banners.push({ celular: '', computador: '', link: '', alt: '' });
-      mudou = true; desenharBanners(); desenharPrevia();
+      desenharBanners(); marcar();
       return;
     }
     if (alvo.dataset.subir || alvo.dataset.descer) {
       const i = Number(alvo.dataset.subir ?? alvo.dataset.descer);
       const j = alvo.dataset.subir ? i - 1 : i + 1;
       [l.banners[i], l.banners[j]] = [l.banners[j], l.banners[i]];
-      reindexar(); mudou = true; vibrar(); desenharBanners(); desenharPrevia();
+      reindexar(); vibrar(); desenharBanners(); marcar();
       return;
     }
     if (alvo.dataset.tirarBanner) {
       const i = Number(alvo.dataset.tirarBanner);
       if (!(await perguntar({ titulo: `Tirar o banner ${i + 1}?`, texto: 'Ele sai da capa quando você salvar.', sim: 'Tirar', perigo: true }))) return;
       l.banners.splice(i, 1);
-      reindexar(); mudou = true; desenharBanners(); desenharPrevia();
+      reindexar(); desenharBanners(); marcar();
       return;
     }
     if (alvo.dataset.foto) {
@@ -631,38 +697,100 @@ async function telaLayout() {
         const url = await api.enviarImagem(pronta.blob);
         l.banners[i][tipo] = url;
         info[`${i}:${tipo}`] = pronta;
-        // primeira foto do banner: usa a mesma no outro aparelho até ele escolher uma própria
         const outro = tipo === 'celular' ? 'computador' : 'celular';
         if (!l.banners[i][outro]) avisar(`Falta a foto do ${MEDIDAS_BANNER[outro].rotulo.toLowerCase()}. Sem ela, a loja usa esta mesma.`);
-        mudou = true;
       } catch (erro) {
         l.banners[i][tipo] = antes;
         avisar(erro.message, true);
       }
-      if (viva()) { desenharBanners(); desenharPrevia(); }
+      if (viva()) { desenharBanners(); marcar(); }
     }
+  }
+
+  function marcar() {
+    mudou = true;
+    $('#barra-salvar')?.classList.add('mudou');
+    mandarPrevia();
+  }
+
+  $app.innerHTML = `${cabecalho('Layout da loja')}
+  <div class="tela layout-loja">
+    <div class="layout-colunas">
+      <div class="layout-previa">
+        <div class="filtros" role="group" aria-label="Ver prévia">
+          <button class="filtro" data-ver="celular" aria-pressed="true">Celular</button>
+          <button class="filtro" data-ver="computador" aria-pressed="false">Computador</button>
+        </div>
+        <div class="previa-caixa"><iframe id="previa-quadro" title="Prévia da loja" src="${esc(enderecoPrevia)}" tabindex="-1"></iframe><span class="previa-carregando">Abrindo a prévia…</span></div>
+        <p class="nota previa-nota">Prévia ao vivo: só vai para a loja quando você salvar.</p>
+      </div>
+      <div class="layout-editor" id="editor"></div>
+    </div>
+    <div class="botoes-fixos" id="barra-salvar">
+      <button class="botao largo" id="salvar-layout">Salvar e publicar na loja</button>
+      ${l.padrao ? '' : '<button class="botao claro largo" id="layout-padrao">Voltar ao layout padrão</button>'}
+    </div>
+  </div>`;
+  ajustarEscala();
+  desenharEditor();
+
+  $$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+    ver = b.dataset.ver;
+    $$('[data-ver]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    ajustarEscala();
+  }));
+
+  // Lista de partes e editor de cada parte (um só ouvinte, porque o conteúdo é redesenhado).
+  const editor = $('#editor');
+  editor.addEventListener('click', (e) => {
+    const abrir = e.target.closest('[data-abrir]');
+    const mover = e.target.closest('[data-mover]');
+    if (e.target.closest('#voltar-secoes')) { aberta = ''; desenharEditor(); mandarPrevia(true); window.scrollTo(0, 0); return; }
+    if (abrir) { aberta = abrir.dataset.abrir; desenharEditor(); mandarPrevia(true); window.scrollTo(0, 0); return; }
+    if (mover) {
+      const [i, passo] = mover.dataset.mover.split(':').map(Number);
+      const j = i + passo;
+      [l.secoes[i], l.secoes[j]] = [l.secoes[j], l.secoes[i]];
+      vibrar();
+      desenharEditor();
+      marcar();
+    }
+  });
+  editor.addEventListener('change', (e) => {
+    const chave = e.target.closest('[data-ativo]');
+    if (!chave) return;
+    const s = l.secoes.find((x) => x.id === chave.dataset.ativo);
+    s.ativo = chave.checked;
+    vibrar();
+    if (!aberta) desenharEditor();
+    marcar();
+  });
+  editor.addEventListener('input', (e) => {
+    const campo = e.target.closest('[data-campo]');
+    if (!campo || !aberta) return;
+    const s = l.secoes.find((x) => x.id === aberta);
+    s[campo.dataset.campo] = campo.value;
+    marcar();
   });
 
   $('#salvar-layout').addEventListener('click', async (e) => {
     if (l.banners.some((b) => b.celular === 'enviando' || b.computador === 'enviando')) { avisar('Espere a foto terminar de enviar.', true); return; }
-    const banners = l.banners.filter((b) => b.celular || b.computador);
-    if (!banners.length) { avisar('Coloque pelo menos uma foto.', true); return; }
-    if (!l.titulo.trim()) { avisar('Escreva o título.', true); return; }
-    const { padrao, ...dados } = l; // "padrao" aqui só diz se a loja usava a capa padrão; não pode ir junto (no servidor ele apaga o layout)
-    const salvo = await tentar(() => api.salvarLayout({ ...dados, banners }), e.currentTarget);
+    if (!l.titulo.trim()) { avisar('Escreva o título da capa.', true); return; }
+    if (!l.secoes.some((s) => s.ativo)) { avisar('Deixe pelo menos uma parte aparecendo.', true); return; }
+    const salvo = await tentar(() => api.salvarLayout(dados()), e.currentTarget);
     if (!salvo) return;
     estado.catalogo.layout = salvo;
     mudou = false;
     vibrar();
-    avisar('Pronto! A capa da loja já mudou (pode levar até 1 minuto).');
+    avisar('Pronto! A loja já mudou (pode levar até 1 minuto).');
     telaLayout();
   });
   $('#layout-padrao')?.addEventListener('click', async (e) => {
-    if (!(await perguntar({ titulo: 'Voltar à capa padrão?', texto: 'A loja volta a mostrar a foto única em preto e branco com o texto de sempre.', sim: 'Voltar ao padrão' }))) return;
+    if (!(await perguntar({ titulo: 'Voltar ao layout padrão?', texto: 'A loja volta à capa em preto e branco, com as partes na ordem e com os textos de sempre.', sim: 'Voltar ao padrão' }))) return;
     if (!(await tentar(() => api.salvarLayout({ padrao: true }), e.currentTarget)) && !modoDemo()) return;
     delete estado.catalogo.layout;
     mudou = false;
-    avisar('A loja voltou à capa padrão.');
+    avisar('A loja voltou ao layout padrão.');
     telaLayout();
   });
 }
@@ -723,38 +851,59 @@ async function compartilharPeca(p) {
     <div class="link-peca"><input class="entrada" readonly value="${esc(link)}" aria-label="Link da peça"><button type="button" class="botao pequeno" data-copiar>Copiar</button></div>
     <div class="botoes-compartilhar">
       ${navigator.share ? '<button type="button" class="botao claro largo" data-enviar>Enviar link (WhatsApp, direct…)</button>' : ''}
-      <button type="button" class="botao claro largo" data-stories>Imagem para os Stories</button>
+      <button type="button" class="botao claro largo" data-stories disabled>Preparando imagem…</button>
     </div>
+    <div class="previa-stories" hidden><img alt="Imagem para os Stories"><small>No iPhone, também dá para tocar e segurar a imagem e escolher "Salvar na Fotos".</small></div>
     <p class="nota">No Instagram: poste a imagem nos Stories, toque no adesivo <b>Link</b> e cole o link copiado. Na bio ou no direct, é só colar o link.</p>
     <div class="botoes"><button type="button" class="botao claro pequeno" data-fechar>Fechar</button></div>
   </div>`;
   document.body.append(fundo);
-  const fechar = () => { fundo.classList.add('saindo'); setTimeout(() => fundo.parentNode?.removeChild(fundo), 160); };
+  let urlImagem = '';
+  const fechar = () => { fundo.classList.add('saindo'); setTimeout(() => { fundo.parentNode?.removeChild(fundo); if (urlImagem) URL.revokeObjectURL(urlImagem); }, 160); };
   fundo.addEventListener('click', (e) => { if (e.target === fundo || e.target.closest('[data-fechar]')) fechar(); });
-  const copiar = async () => {
-    try { await navigator.clipboard.writeText(link); } catch { const i = fundo.querySelector('input'); i.select(); document.execCommand?.('copy'); }
-    vibrar(); avisar('Link copiado. É só colar no Instagram.');
-  };
-  fundo.querySelector('[data-copiar]').addEventListener('click', copiar);
-  fundo.querySelector('[data-enviar]')?.addEventListener('click', () => navigator.share({ title: `${p.nome} | PARANOIA`, url: link }).catch(() => {}));
-  fundo.querySelector('[data-stories]').addEventListener('click', async (e) => {
-    const botao = e.currentTarget;
-    botao.disabled = true; botao.textContent = 'Montando a imagem…';
+  // Copiar tem que acontecer no próprio toque (o iPhone recusa depois de esperar alguma coisa).
+  const copiarLink = () => {
+    let ok = false;
     try {
-      const blob = await imagemParaStories(p);
-      const arquivo = new File([blob], `${p.id}-stories.png`, { type: 'image/png' });
-      await navigator.clipboard?.writeText(link).catch(() => {});
-      if (navigator.canShare?.({ files: [arquivo] })) {
-        await navigator.share({ files: [arquivo] }).catch(() => {});
-      } else {
-        const url = URL.createObjectURL(blob);
-        const baixar = Object.assign(document.createElement('a'), { href: url, download: arquivo.name });
-        document.body.append(baixar); baixar.click(); baixar.parentNode.removeChild(baixar);
-        setTimeout(() => URL.revokeObjectURL(url), 5000);
-      }
-      avisar('Imagem pronta e link copiado. No Stories, use o adesivo Link e cole.');
-    } catch { avisar('Não consegui montar a imagem. Tente de novo.', true); }
-    botao.disabled = false; botao.textContent = 'Imagem para os Stories';
+      const campo = fundo.querySelector('.link-peca input');
+      campo.focus(); campo.select(); campo.setSelectionRange(0, link.length);
+      ok = document.execCommand?.('copy');
+    } catch { /* segue para a outra forma */ }
+    navigator.clipboard?.writeText(link).then(() => {}, () => {});
+    return ok;
+  };
+  fundo.querySelector('[data-copiar]').addEventListener('click', () => { copiarLink(); vibrar(); avisar('Link copiado. É só colar no Instagram.'); });
+  fundo.querySelector('[data-enviar]')?.addEventListener('click', () => {
+    navigator.share({ title: `${p.nome} | PARANOIA`, url: link }).catch((erro) => { if (erro?.name !== 'AbortError') avisar('Não consegui abrir o compartilhar. Use o botão Copiar.', true); });
+  });
+  // A imagem é montada assim que a janela abre: no toque, ela já está pronta e o iPhone deixa compartilhar.
+  const botaoStories = fundo.querySelector('[data-stories]');
+  let arquivo = null;
+  try {
+    const blob = await imagemParaStories(p);
+    if (!blob) throw new Error('sem imagem');
+    arquivo = new File([blob], `${p.id}-stories.png`, { type: 'image/png' });
+    urlImagem = URL.createObjectURL(blob);
+    const previa = fundo.querySelector('.previa-stories');
+    previa.querySelector('img').src = urlImagem;
+    previa.hidden = false;
+    botaoStories.disabled = false;
+    botaoStories.textContent = navigator.canShare?.({ files: [arquivo] }) ? 'Mandar imagem para os Stories' : 'Baixar imagem para os Stories';
+  } catch {
+    botaoStories.textContent = 'Não consegui montar a imagem';
+    return;
+  }
+  botaoStories.addEventListener('click', () => {
+    copiarLink(); // o link vai junto na área de transferência, para colar no adesivo Link
+    if (navigator.canShare?.({ files: [arquivo] })) {
+      navigator.share({ files: [arquivo] })
+        .then(() => avisar('Link copiado: no Stories, use o adesivo Link e cole.'))
+        .catch((erro) => { if (erro?.name !== 'AbortError') avisar('O celular não deixou compartilhar. Toque e segure a imagem e escolha "Salvar na Fotos".', true); });
+    } else {
+      const baixar = Object.assign(document.createElement('a'), { href: urlImagem, download: arquivo.name });
+      document.body.append(baixar); baixar.click(); baixar.parentNode.removeChild(baixar);
+      avisar('Imagem baixada e link copiado.');
+    }
   });
 }
 

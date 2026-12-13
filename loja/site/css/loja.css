@@ -559,7 +559,7 @@ body.com-barra .zap { bottom: 62px; }
 /* 1. Transparente sobre a foto da capa; ganha fundo só ao rolar */
 body[data-pagina="inicio"] .topo.cab-transparente:not(.rolou) { background: linear-gradient(rgba(0,0,0,.6), rgba(0,0,0,.25) 70%, transparent); box-shadow: none; }
 body[data-pagina="inicio"]:has(.topo.cab-transparente) #conteudo > :first-child,
-body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margin-top: calc(-1 * var(--altura-topo, 104px)); }
+body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { margin-top: calc(-1 * var(--altura-topo, 104px)); }
 .topo.cab-transparente.rolou { background: rgba(34,34,34,.96); }
 /* 2. Barra fina com o logo em emblema, saindo da barra */
 .topo.cab-emblema { padding-top: 0; padding-bottom: 0; height: 56px; overflow: visible; }

@@ -366,6 +366,27 @@ async function salvarRegras(env, corpo) {
 const COR = /^#[0-9a-f]{6}$/i;
 export const LIMITE_BANNERS = 6;
 
+// Seções da página inicial (mesmos ids do site, js/loja.js SECOES_PADRAO). A ordem é a da lista.
+export const SECOES_HOME = ['capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
+function normalizarSecoes(lista) {
+  const vistas = new Set();
+  const secoes = [];
+  for (const s of Array.isArray(lista) ? lista : []) {
+    if (!SECOES_HOME.includes(s?.id) || vistas.has(s.id)) continue;
+    vistas.add(s.id);
+    const secao = { id: s.id, ativo: s.ativo !== false };
+    const titulo = texto(s.titulo, 60);
+    const descricao = texto(s.texto, 300);
+    const botao = texto(s.botao, 40);
+    if (titulo) secao.titulo = titulo;
+    if (descricao) secao.texto = descricao;
+    if (botao) secao.botao = botao;
+    secoes.push(secao);
+  }
+  for (const id of SECOES_HOME) if (!vistas.has(id)) secoes.push({ id, ativo: true });
+  return secoes;
+}
+
 export function normalizarLayout(corpo = {}) {
   const banners = (Array.isArray(corpo.banners) ? corpo.banners : []).slice(0, LIMITE_BANNERS).map((b) => {
     const celular = urlFoto(b?.celular) || '';
@@ -387,6 +408,7 @@ export function normalizarLayout(corpo = {}) {
     corTexto: COR.test(corpo.corTexto || '') ? corpo.corTexto.toLowerCase() : '',
     pretoEBranco: corpo.pretoEBranco !== false,
     segundos: segundos === null ? 6 : Math.round(segundos),
+    secoes: normalizarSecoes(corpo.secoes),
   };
 }
 

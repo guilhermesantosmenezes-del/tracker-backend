@@ -53,3 +53,17 @@ test('app salva o layout, a loja lê, e "voltar ao padrão" apaga', async () => 
   await chamar(env, '/api/painel/layout', { metodo: 'PUT', token, corpo: { padrao: true } });
   assert.equal(JSON.parse(env.PEDIDOS.dados.get('catalogo').valor).layout, undefined);
 });
+
+test('normalizarLayout guarda a ordem das seções, liga/desliga e completa as que faltam', () => {
+  const l = normalizarLayout({ secoes: [
+    { id: 'drop', ativo: true, titulo: 'Lista VIP', texto: 'x'.repeat(400), botao: 'Quero' },
+    { id: 'capa', ativo: false },
+    { id: 'hack', ativo: true },
+    { id: 'drop', ativo: false },
+  ] });
+  assert.deepEqual(l.secoes.map((s) => s.id), ['drop', 'capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'instagram']);
+  assert.equal(l.secoes[0].titulo, 'Lista VIP');
+  assert.equal(l.secoes[0].texto.length, 300);
+  assert.equal(l.secoes[1].ativo, false);
+  assert.equal(l.secoes[2].ativo, true);
+});

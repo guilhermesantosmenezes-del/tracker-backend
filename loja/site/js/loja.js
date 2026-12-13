@@ -11,6 +11,8 @@ import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
+// Prévia dentro do app (tela Layout): não conta visita, não abre popup e redesenha a home a cada mudança.
+const PREVIA = new URLSearchParams(location.search).has('previa') && window.parent !== window;
 const CHAVE_CARRINHO = 'paranoia-carrinho-v2';
 const CHAVE_BRINDE = 'paranoia-brinde';
 
@@ -58,7 +60,7 @@ function escolhaDoContador() {
   return escolha;
 }
 function registrar(tipo, pagina) {
-  if (MODO_DEMO || !navigator.sendBeacon) return;
+  if (MODO_DEMO || PREVIA || !navigator.sendBeacon) return;
   const escolha = escolhaDoContador();
   if (escolha === 'nao') return;
   // Antes da escolha no aviso, a visita já conta na hora, mas só com o número desta aba (anônimo).
@@ -370,51 +372,69 @@ function abasEstilo(atual, link, soRoupas = false) {
   return `<nav class="filtros" aria-label="Estilos">${abas.map(([c, n]) => `<a href="${link(c)}" data-estilo="${c}" ${c === atual ? 'aria-current="page"' : ''}>${n}</a>`).join('')}</nav>`;
 }
 
+// Seções da página inicial, na ordem e com os textos escolhidos no app (Layout, igual ao editor da Nuvemshop).
+// Sem nada salvo no app, vale a ordem e os textos padrão abaixo.
+const SECOES_PADRAO = ['capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
+const TEXTOS_PADRAO = {
+  roupas: { titulo: 'Roupas' },
+  acessorios: { titulo: 'Acessórios' },
+  modelos: { titulo: 'Básica ou oversized' },
+  drop: { titulo: 'Próximo drop', texto: 'Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.', botao: 'Me avise no WhatsApp' },
+  instagram: { titulo: 'No Instagram' },
+};
+function secoesDaHome() {
+  const salvas = Array.isArray(estado.layout?.secoes) ? estado.layout.secoes.filter((s) => SECOES_PADRAO.includes(s?.id)) : [];
+  const ids = salvas.map((s) => s.id);
+  const todas = [...salvas, ...SECOES_PADRAO.filter((id) => !ids.includes(id)).map((id) => ({ id, ativo: true }))];
+  return todas.map((s) => ({ ...TEXTOS_PADRAO[s.id], ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== '' && v != null)) }));
+}
+
 function paginaInicial() {
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
   const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
-  $conteudo.innerHTML = `
-    ${capaDaHome()}
-    <div class="letreiro" aria-hidden="true"><div>${nomes}${nomes}</div></div>
-    <div class="faixa-ofertas">
+  const blocos = {
+    capa: () => capaDaHome(),
+    letreiro: () => `<div class="letreiro" aria-hidden="true" data-secao="letreiro"><div>${nomes}${nomes}</div></div>`,
+    ofertas: () => `<div class="faixa-ofertas" data-secao="ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
       <span>Leve 3 camisetas: ${tres}% off</span>
       ${pctPix() ? `<span>${pctPix()}% off no Pix</span>` : ''}
-    </div>
-    <section class="secao" id="colecao">
-      <div class="secao-titulo"><h2>Roupas</h2><span>${roupas.length} peças</span></div>
+    </div>`,
+    roupas: (s) => `<section class="secao" id="colecao" data-secao="roupas">
+      <div class="secao-titulo"><h2>${esc(s.titulo)}</h2><span>${roupas.length} peças</span></div>
       <div id="vitrine-roupas"></div>
-    </section>
-    ${acessorios.length ? `
-    <section class="secao acessorios" id="acessorios">
-      <div class="secao-titulo"><h2>Acessórios</h2><span>${acessorios.length} peças</span></div>
+    </section>`,
+    acessorios: (s) => (acessorios.length ? `
+    <section class="secao acessorios" id="acessorios" data-secao="acessorios">
+      <div class="secao-titulo"><h2>${esc(s.titulo)}</h2><span>${acessorios.length} peças</span></div>
       ${abasAcessorio('')}
       <div class="grade paginada">${acessorios.slice(0, POR_PAGINA).map(card).join('')}</div>
       ${acessorios.length > POR_PAGINA ? '<a class="nota" href="#/c/acessorio">Ver todos os acessórios</a>' : ''}
-    </section>` : ''}
-    <section class="secao modelos">
-      <div class="secao-titulo"><h2>Básica ou oversized</h2></div>
+    </section>` : ''),
+    modelos: (s) => `<section class="secao modelos" data-secao="modelos">
+      <div class="secao-titulo"><h2>${esc(s.titulo)}</h2></div>
       <div class="modelos-grade">
-        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', '\u00a0')}</p><p>Mais encorpada, corte largo, gola canelada de 2,7 cm.</p></div>
-        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', '\u00a0')}</p><p>Mais leve, corte tradicional.</p></div>
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', ' ')}</p><p>Mais encorpada, corte largo, gola canelada de 2,7 cm.</p></div>
+        <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', ' ')}</p><p>Mais leve, corte tradicional.</p></div>
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
-    </section>
-    <section class="secao drop">
+    </section>`,
+    drop: (s) => `<section class="secao drop" data-secao="drop">
       <div>
-        <h2>Próximo drop</h2>
-        <p>Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.</p>
+        <h2>${esc(s.titulo)}</h2>
+        <p>${esc(s.texto)}</p>
       </div>
-      <a class="botao curto" href="${linkZap('Quero entrar na lista do próximo drop da PARANOIA.')}" target="_blank" rel="noopener">Me avise no WhatsApp</a>
-    </section>
-    <section class="secao insta" id="insta" aria-labelledby="insta-titulo">
-      <div class="secao-titulo"><h2 id="insta-titulo">No Instagram</h2><a class="nota" href="${INSTAGRAM}" target="_blank" rel="noopener">Seguir @sua.paranoia</a></div>
+      <a class="botao curto" href="${linkZap('Quero entrar na lista do próximo drop da PARANOIA.')}" target="_blank" rel="noopener">${esc(s.botao)}</a>
+    </section>`,
+    instagram: (s) => `<section class="secao insta" id="insta" aria-labelledby="insta-titulo" data-secao="instagram">
+      <div class="secao-titulo"><h2 id="insta-titulo">${esc(s.titulo)}</h2><a class="nota" href="${INSTAGRAM}" target="_blank" rel="noopener">Seguir @sua.paranoia</a></div>
       <div class="insta-grade" id="insta-grade"></div>
-    </section>
-`;
+    </section>`,
+  };
+  $conteudo.innerHTML = secoesDaHome().filter((s) => s.ativo !== false).map((s) => blocos[s.id](s)).join('\n');
 
   // Roupas: uma aba por estilo (começa em Camisetas) e páginas numeradas, trocando no lugar.
   const vitrine = document.getElementById('vitrine-roupas');
@@ -432,7 +452,7 @@ function paginaInicial() {
       else if (pag) { ev.preventDefault(); mostrar(cat, Number(pag.dataset.pagina), true); }
     };
   };
-  mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
+  if (vitrine) mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   ligarCapa();
   carregarInstagram();
@@ -498,7 +518,7 @@ function capaDaHome() {
   };
   const varios = banners.length > 1;
   return `
-    <section class="capa capa-cor${layout.pretoEBranco === false ? '' : ' capa-pb'}${varios ? ' capa-varios' : ''}"${estilo ? ` style="${estilo}"` : ''} data-segundos="${Number(layout.segundos) || 6}">
+    <section data-secao="capa" class="capa capa-cor${layout.pretoEBranco === false ? '' : ' capa-pb'}${varios ? ' capa-varios' : ''}"${estilo ? ` style="${estilo}"` : ''} data-segundos="${Number(layout.segundos) || 6}">
       ${banners.map(foto).join('')}
       <div class="capa-cor-texto">
   ${varios ? `<div class="capa-pontos" role="tablist" aria-label="Banners">${banners.map((_, i) => `<button type="button" role="tab" aria-label="Banner ${i + 1}" aria-selected="${i === 0}" data-banner="${i}"></button>`).join('')}</div>` : ''}
@@ -1774,7 +1794,22 @@ async function iniciar() {
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
   window.addEventListener('hashchange', rotear);
   rotear();
+  if (PREVIA) return ligarPrevia();
   iniciarCaptura();
+}
+
+function ligarPrevia() {
+  document.documentElement.classList.add('modo-previa');
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== location.origin || ev.data?.tipo !== 'layout-previa') return;
+    estado.layout = ev.data.layout || null;
+    if (location.hash && location.hash !== '#/') { location.hash = '#/'; return; }
+    const y = window.scrollY;
+    paginaInicial();
+    const alvo = ev.data.secao && document.querySelector(`[data-secao="${ev.data.secao}"]`);
+    if (alvo) alvo.scrollIntoView({ block: 'start' }); else window.scrollTo(0, y);
+  });
+  window.parent.postMessage({ tipo: 'previa-pronta' }, location.origin);
 }
 
 iniciar();
