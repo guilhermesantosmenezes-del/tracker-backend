@@ -152,10 +152,11 @@ async function pagarBoleto(corpo, o) {
 }
 
 async function pagarCartao(corpo, o, mostrarErro) {
-  const info = `<p class="nota">Até 4x sem juros ou até 12x com juros do cartão. Os dados vão direto para o Mercado Pago, dentro desta página.</p>`;
+  const sj = o.parcelasSemJuros || 2;
+  const info = `<p class="nota">Até ${sj}x sem juros ou até 12x com juros do cartão. Os dados vão direto para o Mercado Pago, dentro desta página.</p>`;
   if (o.demo) {
     corpo.innerHTML = `${info}
-      ${formularioCartaoDemo(o.pedido.total)}`;
+      ${formularioCartaoDemo(o.pedido.total, sj)}`;
     ligarCartaoDemo(corpo, o.pedido.total, () => o.aoPagar(o.pedido.numero, false));
     return;
   }
@@ -216,8 +217,8 @@ async function pagarPaypal(corpo, o, mostrarErro) {
 // para ver como o cliente vai preencher. Nada é enviado: o botão só simula a aprovação.
 const reais = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-function formularioCartaoDemo(total) {
-  const opcoes = Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<option value="${n}">${n}x de ${reais(total / n)}${n <= 4 ? ' sem juros' : ' + juros do cartão'}</option>`).join('');
+function formularioCartaoDemo(total, semJuros = 2) {
+  const opcoes = Array.from({ length: 12 }, (_, i) => i + 1).map((n) => `<option value="${n}">${n}x de ${reais(total / n)}${n <= semJuros ? ' sem juros' : ' + juros do cartão'}</option>`).join('');
   return `<div class="cartao-form" id="cartao-demo">
     <label class="cartao-campo"><span>Número do cartão</span>
       <span class="cartao-numero"><input class="campo" id="cd-numero" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="19"><b id="cd-bandeira" aria-live="polite"></b></span></label>

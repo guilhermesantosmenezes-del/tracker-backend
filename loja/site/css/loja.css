@@ -636,3 +636,5 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .carrinho-linha strong s { opacity: .55; font-weight: 400; margin-right: 4px; }
 .brinde-item .valor b, .brinde-item .valor b.gratis { color: var(--destaque); }
 #resumo-checkout .mini-item > span:last-child, #resumo-checkout .resumo > div:not(.desconto) > span:last-child { color: var(--destaque); }
+.parcelas b, .marca { color: var(--destaque); }
+.frete-carrinho { margin: 0 0 16px; }

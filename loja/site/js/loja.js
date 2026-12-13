@@ -182,7 +182,7 @@ function blocoPreco(valor, grande, produto) {
   }
   const pix = pctPix() ? `<span class="preco-pix">${brl(precoPix(valor))} no Pix</span>` : '';
   return grande
-    ? `<p class="preco">${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou ${parcelas()}x de ${brl(valor / parcelas())} sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
+    ? `<p class="preco">${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou <b class="marca">${parcelas()}x de ${brl(valor / parcelas())}</b> sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
     : `<p>${brl(valor)}</p><small>${pix || `ou ${parcelas()}x de ${brl(valor / parcelas())}`}</small>`;
 }
 
@@ -640,7 +640,7 @@ function paginaProduto(id) {
       const valores = o.valores.filter((val) => tamanho || existe(i, val));
       return `
       <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${doModelo}${escolha[i] && valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
-        ${tamanho ? `<a class="nota" href="${linkZap(`Oi! Qual tamanho da ${nome} fica bom pra mim?`)}" target="_blank" rel="noopener">Dúvida no tamanho? Chama no Zap</a>` : ''}</div>
+</div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
         ${valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
       </div>`;
@@ -821,10 +821,36 @@ async function paginaCarrinho() {
           <div class="total"><span>Total</span><span>${dinheiro(conta.totalProdutos, moeda)}</span></div>
           ${pctPix() && !temEuropa ? `<div><span>No Pix</span><span class="marca">${brl(precoPix(conta.totalProdutos))}</span></div>` : ''}
         </div>
+        ${temEuropa || misturado ? '' : `<div class="frete frete-carrinho">
+          <span class="rotulo" style="margin-top:0">Calcular frete e prazo</span>
+          <form id="form-frete">
+            <input class="campo" id="cep-carrinho" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
+            <button class="botao">Calcular</button>
+          </form>
+          <div id="resultado-frete"></div>
+        </div>`}
         ${misturado ? '' : '<a class="botao" href="#/checkout">Finalizar compra</a>'}
         <p><a class="nota" href="#/">Continuar comprando</a></p>
       </div>
     </section>`;
+
+  const $formFrete = document.getElementById('form-frete');
+  if ($formFrete) {
+    const $cepCarrinho = document.getElementById('cep-carrinho');
+    mascaraCep($cepCarrinho);
+    const calcular = async () => {
+      estado.cepProduto = $cepCarrinho.value;
+      const alvo = document.getElementById('resultado-frete');
+      alvo.innerHTML = '<p class="nota">Calculando…</p>';
+      try {
+        alvo.innerHTML = listaFrete(await calcularFrete({ pais: 'BR', cep: $cepCarrinho.value }, itensDoCarrinho()));
+      } catch (erro) {
+        alvo.innerHTML = `<p class="erro">${esc(erro.message)}</p>`;
+      }
+    };
+    $formFrete.addEventListener('submit', (e) => { e.preventDefault(); calcular(); });
+    if (limparCep(estado.cepProduto).length === 8) calcular();
+  }
 
   $conteudo.querySelectorAll('[data-mais],[data-menos],[data-remover]').forEach((b) => b.addEventListener('click', () => {
     const { mais, menos, remover } = b.dataset;
@@ -1103,7 +1129,7 @@ function paginaCheckout() {
       const pedido = MODO_DEMO ? pedidoDemonstracao(dados) : await chamarApi('/api/checkout', corpo);
       travar(true);
       await abrirPagamento(document.getElementById('area-pagamento'), {
-        api: API, demo: MODO_DEMO || !!pedido.demonstracao, forma: dados.pagamento, pedido, cliente: dados, chamarApi,
+        api: API, demo: MODO_DEMO || !!pedido.demonstracao, forma: dados.pagamento, pedido, cliente: dados, chamarApi, parcelasSemJuros: parcelas(),
         aoPagar: (numero, pendente) => {
           sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(pedido));
           location.hash = `#/obrigado?pedido=${encodeURIComponent(numero)}${pendente ? '&pendente=1' : ''}${MODO_DEMO || pedido.demonstracao ? '&demo=1' : ''}`;
@@ -1572,6 +1598,8 @@ async function iniciar() {
   const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
   estado.produtos = catalogo.produtos;
   estado.regras = catalogo.regras;
+  const $parcelasRodape = document.getElementById('parcelas-rodape');
+  if ($parcelasRodape) $parcelasRodape.textContent = parcelas();
   estado.qualidade = catalogo.qualidade || [];
   estado.malha = catalogo.malha_por_modelo || {};
   estado.categoriasAcessorios = catalogo.categorias_acessorios || [];
