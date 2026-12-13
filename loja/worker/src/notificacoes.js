@@ -23,7 +23,6 @@ const AJUSTES_PADRAO = { vendas: true, carrinhos: true, visitas: 'desligado' };
 // Ícones escolhidos pelo Guilherme.
 const ICONE = { venda: '🛒💣', visita: '💥', carrinho: '💭🛒' };
 const MODOS_VISITA = ['desligado', 'cada', 'hora'];
-const INTERVALO_VISITA_MS = 5 * 60 * 1000; // no máximo um aviso de visita a cada 5 minutos
 
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const deB64url = (texto) => {
@@ -212,27 +211,20 @@ export async function avisarCarrinhosParados(env, carrinhos) {
   } catch (erro) { console.log('aviso de carrinho falhou', erro.message); }
 }
 
-// Primeira página de uma visita nova. Modo "cada": avisa na hora, no máximo uma vez a cada 10 minutos.
+// Primeira página de uma visita nova. Modo "cada": avisa na hora, uma notificação por visitante.
 export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais, cidade }) {
   try {
     const ajustes = await lerAjustes(env);
     if (ajustes.visitas !== 'cada') return;
-    const ultima = (await env.PEDIDOS.get('push-visita', 'json')) || { em: 0, juntas: 0 };
-    const agora = Date.now();
-    if (agora - ultima.em < INTERVALO_VISITA_MS) {
-      await env.PEDIDOS.put('push-visita', JSON.stringify({ ...ultima, juntas: ultima.juntas + 1 }));
-      return;
-    }
-    const mais = ultima.juntas ? ` (+${ultima.juntas} desde o último aviso)` : '';
+    // Uma notificação por visita nova, sem intervalo (pedido do Guilherme, 13/12).
     const de = origem && origem !== 'direto' ? ` pelo ${origem}` : '';
     const r = await notificar(env, {
       titulo: `${ICONE.visita} Alguém entrou no site`,
-      texto: `${aparelho || 'Visitante'}${cidade ? ` de ${cidade}` : ''}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}${mais}`,
+      texto: `${aparelho || 'Visitante'}${cidade ? ` de ${cidade}` : ''}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}`,
       url: './#/acessos',
-      tag: 'visita',
+      tag: `visita-${Date.now()}`, // tag única: uma não apaga a outra na tela do celular
     });
-    // Só conta a janela se o aviso chegou a algum aparelho (antes, um aviso sem aparelho ativado bloqueava os próximos).
-    if (r.enviados) await env.PEDIDOS.put('push-visita', JSON.stringify({ em: agora, juntas: 0 }));
+    if (!r.enviados) console.log('aviso de visita sem aparelho ativo');
   } catch (erro) { console.log('aviso de visita falhou', erro.message); }
 }
 
