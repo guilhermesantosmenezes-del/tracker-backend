@@ -643,3 +643,17 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .parcelas b, .marca { color: var(--destaque); }
 .frete-carrinho { margin: 0 0 16px; }
 .oculto-retirada { display: none !important; }
+
+/* Capa editável pelo app: banners (foto de celular e de computador), texto e cores */
+.capa-slide { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
+.capa-slide.ativo { opacity: 1; pointer-events: auto; }
+.capa-pb .capa-slide img { filter: grayscale(1); }
+.capa-cor .capa-cor-texto h1 { color: var(--capa-titulo, var(--destaque)); }
+.capa-cor .capa-cor-texto p { color: var(--capa-texto, inherit); }
+.capa-pontos { display: flex; gap: 8px; margin-bottom: 14px; }
+.capa-pontos button { width: 28px; height: 4px; padding: 0; border: 0; border-radius: 2px; background: rgba(235,229,214,.35); cursor: pointer; position: relative; }
+.capa-pontos button::after { content: ''; position: absolute; inset: -12px -2px; }
+.capa-pontos button[aria-selected="true"] { background: var(--capa-titulo, var(--destaque)); }
+@media (prefers-reduced-motion: reduce) { .capa-slide { transition: none; } }
+.capa-cor .capa-cor-texto { pointer-events: none; }
+.capa-cor .capa-cor-texto a, .capa-cor .capa-cor-texto button { pointer-events: auto; }

@@ -213,7 +213,7 @@ export async function avisarCarrinhosParados(env, carrinhos) {
 }
 
 // Primeira página de uma visita nova. Modo "cada": avisa na hora, no máximo uma vez a cada 10 minutos.
-export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais }) {
+export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais, cidade }) {
   try {
     const ajustes = await lerAjustes(env);
     if (ajustes.visitas !== 'cada') return;
@@ -227,7 +227,7 @@ export async function avisarVisitaNova(env, { pagina, origem, aparelho, pais }) 
     const de = origem && origem !== 'direto' ? ` pelo ${origem}` : '';
     const r = await notificar(env, {
       titulo: `${ICONE.visita} Alguém entrou no site`,
-      texto: `${aparelho || 'Visitante'}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}${mais}`,
+      texto: `${aparelho || 'Visitante'}${cidade ? ` de ${cidade}` : ''}${pais && pais !== 'BR' && pais !== '??' ? ` (${pais})` : ''}${de}, ${await ondeEsta(env, pagina)}${mais}`,
       url: './#/acessos',
       tag: 'visita',
     });

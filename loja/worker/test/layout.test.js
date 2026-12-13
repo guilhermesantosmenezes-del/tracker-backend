@@ -1,0 +1,55 @@
+// Layout da capa: o app salva banners, textos e cores; a loja lê em /api/catalogo.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import servidor from '../src/index.js';
+import { normalizarLayout } from '../src/painel.js';
+
+function kvFalso() {
+  const dados = new Map();
+  return {
+    dados,
+    async get(k, tipo) { const v = dados.get(k)?.valor; return v && tipo === 'json' ? JSON.parse(v) : v ?? null; },
+    async put(k, valor) { dados.set(k, { valor }); },
+    async delete(k) { dados.delete(k); },
+    async list({ prefix }) { return { keys: [...dados.keys()].filter((k) => k.startsWith(prefix)).map((name) => ({ name })), list_complete: true }; },
+  };
+}
+const chamar = (env, caminho, { metodo = 'GET', corpo, token } = {}) =>
+  servidor.fetch(new Request(`https://api.teste${caminho}`, {
+    method: metodo,
+    headers: { 'Content-Type': 'application/json', Origin: 'https://loja.teste', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: corpo === undefined ? undefined : JSON.stringify(corpo),
+  }), env);
+
+test('normalizarLayout limpa links, cores e completa a foto que falta', () => {
+  const l = normalizarLayout({
+    banners: [
+      { celular: 'https://api.teste/api/img/abc12345', link: 'javascript:alert(1)' },
+      { computador: 'img/capa/capa-computador.webp', link: '#/c/moletom' },
+      { celular: 'ftp://ruim' },
+    ],
+    titulo: 'Bad Vibes', corTitulo: '#E8C547', corTexto: 'vermelho', segundos: 99,
+  });
+  assert.equal(l.banners.length, 2);
+  assert.equal(l.banners[0].computador, 'https://api.teste/api/img/abc12345');
+  assert.equal(l.banners[0].link, '');
+  assert.equal(l.banners[1].celular, 'img/capa/capa-computador.webp');
+  assert.equal(l.banners[1].link, '#/c/moletom');
+  assert.equal(l.corTitulo, '#e8c547');
+  assert.equal(l.corTexto, '');
+  assert.equal(l.pretoEBranco, true);
+  assert.equal(l.segundos, 6);
+});
+
+test('app salva o layout, a loja lê, e "voltar ao padrão" apaga', async () => {
+  const env = { PEDIDOS: kvFalso(), ADMIN_SENHA: 'senha-forte-de-teste' };
+  const { token } = await (await chamar(env, '/api/painel/entrar', { metodo: 'POST', corpo: { senha: env.ADMIN_SENHA } })).json();
+  assert.equal((await chamar(env, '/api/painel/layout', { metodo: 'PUT', corpo: {} })).status, 401);
+  const r = await chamar(env, '/api/painel/layout', { metodo: 'PUT', token, corpo: { titulo: 'Drop novo', banners: [{ celular: 'img/capa/capa-celular.webp' }], pretoEBranco: false } });
+  assert.equal(r.status, 200);
+  const loja = await (await chamar(env, '/api/catalogo')).json();
+  assert.equal(loja.layout.titulo, 'Drop novo');
+  assert.equal(loja.layout.pretoEBranco, false);
+  await chamar(env, '/api/painel/layout', { metodo: 'PUT', token, corpo: { padrao: true } });
+  assert.equal(JSON.parse(env.PEDIDOS.dados.get('catalogo').valor).layout, undefined);
+});

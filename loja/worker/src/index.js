@@ -451,7 +451,7 @@ async function atualizarPedido(env, numero, mudancas) {
     const aviso = await avisarCliente(env, novo, novo.status);
     if (aviso) novo.avisos = [...(atual.avisos || []), aviso].slice(-30);
     await esquecerCarrinho(env, novo.cliente?.email); // comprou: sem lembrete de carrinho
-    if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero);
+    if (novo.cupom) await marcarCupomUsado(env, novo.cliente?.email, novo.numero, novo.cupom.codigo);
     if (!atual.estoqueBaixado) { await baixarEstoque(env, novo.itens); novo.estoqueBaixado = true; }
     const printful = await enviarParaPrintful(env, novo);
     if (printful) novo.printful = printful;

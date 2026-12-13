@@ -50,6 +50,7 @@ const real = {
   testarNotificacao: () => chamar('/api/painel/notificacoes/teste', { metodo: 'POST', corpo: {} }),
   emailTeste: async (para) => chamar('/api/painel/email-teste', { metodo: 'POST', corpo: { para } }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
+  salvarLayout: async (layout) => (await chamar('/api/painel/layout', { metodo: 'PUT', corpo: layout })).layout,
   salvarCategorias: async (categorias) => (await chamar('/api/painel/categorias', { metodo: 'PUT', corpo: { categorias } })).categorias,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
   // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
@@ -61,6 +62,9 @@ const real = {
   carrinhos: () => chamar('/api/painel/carrinhos'),
   inscritos: () => chamar('/api/painel/inscritos'),
   clientes: () => chamar('/api/painel/clientes'),
+  cupons: () => chamar('/api/painel/cupons'),
+  salvarCupom: (codigo, dados) => chamar(`/api/painel/cupons/${encodeURIComponent(codigo)}`, { metodo: 'PUT', corpo: dados }),
+  apagarCupom: (codigo) => chamar(`/api/painel/cupons/${encodeURIComponent(codigo)}`, { metodo: 'DELETE' }),
 };
 
 // ---------- demonstração (tudo neste aparelho) ----------
@@ -172,6 +176,7 @@ function visitaDeExemplo({ id, fim, origem, pais, aparelho, passos, numero = nul
     id, numero, nome, voltas, inicio: lista[0].quando, fim, online,
     paginaAtual: online ? paginas[paginas.length - 1]?.pagina || null : null,
     origem, pais, aparelho, comprou: lista.some((x) => x.tipo === 'compra'), passos: lista,
+    local: pais === 'BR' ? { cidade: ['Belo Horizonte', 'São Paulo', 'Ponte Nova', 'Curitiba'][parseInt(id, 36) % 4], regiao: ['MG', 'SP', 'MG', 'PR'][parseInt(id, 36) % 4], pais: 'BR', de: 'visita' } : pais === 'PT' ? { cidade: 'Lisboa', regiao: '', pais: 'PT', de: 'visita' } : null,
   };
 }
 
@@ -282,6 +287,7 @@ const demonstracao = {
     return lista;
   },
   async emailTeste() { await espera(); return { ok: true }; },
+  async salvarLayout(layout) { const d = await estadoDemo(); if (layout.padrao === true) delete d.catalogo.layout; else d.catalogo.layout = { ...layout, padrao: undefined }; guardarDemo(); await espera(); return d.catalogo.layout || null; },
   async salvarRegras(regras) { const d = await estadoDemo(); Object.assign(d.catalogo.regras, regras); guardarDemo(); await espera(); return d.catalogo.regras; },
   async enviarMiniatura() { /* na demonstração a foto fica na memória, sem versão pequena */ },
   async enviarImagem(blob) {
@@ -291,6 +297,25 @@ const demonstracao = {
     return url;
   },
   async caminhos() { const d = await estadoDemo(); await espera(120); return caminhosDeExemplo(d.catalogo); },
+  async cupons() {
+    const d = await estadoDemo(); await espera();
+    d.cupons ||= [{ codigo: 'BEMVINDO10', percentual: 10, ativo: true, tipo: 'inscritos', umaVezPorEmail: true, validoAte: '', descricao: '', usos: 3 }, { codigo: 'BLACK15', percentual: 15, ativo: true, tipo: 'livre', umaVezPorEmail: true, validoAte: '2026-12-31', descricao: '', usos: 7 }];
+    return { demonstracao: true, cupons: d.cupons };
+  },
+  async salvarCupom(codigo, dados) {
+    const { cupons } = await this.cupons();
+    const d = await estadoDemo();
+    if (!/^[A-Z0-9_-]{3,30}$/.test(dados.codigo)) throw new Error('O código precisa ter de 3 a 30 letras ou números, sem espaço.');
+    const i = cupons.findIndex((c) => c.codigo === codigo);
+    const cupom = { ...(i >= 0 ? cupons[i] : { usos: 0, tipo: 'livre' }), ...dados };
+    if (i >= 0) cupons[i] = cupom; else cupons.unshift(cupom);
+    d.cupons = cupons; guardarDemo();
+    return { cupom, cupons };
+  },
+  async apagarCupom(codigo) {
+    const d = await estadoDemo(); d.cupons = (d.cupons || []).filter((c) => c.codigo !== codigo); guardarDemo(); await espera();
+    return { cupons: d.cupons };
+  },
   async clientes() {
     await espera();
     const gente = [['Joana Prado', 'Belo Horizonte', 'MG', 419.7, 3, true], ['Rafael Lima', 'São Paulo', 'SP', 149.9, 1, false], ['Bruna Souza', 'Curitiba', 'PR', 269.8, 2, true], ['Otávio Reis', 'Ponte Nova', 'MG', 0, 0, true]];
@@ -357,6 +382,8 @@ const demonstracao = {
       paginas: [{ nome: '/', vezes: parte(0.9), pessoas: parte(0.7) }, ...top.map((p, i) => ({ nome: `/p/${p.id}`, vezes: parte(0.3 / (i + 1)), pessoas: parte(0.22 / (i + 1)) })), { nome: '/carrinho', vezes: parte(0.08), pessoas: parte(0.06) }],
       origens: [['instagram', 0.52], ['direto', 0.21], ['google', 0.14], ['whatsapp', 0.07], ['tiktok', 0.04], ['facebook', 0.02]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
       paises: [['BR', 0.93], ['PT', 0.03], ['US', 0.02], ['DE', 0.01]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
+      cidades: [['Belo Horizonte-MG', 0.31], ['São Paulo-SP', 0.18], ['Ponte Nova-MG', 0.09], ['Rio de Janeiro-RJ', 0.07], ['Curitiba-PR', 0.04], ['Lisboa (PT)', 0.02]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
+      semCidade: parte(0.12),
       aparelhos: [['celular', 0.86], ['computador', 0.13], ['tablet', 0.01]].map(([nome, f]) => ({ nome, pessoas: parte(f) })),
       funil: { visitaram: v.pessoas, viram_produto: parte(0.46), carrinho: parte(0.071), checkout: parte(0.034), compraram: parte(0.014) },
     };

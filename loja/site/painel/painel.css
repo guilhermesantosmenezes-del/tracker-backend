@@ -1,6 +1,7 @@
 /* App de gestão PARANOIA. Mesmo visual da loja: fundo #222222, Archivo + Courier Prime, um acento amarelo. */
 @font-face { font-family: 'Archivo'; src: url('../fonts/archivo-variable-latin.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 @font-face { font-family: 'Courier Prime'; src: url('../fonts/courier-prime-latin-700-normal.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Manufacturing Consent'; src: url('../fonts/manufacturing-consent-latin.woff2') format('woff2'); font-weight: 400; font-display: swap; }
 
 :root {
   --fundo: #222222;
@@ -407,3 +408,67 @@ select.entrada { appearance: none; background-image: linear-gradient(45deg, tran
 .botoes-contato { display: flex; gap: 8px; flex-wrap: wrap; }
 .botoes-contato .botao { flex: 1; min-width: 96px; }
 .acoes-clientes { display: grid; gap: 10px; }
+
+/* Layout da loja: prévia da capa e banners */
+.layout-loja .filtros { margin-bottom: 12px; }
+.previa-capa { position: relative; overflow: hidden; border-radius: 18px; background: #1a1a1a; border: 1px solid var(--linha); margin: 0 auto; }
+.previa-capa.celular { aspect-ratio: 390 / 560; max-width: 300px; }
+.previa-capa.computador { aspect-ratio: 16 / 9; width: 100%; }
+.previa-capa img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 40%; }
+.previa-capa.pb img { filter: grayscale(1); }
+.previa-texto { position: absolute; inset: auto 0 0 0; padding: 14px; background: linear-gradient(transparent, rgba(34,34,34,.85) 50%); }
+.previa-texto strong { display: block; font: 400 34px/1 'Manufacturing Consent', var(--larga); color: var(--t); overflow-wrap: anywhere; }
+.previa-capa.computador .previa-texto strong { font-size: 44px; }
+.previa-texto p { margin: 6px 0 8px; font: 700 10px/1.35 var(--mono); color: var(--x); }
+.previa-atalhos { display: flex; gap: 4px; }
+.previa-atalhos span { flex: 1; padding: 6px 2px; background: #ebe5d6; color: #222; text-align: center; font: 800 7.5px var(--larga); text-transform: uppercase; }
+.previa-capa.computador .previa-atalhos span { flex: none; padding: 6px 10px; }
+.previa-pontos { display: flex; gap: 4px; margin-bottom: 6px; }
+.previa-pontos i { width: 14px; height: 3px; border-radius: 2px; background: rgba(235,229,214,.35); }
+.previa-pontos i.on { background: var(--t); }
+.medidas p { margin: 6px 0 0; font-size: 14px; }
+.medidas .nota { margin-top: 10px; }
+.banner { margin-top: 12px; }
+.banner-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.banner-ordem { display: flex; gap: 6px; }
+.banner-ordem .icone-botao { width: 36px; height: 36px; font-size: 17px; color: var(--texto); }
+.banner-ordem .icone-botao[disabled] { opacity: .3; }
+.banner-ordem svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; }
+.banner-fotos { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin-top: 12px; align-items: start; }
+.banner-foto { min-width: 0; }
+.rotulo-foto { display: block; margin-bottom: 6px; font: 700 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .1em; color: var(--suave); }
+.moldura { display: grid; place-items: center; width: 100%; padding: 0; overflow: hidden; border-radius: 12px; border: 1px dashed #555; background: #1d1d1d; color: var(--suave); font: 700 13px var(--mono); cursor: pointer; }
+.banner-foto.celular .moldura { aspect-ratio: 1080 / 1500; }
+.banner-foto.computador .moldura { aspect-ratio: 16 / 9; }
+.moldura img { width: 100%; height: 100%; object-fit: cover; }
+.moldura .enviando { animation: piscar 1s infinite alternate; }
+@keyframes piscar { from { opacity: .4; } }
+.medida { display: block; margin-top: 6px; font: 12px/1.35 var(--mono); color: var(--suave); }
+.medida.alerta { color: var(--acento); }
+#add-banner { margin-top: 12px; }
+.cores-prontas { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.cor-pronta { width: 40px; height: 40px; border-radius: 50%; border: 2px solid #444; background: var(--c); cursor: pointer; }
+.cor-pronta[aria-pressed="true"] { outline: 3px solid var(--acento); outline-offset: 2px; }
+.cor-livre { display: inline-flex; align-items: center; gap: 6px; font: 700 12px var(--mono); color: var(--suave); cursor: pointer; }
+.cor-livre input { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+.botoes-fixos { display: grid; gap: 10px; margin-top: 22px; }
+textarea.entrada { resize: vertical; font-family: inherit; }
+/* Compartilhar peça */
+.link-peca { display: flex; gap: 8px; margin-top: 14px; }
+.link-peca .entrada { min-width: 0; font-size: 14px; }
+.botoes-compartilhar { display: grid; gap: 10px; margin-top: 12px; }
+.compartilhar .nota b { color: var(--texto); }
+
+/* Local dos visitantes */
+.local-visitante { margin: 0 2px 6px; font-weight: 650; }
+.visita-meta .local.sem, .quem small:first-of-type { color: var(--suave); }
+.quem small + small { display: block; }
+
+/* Atalhos do Início e cupons */
+.atalhos-inicio { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.atalhos-inicio .cartao { margin: 0; }
+.item-cupom { width: 100%; text-align: left; background: none; border-left: 0; border-right: 0; border-bottom: 0; color: inherit; font: inherit; }
+.cupom-pct { flex: none; display: grid; place-items: center; width: 56px; height: 44px; border-radius: 10px; background: rgba(232,197,71,.14); color: var(--acento); font: 800 16px/1 var(--larga); }
+.cupom-codigo { font-family: var(--mono); letter-spacing: .06em; }
+.prefixo.sufixo { position: relative; }
+.prefixo.sufixo i { left: auto; right: 14px; }

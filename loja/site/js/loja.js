@@ -49,9 +49,12 @@ const CHAVE_PRIVACIDADE = 'paranoia-privacidade';
 // Para voltar com o aviso, troque para true.
 const PEDIR_OK_DO_CONTADOR = false;
 function escolhaDoContador() {
+  // Sem o aviso (decisão do Guilherme, 13/12/2026): todo visitante tem número fixo, inclusive quem
+  // tinha tocado em "Não contar" antes. A página de privacidade explica o que é guardado (sem IP).
+  // Só quem pede na página de privacidade ("Não contar minhas visitas", direito de oposição da LGPD) fica de fora.
   let escolha = null;
-  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { return null; }
-  if (!PEDIR_OK_DO_CONTADOR && escolha !== 'nao') return 'sim';
+  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { return PEDIR_OK_DO_CONTADOR ? null : 'sim'; }
+  if (!PEDIR_OK_DO_CONTADOR) return escolha === 'nao-pagina' ? 'nao' : 'sim';
   return escolha;
 }
 function registrar(tipo, pagina) {
@@ -431,6 +434,7 @@ function paginaInicial() {
   };
   mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
+  ligarCapa();
   carregarInstagram();
 }
 
@@ -467,23 +471,81 @@ function carregarInstagram() {
   obs.observe(secao);
 }
 
-// Capa da home: uma foto só, em preto e branco (já gravada assim no arquivo), em tela cheia (escolha do Guilherme). Sem vídeo e sem troca de fotos,
-// para abrir rápido no 4G: celular baixa a versão em pé (77 a 148 KB), computador a deitada (125 KB).
+// Capa da home. Sem layout salvo no app: uma foto só, em preto e branco (já gravada assim no arquivo), em tela cheia
+// (escolha do Guilherme), para abrir rápido no 4G: celular baixa a versão em pé (77 a 148 KB), computador a deitada (125 KB).
+// Com layout salvo no app (catalogo.layout): banners com foto de celular e de computador, texto e cores dele.
+// Mais de um banner: troca sozinho a cada X segundos com um fade (sem fade se a pessoa pediu menos movimento).
+const CAPA_PADRAO = {
+  celular: 'img/capa/capa-celular.webp',
+  celular480: 'img/capa/capa-celular-480.webp',
+  computador: 'img/capa/capa-computador.webp',
+  alt: 'Camiseta Negative Mental Attitude, estampa do lobo em pele de cordeiro',
+};
+
 function capaDaHome() {
+  const layout = estado.layout || {};
+  const banners = layout.banners?.length ? layout.banners : [{ ...CAPA_PADRAO, padrao: true }];
+  const cor = (v) => (/^#[0-9a-f]{6}$/i.test(v || '') ? v : '');
+  const estilo = [cor(layout.corTitulo) && `--capa-titulo:${layout.corTitulo}`, cor(layout.corTexto) && `--capa-texto:${layout.corTexto}`].filter(Boolean).join(';');
+  const texto = layout.texto || `${estado.regras.slogan || ''}. Estampas autorais, feitas em Minas.`;
+  const foto = (b, i) => {
+    const img = b.padrao
+      ? `<img src="${b.celular}" srcset="${b.celular480} 480w, ${b.celular} 720w" sizes="100vw" alt="${esc(b.alt)}" width="720" height="1000" fetchpriority="high" decoding="async">`
+      : `<img src="${esc(b.celular)}" alt="${esc(b.alt || 'PARANOIA')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
+    const picture = `<picture><source media="(min-width: 861px)" srcset="${esc(b.computador)}">${img}</picture>`;
+    const classe = `capa-slide${i === 0 ? ' ativo' : ''}`;
+    return b.link ? `<a class="${classe}" href="${esc(b.link)}" aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}">${picture}</div>`;
+  };
+  const varios = banners.length > 1;
   return `
-    <section class="capa capa-cor">
-      <picture>
-        <source media="(min-width: 861px)" srcset="img/capa/capa-computador.webp">
-        <img src="img/capa/capa-celular.webp" srcset="img/capa/capa-celular-480.webp 480w, img/capa/capa-celular.webp 720w" sizes="100vw" alt="Camiseta Negative Mental Attitude, estampa do lobo em pele de cordeiro" width="720" height="1000" fetchpriority="high" decoding="async">
-      </picture>
+    <section class="capa capa-cor${layout.pretoEBranco === false ? '' : ' capa-pb'}${varios ? ' capa-varios' : ''}"${estilo ? ` style="${estilo}"` : ''} data-segundos="${Number(layout.segundos) || 6}">
+      ${banners.map(foto).join('')}
       <div class="capa-cor-texto">
-        <h1>Bad Vibes</h1>
-        <p>${esc(estado.regras.slogan || '')}. Estampas autorais, feitas em Minas.</p>
+  ${varios ? `<div class="capa-pontos" role="tablist" aria-label="Banners">${banners.map((_, i) => `<button type="button" role="tab" aria-label="Banner ${i + 1}" aria-selected="${i === 0}" data-banner="${i}"></button>`).join('')}</div>` : ''}
+        <h1>${esc(layout.titulo || 'Bad Vibes')}</h1>
+        <p>${esc(texto)}</p>
         <nav class="capa-cor-atalhos" aria-label="Atalhos">
           <a href="#/c/camiseta">Camisetas</a><a href="#/c/moletom">Moletons</a><a href="#/c/acessorio">Acessórios</a>
         </nav>
       </div>
     </section>`;
+}
+
+// Troca dos banners: só roda com a home aberta e a aba visível; o toque num ponto escolhe o banner.
+let relogioCapa = null;
+function ligarCapa() {
+  clearInterval(relogioCapa);
+  const capa = document.querySelector('.capa-varios');
+  if (!capa) return;
+  const slides = [...capa.querySelectorAll('.capa-slide')];
+  const pontos = [...capa.querySelectorAll('[data-banner]')];
+  let atual = 0;
+  const mostrar = (i) => {
+    atual = (i + slides.length) % slides.length;
+    slides.forEach((s, j) => s.classList.toggle('ativo', j === atual));
+    pontos.forEach((p, j) => p.setAttribute('aria-selected', String(j === atual)));
+    // a próxima foto já começa a baixar antes de aparecer
+    slides[(atual + 1) % slides.length].querySelector('img')?.removeAttribute('loading');
+  };
+  const segundos = Math.min(20, Math.max(3, Number(capa.dataset.segundos) || 6));
+  const iniciar = () => {
+    clearInterval(relogioCapa);
+    relogioCapa = setInterval(() => {
+      if (!document.body.contains(capa)) { clearInterval(relogioCapa); return; }
+      if (!document.hidden) mostrar(atual + 1);
+    }, segundos * 1000);
+  };
+  pontos.forEach((p) => p.addEventListener('click', () => { mostrar(Number(p.dataset.banner)); iniciar(); }));
+  // arrastar para o lado no celular
+  let inicioX = null;
+  capa.addEventListener('touchstart', (e) => { inicioX = e.touches[0].clientX; }, { passive: true });
+  capa.addEventListener('touchend', (e) => {
+    if (inicioX === null) return;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    inicioX = null;
+    if (Math.abs(dx) > 50) { mostrar(atual + (dx < 0 ? 1 : -1)); iniciar(); }
+  });
+  iniciar();
 }
 
 // Segunda foto do card: só baixa quando o mouse passa por cima (no celular nunca, porque não há hover).
@@ -1065,19 +1127,21 @@ function paginaCheckout() {
     const codigo = $cupom.value.trim().toUpperCase();
     estado.cupom = null;
     if (!codigo) { msg.textContent = ''; return resumoCheckout(); }
-    const cupom = (estado.regras.cupons || []).find((c) => c.codigo === codigo);
-    if (!cupom) msg.textContent = 'Cupom não encontrado. Confira as letras e os números.';
-    else if (moedaDoPais(estado.tabelaFrete, $pais.value) !== 'BRL') msg.textContent = 'Este cupom vale só para compras com entrega no Brasil.';
-    else {
-      // O cupom de boas-vindas vale para o e-mail inscrito: confere no servidor antes de mostrar o desconto.
-      if (!MODO_DEMO && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) { msg.textContent = 'Digite seu e-mail no passo 1: o cupom vale para o e-mail que recebeu.'; return resumoCheckout(); }
-      if (!MODO_DEMO) {
-        msg.textContent = 'Conferindo o cupom…';
-        try { await chamarApi('/api/cupom', { codigo, email: form.elements.email.value }); } catch (erro) { msg.textContent = erro.message; return resumoCheckout(); }
-        if ($cupom.value.trim().toUpperCase() !== codigo) return undefined; // o cliente trocou o cupom enquanto conferia
-      }
-      estado.cupom = cupom;
-      msg.textContent = `Cupom ${cupom.codigo} aplicado: ${cupom.percentual}% de desconto. Ele não soma com o desconto por quantidade.`;
+    // Os cupons são criados no app de gestão: quem confere é o servidor (a loja não conhece os códigos).
+    if (moedaDoPais(estado.tabelaFrete, $pais.value) !== 'BRL') msg.textContent = 'Cupons valem só para compras com entrega no Brasil.';
+    else if (MODO_DEMO) {
+      const cupom = (estado.regras.cupons || []).find((c) => c.codigo === codigo);
+      if (!cupom) msg.textContent = 'Cupom não encontrado. Confira as letras e os números.';
+      else { estado.cupom = cupom; msg.textContent = `Cupom ${cupom.codigo} aplicado: ${cupom.percentual}% de desconto. Ele não soma com o desconto por quantidade.`; }
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) {
+      msg.textContent = 'Digite seu e-mail no passo 1 para usar o cupom.';
+    } else {
+      msg.textContent = 'Conferindo o cupom…';
+      let r;
+      try { r = await chamarApi('/api/cupom', { codigo, email: form.elements.email.value }); } catch (erro) { msg.textContent = erro.message; return resumoCheckout(); }
+      if ($cupom.value.trim().toUpperCase() !== codigo) return undefined; // o cliente trocou o cupom enquanto conferia
+      estado.cupom = { codigo: r.codigo, percentual: r.percentual };
+      msg.textContent = `Cupom ${r.codigo} aplicado: ${String(r.percentual).replace('.', ',')}% de desconto. Ele não soma com o desconto por quantidade.`;
     }
     return resumoCheckout();
   };
@@ -1433,7 +1497,7 @@ function rotear() {
   else if (caminho === '/privacidade') {
     paginaTexto('Privacidade', PRIVACIDADE);
     document.getElementById('nao-contar').addEventListener('click', (e) => {
-      try { localStorage.setItem(CHAVE_PRIVACIDADE, 'nao'); localStorage.removeItem('paranoia-visitante'); } catch { /* sem armazenamento */ }
+      try { localStorage.setItem(CHAVE_PRIVACIDADE, PEDIR_OK_DO_CONTADOR ? 'nao' : 'nao-pagina'); localStorage.removeItem('paranoia-visitante'); } catch { /* sem armazenamento */ }
       liberarContador(false);
       registrar.pagina = null;
       document.querySelector('.aviso-privacidade')?.remove?.();
@@ -1650,7 +1714,7 @@ const PRIVACIDADE = `
   <p><strong>E-mails.</strong> Mandamos e-mails sobre o seu pedido (confirmação, produção, envio, entrega). Novidades e cupons só para quem se inscreveu na lista, e dá para sair pelo link de cada e-mail.</p>
   <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
   <p><strong>Entrar com Google.</strong> Se você escolher entrar com o Google, recebemos do Google só o seu nome e o seu e-mail, para criar ou abrir a sua conta. Não recebemos sua senha do Google nem acesso a outros dados ou serviços da sua conta Google, e não usamos esses dados para outra coisa.</p>
-  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Não guardamos IP e não sabemos quem você é, a não ser que você entre na sua conta. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Também guardamos a cidade e o país aproximados de onde a visita veio, que o nosso provedor (Cloudflare) informa. Não guardamos IP e não sabemos quem você é, a não ser que você entre na sua conta. As visitas ficam guardadas por 90 dias.</p>
   <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
   <p><strong>Seus direitos (LGPD).</strong> Você pode pedir para ver, corrigir ou apagar seus dados, ou retirar um consentimento, pelo e-mail ou WhatsApp acima. Dados de pedidos ficam guardados pelo tempo que a lei fiscal exige.</p>
   <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>
@@ -1682,6 +1746,7 @@ async function iniciar() {
   const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
   estado.produtos = catalogo.produtos;
   estado.regras = catalogo.regras;
+  estado.layout = catalogo.layout || null; // capa editada no app (banners, texto, cores)
   const $parcelasRodape = document.getElementById('parcelas-rodape');
   if ($parcelasRodape) $parcelasRodape.textContent = parcelas();
   estado.qualidade = catalogo.qualidade || [];

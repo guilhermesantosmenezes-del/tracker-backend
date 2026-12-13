@@ -30,6 +30,7 @@ import { devolverPagamento } from './devolucao.js';
 import { listaDeCarrinhos, esquecerCarrinho } from './carrinhos.js';
 import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
 import { listaDeClientes } from './clientes.js';
+import { lerCupons, salvarCupom, apagarCupom } from './cupons.js';
 import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
@@ -68,6 +69,10 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
     else if (rota === 'PUT categorias') r = await salvarCategorias(env, await lerJson(request));
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
+    else if (rota === 'PUT layout') r = await salvarLayout(env, await lerJson(request));
+    else if (rota === 'GET cupons') r = { cupons: await lerCupons(env) };
+    else if (rota === 'PUT cupons/:chave') r = await salvarCupom(env, chave, await lerJson(request));
+    else if (rota === 'DELETE cupons/:chave') r = await apagarCupom(env, chave);
     else if (rota === 'POST imagens') r = await receberImagem(request, url, env);
     else if (rota === 'GET acessos') r = await acessos(env, Number(url.searchParams.get('dias')) || 7);
     else if (rota === 'GET caminhos') r = await caminhos(env, Number(url.searchParams.get('horas')) || 24);
@@ -355,6 +360,44 @@ async function salvarRegras(env, corpo) {
   return { regras: r };
 }
 
+// ---------- Layout da capa (editado no app, lido pela loja em catalogo.layout) ----------
+// Sem layout salvo, a loja mostra a capa padrão (foto única em preto e branco). Cada banner tem foto
+// para celular e para computador; se faltar uma, a loja usa a outra.
+const COR = /^#[0-9a-f]{6}$/i;
+export const LIMITE_BANNERS = 6;
+
+export function normalizarLayout(corpo = {}) {
+  const banners = (Array.isArray(corpo.banners) ? corpo.banners : []).slice(0, LIMITE_BANNERS).map((b) => {
+    const celular = urlFoto(b?.celular) || '';
+    const computador = urlFoto(b?.computador) || '';
+    const link = texto(b?.link, 300);
+    return {
+      celular: celular || computador,
+      computador: computador || celular,
+      link: /^(#\/|https:\/\/)/.test(link) ? link : '',
+      alt: texto(b?.alt, 140),
+    };
+  }).filter((b) => b.celular);
+  const segundos = numero(corpo.segundos, 3, 20);
+  return {
+    banners,
+    titulo: texto(corpo.titulo, 40),
+    texto: texto(corpo.texto, 180),
+    corTitulo: COR.test(corpo.corTitulo || '') ? corpo.corTitulo.toLowerCase() : '',
+    corTexto: COR.test(corpo.corTexto || '') ? corpo.corTexto.toLowerCase() : '',
+    pretoEBranco: corpo.pretoEBranco !== false,
+    segundos: segundos === null ? 6 : Math.round(segundos),
+  };
+}
+
+async function salvarLayout(env, corpo) {
+  const atual = structuredClone(await catalogoAtual(env));
+  if (corpo?.padrao === true && !Array.isArray(corpo.banners)) delete atual.layout; // "voltar ao padrão"
+  else atual.layout = normalizarLayout(corpo);
+  await gravarCatalogo(env, atual);
+  return { layout: atual.layout || null };
+}
+
 // ---------- Fotos (KV, servidas com cache longo) ----------
 
 async function receberImagem(request, url, env) {
@@ -428,7 +471,7 @@ async function alterarPedido(env, numeroPedido, corpo) {
   let aviso = null;
   if (mudouStatus && pedido.status === 'pago') {
     await esquecerCarrinho(env, pedido.cliente?.email);
-    if (pedido.cupom) await marcarCupomUsado(env, pedido.cliente?.email, pedido.numero);
+    if (pedido.cupom) await marcarCupomUsado(env, pedido.cliente?.email, pedido.numero, pedido.cupom.codigo);
     if (!pedido.estoqueBaixado) { await baixarEstoque(env, pedido.itens); pedido.estoqueBaixado = true; }
   }
   // Peça da Europe Collection: cria o pedido na Printful ao marcar como pago, ou de novo pelo botão do app se tiver falhado.
@@ -515,6 +558,14 @@ export async function prepararBanco(env) {
       id TEXT PRIMARY KEY, numero INTEGER UNIQUE NOT NULL, primeira INTEGER NOT NULL, ultima INTEGER NOT NULL,
       nome TEXT, email TEXT)`),
   ]);
+  // Cidade e estado (vindos do Cloudflare, sem IP) nas visitas; local do cadastro/pedido no visitante.
+  for (const sql of [
+    'ALTER TABLE visitas ADD COLUMN cidade TEXT', 'ALTER TABLE visitas ADD COLUMN regiao TEXT',
+    'ALTER TABLE visitantes ADD COLUMN cidade TEXT', 'ALTER TABLE visitantes ADD COLUMN regiao TEXT',
+    'ALTER TABLE visitantes ADD COLUMN pais TEXT', 'ALTER TABLE visitantes ADD COLUMN local_de TEXT',
+  ]) {
+    try { await env.ACESSOS.prepare(sql).run(); } catch { /* coluna já existe */ }
+  }
   bancoPronto = true;
 }
 
@@ -581,14 +632,14 @@ async function registrarVisita(request, env, cors) {
   // Visita nova (primeira página dela): pode virar notificação no celular, se o lojista ligou.
   const avisarVisita = tipo === 'pagina' && env.PEDIDOS && (await lerAjustes(env)).visitas === 'cada'
     && !(await env.ACESSOS.prepare('SELECT 1 FROM visitas WHERE visita = ? LIMIT 1').bind(visita).first());
-  await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante, visita, ate) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+  await env.ACESSOS.prepare('INSERT INTO visitas (quando, dia, tipo, pagina, origem, pais, aparelho, visitante, visita, ate, cidade, regiao) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(agora, hojeNoBrasil(agora), tipo, pagina, origemDaVisita(corpo.r, corpo.u), texto(request.cf?.country, 2) || '??',
       /mobile|iphone|android/i.test(agente) ? 'celular' : /ipad|tablet/i.test(agente) ? 'tablet' : 'computador',
-      fixo.length >= 8 ? fixo : visita, visita, agora)
+      fixo.length >= 8 ? fixo : visita, visita, agora, texto(request.cf?.city, 80) || null, texto(request.cf?.regionCode, 10) || null)
     .run();
   if (avisarVisita) {
     await avisarVisitaNova(env, {
-      pagina, origem: origemDaVisita(corpo.r, corpo.u), pais: texto(request.cf?.country, 2),
+      pagina, origem: origemDaVisita(corpo.r, corpo.u), pais: texto(request.cf?.country, 2), cidade: texto(request.cf?.city, 80),
       aparelho: /mobile|iphone|android/i.test(agente) ? 'Celular' : /ipad|tablet/i.test(agente) ? 'Tablet' : 'Computador',
     });
   }
@@ -604,7 +655,7 @@ async function acessos(env, dias) {
   const contarPor = (coluna) => consulta(
     `SELECT ${coluna} AS nome, COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY ${coluna} ORDER BY pessoas DESC LIMIT 10`,
   );
-  const [porDia, paginas, origens, paises, aparelhos, funil, agora] = await env.ACESSOS.batch([
+  const [porDia, paginas, origens, paises, aparelhos, funil, agora, cidades] = await env.ACESSOS.batch([
     consulta("SELECT dia, COUNT(DISTINCT visitante) AS pessoas, COUNT(*) AS paginas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY dia ORDER BY dia"),
     consulta("SELECT pagina AS nome, COUNT(*) AS vezes, COUNT(DISTINCT visitante) AS pessoas FROM visitas WHERE dia >= ? AND tipo = 'pagina' GROUP BY pagina ORDER BY vezes DESC LIMIT 15"),
     contarPor('origem'),
@@ -618,7 +669,11 @@ async function acessos(env, dias) {
         COUNT(DISTINCT CASE WHEN tipo = 'compra' THEN visitante END) AS compraram
       FROM visitas WHERE dia >= ?`),
     env.ACESSOS.prepare(`SELECT COUNT(*) AS pessoas FROM (${SQL_ONLINE})`).bind(Date.now() - 35 * 60000, Date.now() - ONLINE_MS),
+    consulta(`SELECT cidade || CASE WHEN regiao IS NOT NULL AND pais = 'BR' THEN '-' || regiao ELSE '' END
+        || CASE WHEN pais != 'BR' THEN ' (' || pais || ')' ELSE '' END AS nome, COUNT(DISTINCT visitante) AS pessoas
+      FROM visitas WHERE dia >= ? AND tipo = 'pagina' AND cidade IS NOT NULL GROUP BY nome ORDER BY pessoas DESC LIMIT 15`),
   ]);
+  const semCidade = await consulta("SELECT COUNT(DISTINCT visitante) AS n FROM visitas WHERE dia >= ? AND tipo = 'pagina' AND cidade IS NULL").first();
   const totais = {
     pessoas: funil.results[0]?.visitaram || 0, // pessoas diferentes no período todo
     paginas: porDia.results.reduce((soma, d) => soma + d.paginas, 0),
@@ -632,6 +687,8 @@ async function acessos(env, dias) {
     paginas: paginas.results,
     origens: origens.results,
     paises: paises.results,
+    cidades: cidades.results,
+    semCidade: semCidade?.n || 0,
     aparelhos: aparelhos.results,
     funil: funil.results[0] || {},
   };
@@ -644,6 +701,15 @@ const SQL_ONLINE = `SELECT visita, MAX(CASE WHEN tipo != 'saiu' THEN COALESCE(at
     MAX(CASE WHEN tipo = 'saiu' THEN quando END) AS saiu, MAX(quando) AS ultima
   FROM visitas WHERE quando >= ? GROUP BY visita HAVING vivo >= ? AND (saiu IS NULL OR saiu < vivo)`;
 const ONLINE_MS = 35000; // sem aviso há mais de 35 s = saiu (o site avisa a cada 10 s e na hora em que a pessoa sai)
+
+// Onde a pessoa estava: cidade que o Cloudflare viu na visita (desde 13/12/2026). Antes disso só há o país;
+// se a pessoa tem conta ou comprou, usamos a cidade do cadastro/pedido (marcada "do cadastro").
+function localDaVisita(linhas, quem) {
+  const comCidade = linhas.find((l) => l.cidade);
+  if (comCidade) return { cidade: comCidade.cidade, regiao: comCidade.regiao || '', pais: comCidade.pais || '', de: 'visita' };
+  if (quem?.cidade) return { cidade: quem.cidade, regiao: quem.regiao || '', pais: quem.pais || 'BR', de: 'cadastro' };
+  return null;
+}
 
 // Junta as linhas de uma visita em passos, com o tempo em cada página.
 function montarVisita(todas, numeros, voltas, agora) {
@@ -675,6 +741,7 @@ function montarVisita(todas, numeros, voltas, agora) {
     paginaAtual: online && paginas.length ? paginas[paginas.length - 1].pagina : null,
     origem: primeiro.origem,
     pais: primeiro.pais,
+    local: localDaVisita(linhas, quem),
     aparelho: primeiro.aparelho,
     comprou: linhas.some((l) => l.tipo === 'compra'),
     passos: passos.slice(-80),
@@ -687,7 +754,7 @@ async function numerosEVoltas(env, ids) {
   if (!ids.length) return { numeros, voltas };
   const marcas = ids.map(() => '?').join(',');
   const [n, v] = await env.ACESSOS.batch([
-    env.ACESSOS.prepare(`SELECT id, numero, nome FROM visitantes WHERE id IN (${marcas})`).bind(...ids),
+    env.ACESSOS.prepare(`SELECT id, numero, nome, cidade, regiao, pais, local_de FROM visitantes WHERE id IN (${marcas})`).bind(...ids),
     env.ACESSOS.prepare(`SELECT visitante, COUNT(DISTINCT visita) AS voltas FROM visitas WHERE visitante IN (${marcas}) GROUP BY visitante`).bind(...ids),
   ]);
   for (const r of n.results) numeros.set(r.id, r);
@@ -734,7 +801,8 @@ async function caminhos(env, horas) {
 async function historicoDoVisitante(env, numero) {
   if (!env.ACESSOS || !(numero > 0)) throw new ErroCliente('Visitante não encontrado.');
   await prepararBanco(env);
-  const quem = await env.ACESSOS.prepare('SELECT id, numero, primeira, ultima, nome, email FROM visitantes WHERE numero = ?').bind(numero).first();
+  await preencherLocalDoCadastro(env);
+  const quem = await env.ACESSOS.prepare('SELECT id, numero, primeira, ultima, nome, email, cidade, regiao, pais, local_de FROM visitantes WHERE numero = ?').bind(numero).first();
   if (!quem) throw new ErroCliente('Visitante não encontrado.');
   const linhas = await env.ACESSOS.prepare('SELECT * FROM visitas WHERE visitante = ? ORDER BY quando DESC LIMIT 2000').bind(quem.id).all();
   const porVisita = new Map();
@@ -747,18 +815,64 @@ async function historicoDoVisitante(env, numero) {
   const voltas = new Map([[quem.id, porVisita.size]]);
   const visitas = [...porVisita.values()].map((l) => montarVisita(l, numeros, voltas, agora)).reverse();
   const tempoTotal = visitas.reduce((soma, v) => soma + (v.fim - v.inicio), 0);
-  return { numero: quem.numero, nome: quem.nome, email: quem.email, primeira: quem.primeira, ultima: quem.ultima, tempoTotal, visitas, agora };
+  const local = visitas.find((v) => v.local?.de === 'visita')?.local || (quem.cidade ? { cidade: quem.cidade, regiao: quem.regiao || '', pais: quem.pais || 'BR', de: 'cadastro' } : null);
+  return { numero: quem.numero, nome: quem.nome, email: quem.email, primeira: quem.primeira, ultima: quem.ultima, tempoTotal, visitas, agora, local };
 }
 
 // Todos os visitantes com número fixo (os 300 mais recentes).
 async function listaDeVisitantes(env) {
   if (!env.ACESSOS) return { ativo: false, visitantes: [] };
   await prepararBanco(env);
-  const r = await env.ACESSOS.prepare(`SELECT v.numero, v.nome, v.primeira, v.ultima,
+  await preencherLocalDoCadastro(env);
+  const r = await env.ACESSOS.prepare(`SELECT v.numero, v.nome, v.primeira, v.ultima, v.cidade AS cidade_cadastro, v.regiao AS regiao_cadastro, v.pais AS pais_cadastro,
+      (SELECT cidade FROM visitas WHERE visitante = v.id AND cidade IS NOT NULL ORDER BY quando DESC LIMIT 1) AS cidade,
+      (SELECT regiao FROM visitas WHERE visitante = v.id AND cidade IS NOT NULL ORDER BY quando DESC LIMIT 1) AS regiao,
+      (SELECT pais FROM visitas WHERE visitante = v.id AND pais IS NOT NULL AND pais != '??' ORDER BY quando DESC LIMIT 1) AS pais,
       (SELECT COUNT(DISTINCT visita) FROM visitas WHERE visitante = v.id) AS visitas,
       (SELECT COUNT(*) FROM visitas WHERE visitante = v.id AND tipo = 'compra') AS compras
     FROM visitantes v ORDER BY v.ultima DESC LIMIT 300`).all();
-  return { ativo: true, agora: Date.now(), visitantes: r.results };
+  const visitantes = r.results.map(({ cidade_cadastro: cc, regiao_cadastro: rc, pais_cadastro: pc, ...v }) => ({
+    ...v,
+    local: v.cidade ? { cidade: v.cidade, regiao: v.regiao || '', pais: v.pais || '', de: 'visita' } : cc ? { cidade: cc, regiao: rc || '', pais: pc || 'BR', de: 'cadastro' } : null,
+  }));
+  return { ativo: true, agora: Date.now(), visitantes };
+}
+
+// Visitas antigas não guardaram a cidade. Recupera o que dá, sem IP:
+// 1) visitante ligado a uma conta (e-mail): cidade do cadastro ou do último pedido;
+// 2) visitante que chegou à página "obrigado" (comprou): o pedido pago mais perto desse horário.
+let localPreenchidoAte = 0;
+async function preencherLocalDoCadastro(env) {
+  if (!env.PEDIDOS || Date.now() < localPreenchidoAte) return;
+  localPreenchidoAte = Date.now() + 10 * 60000;
+  const faltam = await env.ACESSOS.prepare("SELECT id, email FROM visitantes WHERE cidade IS NULL AND (local_de IS NULL OR local_de != 'nada')").all();
+  if (!faltam.results.length) return;
+  const pedidos = await lerPedidos(env);
+  const doPedido = (p) => (p?.cliente?.cidade ? { cidade: p.cliente.cidade, regiao: p.cliente.estado || '', pais: p.cliente.pais || 'BR' } : null);
+  const compras = await env.ACESSOS.prepare("SELECT visitante, MIN(quando) AS quando FROM visitas WHERE tipo = 'compra' GROUP BY visitante").all();
+  const compraDe = new Map(compras.results.map((c) => [c.visitante, c.quando]));
+  const passos = [];
+  for (const v of faltam.results) {
+    let local = null;
+    let de = '';
+    const email = String(v.email || '').toLowerCase();
+    if (email) {
+      const cliente = await env.PEDIDOS.get(`cliente:${email}`, 'json');
+      if (cliente?.cidade) { local = { cidade: cliente.cidade, regiao: cliente.estado || '', pais: 'BR' }; de = 'cadastro'; }
+      if (!local) { local = doPedido(pedidos.find((p) => String(p.cliente?.email || '').toLowerCase() === email)); de = 'pedido'; }
+    }
+    if (!local && compraDe.has(v.id)) {
+      const quando = compraDe.get(v.id);
+      const perto = pedidos
+        .map((p) => ({ p, dif: Math.abs(Date.parse(p.criadoEm) - quando) }))
+        .filter((x) => x.dif < 2 * 3600000 && x.p.origem !== 'nuvemshop')
+        .sort((a, b) => a.dif - b.dif)[0];
+      local = doPedido(perto?.p);
+      de = 'pedido';
+    }
+    if (local) passos.push(env.ACESSOS.prepare('UPDATE visitantes SET cidade = ?, regiao = ?, pais = ?, local_de = ? WHERE id = ?').bind(local.cidade, local.regiao, local.pais, de, v.id));
+  }
+  if (passos.length) await env.ACESSOS.batch(passos);
 }
 
 // ---------- Utilidades ----------

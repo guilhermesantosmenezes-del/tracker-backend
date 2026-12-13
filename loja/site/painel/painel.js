@@ -29,6 +29,7 @@ const ICONE = {
   mais: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   atualizar: '<svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>',
   lixo: '<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>',
+  compartilhar: '<svg viewBox="0 0 24 24"><path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg>',
   olho: '<svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   busca: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>',
 };
@@ -240,6 +241,11 @@ async function telaInicio() {
 
     ${cartaoInstalar()}
 
+    <div class="atalhos-inicio secao">
+      <a class="cartao linha-link" href="#/layout"><span><strong>Layout da loja</strong><small>Banners, texto e cores</small></span><span class="seta"></span></a>
+      <a class="cartao linha-link" href="#/cupons"><span><strong>Cupons</strong><small>Códigos de desconto</small></span><span class="seta"></span></a>
+    </div>
+
     <section class="secao">
       <div class="titulo-secao"><h2>Últimos pedidos</h2><a href="#/pedidos">Ver todos</a></div>
       ${r.ultimos.length ? `<div class="lista">${r.ultimos.map(itemPedido).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum pedido ainda</strong>Quando alguém comprar, aparece aqui.</div>'}
@@ -385,6 +391,464 @@ async function telaClientes() {
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
+  });
+}
+
+// ---------- Layout da loja (capa da página inicial) ----------
+// Banners com foto de celular e de computador, título, texto e cores. A loja lê em /api/catalogo (catalogo.layout).
+// Sem nada salvo, a loja mostra a capa padrão (foto única em preto e branco).
+const MEDIDAS_BANNER = {
+  celular: { rotulo: 'Celular', largura: 1080, altura: 1500, deitada: false, maior: 1600, minimo: 800 },
+  computador: { rotulo: 'Computador', largura: 1920, altura: 1080, deitada: true, maior: 1920, minimo: 1400 },
+};
+const PESO_IDEAL_KB = 300;
+const CAPA_DO_SITE = { celular: 'img/capa/capa-celular.webp', computador: 'img/capa/capa-computador.webp', link: '', alt: 'Camiseta Negative Mental Attitude' };
+const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho']];
+const kb = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
+
+// Deixa a foto no tamanho certo e leve: WebP quando o aparelho sabe gerar (Android, computador), senão JPG.
+async function prepararBanner(arquivo, tipo) {
+  const m = MEDIDAS_BANNER[tipo];
+  const imagem = await abrirImagem(arquivo);
+  const largura = imagem?.naturalWidth || imagem?.width;
+  const altura = imagem?.naturalHeight || imagem?.height;
+  if (!imagem || !largura) throw new Error('Não consegui abrir essa foto. No iPhone, vá em Ajustes > Câmera > Formatos e escolha "Mais compatível", ou tente outra foto.');
+  const escala = Math.min(1, m.maior / Math.max(largura, altura));
+  const tela = document.createElement('canvas');
+  tela.width = Math.round(largura * escala);
+  tela.height = Math.round(altura * escala);
+  tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+  imagem.close?.();
+  const gerar = (formato, q) => new Promise((ok) => tela.toBlob(ok, formato, q));
+  let formato = 'image/webp';
+  let blob = await gerar(formato, 0.82);
+  if (!blob || blob.type !== 'image/webp') { formato = 'image/jpeg'; blob = await gerar(formato, 0.84); }
+  for (const q of [0.74, 0.66, 0.58]) {
+    if (blob.size <= PESO_IDEAL_KB * 1024) break;
+    blob = await gerar(formato, q);
+  }
+  const avisos = [];
+  if (largura < m.minimo) avisos.push(`A foto tem só ${largura} px de largura: pode ficar borrada. O ideal é ${m.largura} px.`);
+  if ((tela.width > tela.height) !== m.deitada) avisos.push(m.deitada ? 'Essa foto está em pé: no computador a capa é deitada, então vai cortar bastante em cima e embaixo.' : 'Essa foto está deitada: no celular a capa é em pé, então vai cortar bastante dos lados.');
+  return { blob, largura: tela.width, altura: tela.height, peso: blob.size, avisos };
+}
+
+function layoutParaEditar(catalogo) {
+  const l = catalogo.layout || {};
+  return {
+    banners: (l.banners?.length ? l.banners : [CAPA_DO_SITE]).map((b) => ({ ...b })),
+    titulo: l.titulo || 'Bad Vibes',
+    texto: l.texto || `${catalogo.regras?.slogan || 'Bad days, todos os dias'}. Estampas autorais, feitas em Minas.`,
+    corTitulo: l.corTitulo || '#e8c547',
+    corTexto: l.corTexto || '#ebe5d6',
+    pretoEBranco: l.pretoEBranco !== false,
+    segundos: l.segundos || 6,
+    padrao: !catalogo.layout,
+  };
+}
+
+async function telaLayout() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Layout da loja', { voltar: '#/' }) + carregando(4);
+  const catalogo = await tentar(() => garantirCatalogo());
+  if (!viva() || !catalogo) return;
+  const l = layoutParaEditar(catalogo);
+  const info = {}; // tamanho e peso de cada foto: "0:celular" -> { largura, altura, peso, avisos }
+  let ver = 'celular';
+  let mudou = false;
+  perguntaAoSair = () => mudou;
+  const opcoesDeLink = [['', 'Sem link'], ['#/c/camiseta', 'Camisetas'], ['#/c/moletom', 'Moletons'], ['#/c/acessorio', 'Acessórios'],
+    ...catalogo.produtos.filter((p) => !p.oculto).map((p) => [`#/p/${p.id}`, `Peça: ${p.nome}`])];
+
+  const medir = async (i, tipo) => {
+    const src = l.banners[i]?.[tipo];
+    const chave = `${i}:${tipo}`;
+    if (!src || info[chave]) return;
+    info[chave] = { carregando: true };
+    try {
+      const r = await fetch(foto(src));
+      const blob = await r.blob();
+      const img = await abrirImagem(blob);
+      info[chave] = { largura: img?.naturalWidth || img?.width || 0, altura: img?.naturalHeight || img?.height || 0, peso: blob.size, avisos: [] };
+      img?.close?.();
+    } catch { info[chave] = { erro: true }; }
+    if (viva()) desenharBanners();
+  };
+  const etiquetaFoto = (i, tipo) => {
+    const d = info[`${i}:${tipo}`];
+    if (!d || d.carregando) return '<small class="medida">medindo…</small>';
+    if (d.erro) return '';
+    const pesada = d.peso > PESO_IDEAL_KB * 1024;
+    return `<small class="medida${pesada ? ' alerta' : ''}">${d.largura} × ${d.altura} px · ${kb(d.peso)}</small>${(d.avisos || []).map((a) => `<small class="medida alerta">${esc(a)}</small>`).join('')}`;
+  };
+
+  const previa = () => {
+    const b = l.banners[0];
+    const src = b ? (ver === 'celular' ? b.celular || b.computador : b.computador || b.celular) : '';
+    return `<div class="previa-capa ${ver}${l.pretoEBranco ? ' pb' : ''}" style="--t:${l.corTitulo};--x:${l.corTexto}">
+      ${src ? `<img src="${esc(foto(src))}" alt="">` : ''}
+      <div class="previa-texto">
+        ${l.banners.length > 1 ? `<div class="previa-pontos">${l.banners.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
+        <strong>${esc(l.titulo || 'Bad Vibes')}</strong><p>${esc(l.texto)}</p>
+        <div class="previa-atalhos"><span>Camisetas</span><span>Moletons</span><span>Acessórios</span></div>
+      </div>
+    </div>`;
+  };
+
+  const seletorCor = (campo, valor) => `<div class="cores-prontas" role="group">
+    ${CORES_PRONTAS.map(([c, nome]) => `<button type="button" class="cor-pronta" data-cor-campo="${campo}" data-cor="${c}" style="--c:${c}" aria-label="${nome}" aria-pressed="${valor === c}"></button>`).join('')}
+    <label class="cor-livre" aria-label="Outra cor"><input type="color" data-cor-livre="${campo}" value="${valor}"><span>Outra</span></label>
+  </div>`;
+
+  function desenharPrevia() {
+    $('#previa').innerHTML = previa();
+  }
+
+  function desenharBanners() {
+    const alvo = $('#banners');
+    if (!alvo) return;
+    alvo.innerHTML = l.banners.map((b, i) => `<div class="cartao banner" data-banner="${i}">
+      <div class="banner-topo"><strong>Banner ${i + 1}</strong>
+        <div class="banner-ordem">
+          <button type="button" class="icone-botao" data-subir="${i}" aria-label="Subir" ${i ? '' : 'disabled'}>↑</button>
+          <button type="button" class="icone-botao" data-descer="${i}" aria-label="Descer" ${i < l.banners.length - 1 ? '' : 'disabled'}>↓</button>
+          <button type="button" class="icone-botao perigo" data-tirar-banner="${i}" aria-label="Tirar banner">${ICONE.lixo}</button>
+        </div>
+      </div>
+      <div class="banner-fotos">
+        ${['celular', 'computador'].map((tipo) => `<div class="banner-foto ${tipo}">
+          <span class="rotulo-foto">${MEDIDAS_BANNER[tipo].rotulo}</span>
+          <button type="button" class="moldura" data-foto="${i}:${tipo}" aria-label="Trocar foto do ${MEDIDAS_BANNER[tipo].rotulo.toLowerCase()}">
+            ${b[tipo] === 'enviando' ? '<span class="enviando">Enviando…</span>' : b[tipo] ? `<img src="${esc(foto(b[tipo]))}" alt="">` : '<span>+ Foto</span>'}
+          </button>
+          ${b[tipo] && b[tipo] !== 'enviando' ? etiquetaFoto(i, tipo) : `<small class="medida">Ideal: ${MEDIDAS_BANNER[tipo].largura} × ${MEDIDAS_BANNER[tipo].altura} px</small>`}
+        </div>`).join('')}
+      </div>
+      <label class="campo"><span>Ao tocar no banner, abrir</span><select class="entrada" data-link="${i}">${opcoesDeLink.map(([v, n]) => `<option value="${esc(v)}" ${v === (b.link || '') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    </div>`).join('') + (l.banners.length < 6 ? '<button type="button" class="botao claro largo" id="add-banner">+ Adicionar banner</button>' : '<p class="nota">Máximo de 6 banners.</p>');
+    l.banners.forEach((b, i) => ['celular', 'computador'].forEach((t) => { if (b[t] && b[t] !== 'enviando') medir(i, t); }));
+  }
+
+  $app.innerHTML = `${cabecalho('Layout da loja', { voltar: '#/' })}
+  <div class="tela layout-loja">
+    <div class="filtros" role="group" aria-label="Ver prévia">
+      <button class="filtro" data-ver="celular" aria-pressed="true">Celular</button>
+      <button class="filtro" data-ver="computador" aria-pressed="false">Computador</button>
+    </div>
+    <div id="previa"></div>
+    ${l.padrao ? '<p class="nota">Hoje a loja usa a capa padrão. Ao salvar, ela passa a usar o que estiver aqui.</p>' : ''}
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Banners</h2></div>
+      <div class="cartao medidas">
+        <strong>Tamanho das fotos</strong>
+        <p><b>Celular:</b> 1080 × 1500 px, em pé</p>
+        <p><b>Computador:</b> 1920 × 1080 px, deitada</p>
+        <p><b>Peso:</b> até ${PESO_IDEAL_KB} KB cada. O app já diminui e deixa leve sozinho.</p>
+        <p class="nota">Deixe o assunto da foto no meio e um pouco para cima: embaixo fica o texto. Com mais de um banner, a loja troca sozinha.</p>
+      </div>
+      <div id="banners"></div>
+      <label class="campo"><span>Trocar de banner a cada</span><select class="entrada" id="segundos">${[4, 6, 8, 10, 15].map((n) => `<option value="${n}" ${n === l.segundos ? 'selected' : ''}>${n} segundos</option>`).join('')}</select></label>
+      <label class="chave" style="margin-top:14px"><span class="rotulo">Fotos em preto e branco<small>Deixa as fotos da capa sem cor, como hoje. Os produtos continuam coloridos.</small></span><input type="checkbox" id="pb" ${l.pretoEBranco ? 'checked' : ''}></label>
+    </section>
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Texto principal</h2></div>
+      <label class="campo"><span>Título grande</span><input class="entrada" id="titulo" maxlength="40" value="${esc(l.titulo)}"></label>
+      <label class="campo"><span>Frase embaixo</span><textarea class="entrada" id="texto" maxlength="180" rows="3">${esc(l.texto)}</textarea></label>
+    </section>
+
+    <section class="secao">
+      <div class="titulo-secao"><h2>Cores do texto</h2></div>
+      <div class="campo"><span>Título</span>${seletorCor('corTitulo', l.corTitulo)}</div>
+      <div class="campo"><span>Frase</span>${seletorCor('corTexto', l.corTexto)}</div>
+    </section>
+
+    <div class="botoes-fixos">
+      <button class="botao largo" id="salvar-layout">Salvar e publicar na loja</button>
+      ${l.padrao ? '' : '<button class="botao claro largo" id="layout-padrao">Voltar à capa padrão</button>'}
+    </div>
+  </div>`;
+  desenharPrevia();
+  desenharBanners();
+
+  const marcar = () => { mudou = true; desenharPrevia(); };
+  $$('[data-ver]').forEach((b) => b.addEventListener('click', () => {
+    ver = b.dataset.ver;
+    $$('[data-ver]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    desenharPrevia();
+  }));
+  $('#titulo').addEventListener('input', (e) => { l.titulo = e.target.value; marcar(); });
+  $('#texto').addEventListener('input', (e) => { l.texto = e.target.value; marcar(); });
+  $('#segundos').addEventListener('change', (e) => { l.segundos = Number(e.target.value); mudou = true; });
+  $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; marcar(); });
+  const escolherCor = (campo, cor) => {
+    l[campo] = cor;
+    $$(`[data-cor-campo="${campo}"]`).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.cor === cor)));
+    $(`[data-cor-livre="${campo}"]`).value = cor;
+    vibrar();
+    marcar();
+  };
+  $$('[data-cor-campo]').forEach((b) => b.addEventListener('click', () => escolherCor(b.dataset.corCampo, b.dataset.cor)));
+  $$('[data-cor-livre]').forEach((inp) => inp.addEventListener('input', () => escolherCor(inp.dataset.corLivre, inp.value)));
+
+  $('#banners').addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-link]');
+    if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; mudou = true; }
+  });
+  $('#banners').addEventListener('click', async (e) => {
+    const alvo = e.target.closest('button');
+    if (!alvo) return;
+    const reindexar = () => { for (const k of Object.keys(info)) delete info[k]; };
+    if (alvo.id === 'add-banner') {
+      l.banners.push({ celular: '', computador: '', link: '', alt: '' });
+      mudou = true; desenharBanners(); desenharPrevia();
+      return;
+    }
+    if (alvo.dataset.subir || alvo.dataset.descer) {
+      const i = Number(alvo.dataset.subir ?? alvo.dataset.descer);
+      const j = alvo.dataset.subir ? i - 1 : i + 1;
+      [l.banners[i], l.banners[j]] = [l.banners[j], l.banners[i]];
+      reindexar(); mudou = true; vibrar(); desenharBanners(); desenharPrevia();
+      return;
+    }
+    if (alvo.dataset.tirarBanner) {
+      const i = Number(alvo.dataset.tirarBanner);
+      if (!(await perguntar({ titulo: `Tirar o banner ${i + 1}?`, texto: 'Ele sai da capa quando você salvar.', sim: 'Tirar', perigo: true }))) return;
+      l.banners.splice(i, 1);
+      reindexar(); mudou = true; desenharBanners(); desenharPrevia();
+      return;
+    }
+    if (alvo.dataset.foto) {
+      const [i, tipo] = alvo.dataset.foto.split(':');
+      const [arquivo] = await escolherFotos(false);
+      if (!arquivo || !viva()) return;
+      const antes = l.banners[i][tipo];
+      l.banners[i][tipo] = 'enviando';
+      desenharBanners();
+      try {
+        const pronta = await prepararBanner(arquivo, tipo);
+        const url = await api.enviarImagem(pronta.blob);
+        l.banners[i][tipo] = url;
+        info[`${i}:${tipo}`] = pronta;
+        // primeira foto do banner: usa a mesma no outro aparelho até ele escolher uma própria
+        const outro = tipo === 'celular' ? 'computador' : 'celular';
+        if (!l.banners[i][outro]) avisar(`Falta a foto do ${MEDIDAS_BANNER[outro].rotulo.toLowerCase()}. Sem ela, a loja usa esta mesma.`);
+        mudou = true;
+      } catch (erro) {
+        l.banners[i][tipo] = antes;
+        avisar(erro.message, true);
+      }
+      if (viva()) { desenharBanners(); desenharPrevia(); }
+    }
+  });
+
+  $('#salvar-layout').addEventListener('click', async (e) => {
+    if (l.banners.some((b) => b.celular === 'enviando' || b.computador === 'enviando')) { avisar('Espere a foto terminar de enviar.', true); return; }
+    const banners = l.banners.filter((b) => b.celular || b.computador);
+    if (!banners.length) { avisar('Coloque pelo menos uma foto.', true); return; }
+    if (!l.titulo.trim()) { avisar('Escreva o título.', true); return; }
+    const { padrao, ...dados } = l; // "padrao" aqui só diz se a loja usava a capa padrão; não pode ir junto (no servidor ele apaga o layout)
+    const salvo = await tentar(() => api.salvarLayout({ ...dados, banners }), e.currentTarget);
+    if (!salvo) return;
+    estado.catalogo.layout = salvo;
+    mudou = false;
+    vibrar();
+    avisar('Pronto! A capa da loja já mudou (pode levar até 1 minuto).');
+    telaLayout();
+  });
+  $('#layout-padrao')?.addEventListener('click', async (e) => {
+    if (!(await perguntar({ titulo: 'Voltar à capa padrão?', texto: 'A loja volta a mostrar a foto única em preto e branco com o texto de sempre.', sim: 'Voltar ao padrão' }))) return;
+    if (!(await tentar(() => api.salvarLayout({ padrao: true }), e.currentTarget)) && !modoDemo()) return;
+    delete estado.catalogo.layout;
+    mudou = false;
+    avisar('A loja voltou à capa padrão.');
+    telaLayout();
+  });
+}
+
+// ---------- Compartilhar peça (Instagram, WhatsApp) ----------
+// Link curto /p/<id>: no WhatsApp e no direct aparece com foto, nome e preço, e abre a peça na loja.
+const SITE_DA_LOJA = 'https://suaparanoia.com.br';
+const linkDaPeca = (p) => `${SITE_DA_LOJA}/p/${encodeURIComponent(p.id)}`;
+
+function menorPreco(p) {
+  const precos = (p.variantes || []).map((v) => Number(v.preco)).filter((n) => n > 0);
+  return precos.length ? Math.min(...precos) : Number(p.preco) || 0;
+}
+
+// Imagem 1080 × 1920 para os Stories: foto da peça, nome, preço e o endereço da loja.
+async function imagemParaStories(p) {
+  await document.fonts?.ready;
+  const tela = document.createElement('canvas');
+  tela.width = 1080; tela.height = 1920;
+  const g = tela.getContext('2d');
+  g.fillStyle = '#222222'; g.fillRect(0, 0, 1080, 1920);
+  const src = p.imagens?.[0] || p.miniatura;
+  if (src) {
+    const blob = await (await fetch(foto(src))).blob();
+    const img = await abrirImagem(blob);
+    if (img) {
+      const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+      const caixa = { x: 60, y: 200, w: 960, h: 1200 };
+      const esc2 = Math.max(caixa.w / w, caixa.h / h);
+      const dw = w * esc2, dh = h * esc2;
+      g.save(); g.beginPath(); g.rect(caixa.x, caixa.y, caixa.w, caixa.h); g.clip();
+      g.drawImage(img, caixa.x + (caixa.w - dw) / 2, caixa.y + (caixa.h - dh) / 2, dw, dh);
+      g.restore();
+      img.close?.();
+    }
+  }
+  const logo = await abrirImagem(await (await fetch(foto('img/logo.png'))).blob()).catch(() => null);
+  if (logo) { const lw = 360, lh = lw * ((logo.naturalHeight || logo.height) / (logo.naturalWidth || logo.width)); g.drawImage(logo, (1080 - lw) / 2, 50, lw, Math.min(lh, 130)); }
+  g.fillStyle = '#ebe5d6';
+  g.textAlign = 'center';
+  let tamanho = 76;
+  g.font = `800 ${tamanho}px Archivo, "Helvetica Neue", Arial, sans-serif`;
+  while (g.measureText(p.nome.toUpperCase()).width > 960 && tamanho > 40) { tamanho -= 4; g.font = `800 ${tamanho}px Archivo, "Helvetica Neue", Arial, sans-serif`; }
+  g.fillText(p.nome.toUpperCase(), 540, 1530);
+  const preco = menorPreco(p);
+  if (preco) { g.fillStyle = '#e8c547'; g.font = '700 64px "Courier Prime", "Courier New", monospace'; g.fillText(dinheiro(preco), 540, 1640); }
+  g.fillStyle = '#ebe5d6'; g.font = '700 40px "Courier Prime", "Courier New", monospace';
+  g.fillText('suaparanoia.com.br', 540, 1820);
+  return new Promise((ok) => tela.toBlob(ok, 'image/png'));
+}
+
+async function compartilharPeca(p) {
+  const link = linkDaPeca(p);
+  const fundo = document.createElement('div');
+  fundo.className = 'dialogo-fundo';
+  fundo.innerHTML = `<div class="dialogo compartilhar" role="dialog" aria-modal="true" aria-labelledby="comp-titulo">
+    <h2 id="comp-titulo">Compartilhar ${esc(p.nome)}</h2>
+    <div class="link-peca"><input class="entrada" readonly value="${esc(link)}" aria-label="Link da peça"><button type="button" class="botao pequeno" data-copiar>Copiar</button></div>
+    <div class="botoes-compartilhar">
+      ${navigator.share ? '<button type="button" class="botao claro largo" data-enviar>Enviar link (WhatsApp, direct…)</button>' : ''}
+      <button type="button" class="botao claro largo" data-stories>Imagem para os Stories</button>
+    </div>
+    <p class="nota">No Instagram: poste a imagem nos Stories, toque no adesivo <b>Link</b> e cole o link copiado. Na bio ou no direct, é só colar o link.</p>
+    <div class="botoes"><button type="button" class="botao claro pequeno" data-fechar>Fechar</button></div>
+  </div>`;
+  document.body.append(fundo);
+  const fechar = () => { fundo.classList.add('saindo'); setTimeout(() => fundo.parentNode?.removeChild(fundo), 160); };
+  fundo.addEventListener('click', (e) => { if (e.target === fundo || e.target.closest('[data-fechar]')) fechar(); });
+  const copiar = async () => {
+    try { await navigator.clipboard.writeText(link); } catch { const i = fundo.querySelector('input'); i.select(); document.execCommand?.('copy'); }
+    vibrar(); avisar('Link copiado. É só colar no Instagram.');
+  };
+  fundo.querySelector('[data-copiar]').addEventListener('click', copiar);
+  fundo.querySelector('[data-enviar]')?.addEventListener('click', () => navigator.share({ title: `${p.nome} | PARANOIA`, url: link }).catch(() => {}));
+  fundo.querySelector('[data-stories]').addEventListener('click', async (e) => {
+    const botao = e.currentTarget;
+    botao.disabled = true; botao.textContent = 'Montando a imagem…';
+    try {
+      const blob = await imagemParaStories(p);
+      const arquivo = new File([blob], `${p.id}-stories.png`, { type: 'image/png' });
+      await navigator.clipboard?.writeText(link).catch(() => {});
+      if (navigator.canShare?.({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo] }).catch(() => {});
+      } else {
+        const url = URL.createObjectURL(blob);
+        const baixar = Object.assign(document.createElement('a'), { href: url, download: arquivo.name });
+        document.body.append(baixar); baixar.click(); baixar.parentNode.removeChild(baixar);
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+      avisar('Imagem pronta e link copiado. No Stories, use o adesivo Link e cole.');
+    } catch { avisar('Não consegui montar a imagem. Tente de novo.', true); }
+    botao.disabled = false; botao.textContent = 'Imagem para os Stories';
+  });
+}
+
+// ---------- Cupons de desconto ----------
+// Criados aqui, conferidos pelo servidor no checkout. Valem só em reais e não somam com o desconto por quantidade.
+function formularioCupom(cupom) {
+  const novo = !cupom;
+  const c = cupom || { codigo: '', percentual: 10, ativo: true, umaVezPorEmail: true, validoAte: '', descricao: '' };
+  const especial = c.tipo === 'inscritos';
+  return new Promise((responder) => {
+    const fundo = document.createElement('div');
+    fundo.className = 'dialogo-fundo';
+    fundo.innerHTML = `<form class="dialogo" role="dialog" aria-modal="true" aria-labelledby="cupom-titulo">
+      <h2 id="cupom-titulo">${novo ? 'Novo cupom' : `Cupom ${esc(c.codigo)}`}</h2>
+      ${especial ? '<p class="nota">Este é o cupom da lista de e-mails: só vale para quem se inscreveu no popup da loja, uma vez por e-mail.</p>' : ''}
+      <label class="campo"><span>Código</span><input class="entrada" name="codigo" value="${esc(c.codigo)}" placeholder="EX: BLACK15" autocapitalize="characters" autocomplete="off" maxlength="30" ${especial ? 'readonly' : 'required'}></label>
+      <label class="campo"><span>Desconto</span><div class="prefixo sufixo"><input class="entrada" name="percentual" inputmode="decimal" value="${String(c.percentual).replace('.', ',')}" required><i>%</i></div></label>
+      <label class="campo"><span>Vale até (opcional)</span><input class="entrada" type="date" name="validoAte" value="${esc(c.validoAte || '')}"></label>
+      <label class="campo"><span>Anotação (só você vê)</span><input class="entrada" name="descricao" value="${esc(c.descricao || '')}" placeholder="Ex: parceria com fulano" maxlength="120"></label>
+      ${especial ? '' : `<label class="chave" style="margin-top:12px"><span class="rotulo">Uma vez por e-mail<small>Cada cliente usa este cupom uma vez só.</small></span><input type="checkbox" name="umaVezPorEmail" ${c.umaVezPorEmail ? 'checked' : ''}></label>`}
+      <label class="chave"><span class="rotulo">Ligado<small>Desligado, o checkout recusa o cupom.</small></span><input type="checkbox" name="ativo" ${c.ativo !== false ? 'checked' : ''}></label>
+      <div class="botoes"><button type="button" class="botao claro pequeno" data-nao>Voltar</button><button class="botao pequeno">${novo ? 'Criar cupom' : 'Salvar'}</button></div>
+      ${!novo && !especial ? '<button type="button" class="botao perigo largo" data-apagar style="margin-top:12px">Apagar cupom</button>' : ''}
+    </form>`;
+    document.body.append(fundo);
+    const form = fundo.querySelector('form');
+    const fechar = (valor) => { fundo.classList.add('saindo'); setTimeout(() => fundo.parentNode?.removeChild(fundo), 160); responder(valor); };
+    form.elements.codigo.addEventListener('input', (e) => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase().replace(/\s+/g, ''); e.target.setSelectionRange(p, p); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      fechar({
+        codigo: form.elements.codigo.value.trim().toUpperCase(),
+        percentual: Number(String(form.elements.percentual.value).replace(',', '.')),
+        validoAte: form.elements.validoAte.value,
+        descricao: form.elements.descricao.value.trim(),
+        umaVezPorEmail: especial ? true : form.elements.umaVezPorEmail.checked,
+        ativo: form.elements.ativo.checked,
+      });
+    });
+    fundo.querySelector('[data-nao]').addEventListener('click', () => fechar(null));
+    fundo.querySelector('[data-apagar]')?.addEventListener('click', () => fechar('apagar'));
+    fundo.addEventListener('click', (e) => { if (e.target === fundo) fechar(null); });
+    if (novo) form.elements.codigo.focus();
+  });
+}
+
+async function telaCupons() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Cupons', { voltar: '#/' }) + carregando(4);
+  const r = await tentar(() => api.cupons());
+  if (!viva() || !r) return;
+  let cupons = r.cupons;
+  const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const situacao = (c) => (!c.ativo ? ['desligado', ''] : c.validoAte && c.validoAte < hoje ? ['vencido', ''] : ['ligado', 'enviado']);
+  const desenhar = () => {
+    $('#lista-cupons').innerHTML = cupons.length ? `<div class="lista">${cupons.map((c) => {
+      const [nome, classe] = situacao(c);
+      return `<button type="button" class="item item-cupom" data-cupom="${esc(c.codigo)}">
+        <span class="cupom-pct">${String(c.percentual).replace('.', ',')}%</span>
+        <div class="meio">
+          <div class="linha1"><span class="nome cupom-codigo">${esc(c.codigo)}</span><span class="pilula ${classe}">${nome}</span></div>
+          <div class="linha2"><span>${[c.tipo === 'inscritos' ? 'lista de e-mails' : c.umaVezPorEmail ? '1 vez por e-mail' : 'uso livre', c.validoAte ? `até ${c.validoAte.split('-').reverse().join('/')}` : '', `${c.usos || 0} ${c.usos === 1 ? 'uso' : 'usos'}`].filter(Boolean).join(' · ')}</span></div>
+        </div>
+      </button>`;
+    }).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum cupom</strong>Crie o primeiro no botão acima.</div>';
+  };
+  $app.innerHTML = `${cabecalho('Cupons', { voltar: '#/' })}
+  <div class="tela">
+    <button class="botao largo" id="novo-cupom">+ Novo cupom</button>
+    <div id="lista-cupons" class="secao"></div>
+    <p class="nota" style="margin-top:14px">O cliente digita o código no checkout. Cupom vale só em compras no Brasil (R$) e não soma com o desconto por quantidade: vale o maior dos dois. O uso conta quando o pedido é pago.</p>
+  </div>`;
+  desenhar();
+  const editar = async (cupom) => {
+    const dados = await formularioCupom(cupom);
+    if (!dados || !viva()) return;
+    if (dados === 'apagar') {
+      if (!(await perguntar({ titulo: `Apagar ${cupom.codigo}?`, texto: 'O checkout passa a recusar este código.', sim: 'Apagar', perigo: true }))) return;
+      const feito = await tentar(() => api.apagarCupom(cupom.codigo));
+      if (feito) { cupons = feito.cupons; avisar('Cupom apagado.'); }
+    } else {
+      if (!(dados.percentual >= 1 && dados.percentual <= 90)) { avisar('O desconto precisa ser de 1% a 90%.', true); return editar(cupom ? { ...cupom, ...dados } : null); }
+      const feito = await tentar(() => api.salvarCupom(cupom?.codigo || dados.codigo, dados));
+      if (!feito) return;
+      cupons = feito.cupons;
+      vibrar();
+      avisar(cupom ? 'Cupom salvo.' : `Cupom ${feito.cupom.codigo} criado. Já vale no checkout.`);
+    }
+    if (viva()) desenhar();
+  };
+  $('#novo-cupom').addEventListener('click', () => editar(null));
+  $('#lista-cupons').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-cupom]');
+    if (b) editar(cupons.find((c) => c.codigo === b.dataset.cupom));
   });
 }
 
@@ -1187,7 +1651,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   const desenhar = () => {
     if (!viva()) return;
     const rolagem = window.scrollY;
-    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<div class="cab-acoes"><a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a><button type="button" class="icone-botao perigo" id="apagar-topo" aria-label="Excluir produto">${ICONE.lixo}</button></div>` })}
+    $app.innerHTML = `${cabecalho(ehNovo ? (p.categoria === 'acessorio' ? 'Novo acessório' : 'Nova camisa') : esc(p.nome), { voltar: voltarPara, direita: ehNovo ? '' : `<div class="cab-acoes"><button type="button" class="icone-botao" id="compartilhar-topo" aria-label="Compartilhar peça">${ICONE.compartilhar}</button><a class="icone-botao" href="../#/p/${encodeURIComponent(p.id)}" target="_blank" rel="noopener" aria-label="Ver na loja">${ICONE.olho}</a><button type="button" class="icone-botao perigo" id="apagar-topo" aria-label="Excluir produto">${ICONE.lixo}</button></div>` })}
     <form id="form-produto" class="tela" novalidate>
       <div class="fotos" id="fotos">
         ${p.imagens.map((src, i) => `<div class="foto ${src.startsWith('enviando:') ? 'enviando' : ''}">
@@ -1496,6 +1960,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     };
     $('#apagar')?.addEventListener('click', excluirEste);
     $('#apagar-topo')?.addEventListener('click', excluirEste);
+    $('#compartilhar-topo')?.addEventListener('click', () => compartilharPeca(p));
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       if (p.imagens.some((s) => s.startsWith('enviando:'))) { avisar('Espere as fotos terminarem de enviar.', true); return; }
@@ -1541,6 +2006,18 @@ function avisoAoSair(temMudanca) { perguntaAoSair = temMudanca; }
 window.addEventListener('beforeunload', (e) => { if (perguntaAoSair?.()) e.preventDefault(); });
 
 // ---------- acessos ----------
+
+// "Ponte Nova-MG", "Lisboa, Portugal"; local do cadastro ganha "(cadastro)"; sem local: "local não registrado".
+function textoDoLocal(local, pais) {
+  if (!local?.cidade) {
+    const p = pais && pais !== '??' ? NOMES_PAIS[pais] || pais : '';
+    return p ? `${p} · cidade não registrada` : 'local não registrado';
+  }
+  const lugar = local.pais && local.pais !== 'BR'
+    ? `${local.cidade}, ${NOMES_PAIS[local.pais] || local.pais}`
+    : `${local.cidade}${local.regiao ? `-${local.regiao}` : ''}`;
+  return local.de === 'visita' ? lugar : `${lugar} (do cadastro)`;
+}
 
 const NOMES_PAIS = { BR: 'Brasil', PT: 'Portugal', US: 'Estados Unidos', DE: 'Alemanha', ES: 'Espanha', FR: 'França', GB: 'Reino Unido', DK: 'Dinamarca', AR: 'Argentina', IT: 'Itália', '??': 'Desconhecido' };
 const NOMES_ORIGEM = { direto: 'Direto (link ou digitou)', instagram: 'Instagram', google: 'Google', whatsapp: 'WhatsApp', tiktok: 'TikTok', facebook: 'Facebook', youtube: 'YouTube', 'x/twitter': 'X / Twitter', bing: 'Bing', pinterest: 'Pinterest' };
@@ -1611,7 +2088,7 @@ function cartaoVisita(v, agora) {
         <span class="visita-quando">${online ? 'na loja agora' : haQuanto(v.fim, agora)}</span>
       </div>
       ${online && v.paginaAtual ? `<div class="visita-agora">Vendo agora: <b>${esc(nomeDaPagina(v.paginaAtual))}</b></div>` : ''}
-      <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · ${esc(NOMES_PAIS[v.pais] || v.pais)} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
+      <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · <span class="local${v.local ? '' : ' sem'}">📍 ${esc(textoDoLocal(v.local, v.pais))}</span> · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
       <div class="trilha">${v.passos.slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
     </summary>
     ${linhaDoTempo(v)}
@@ -1640,12 +2117,13 @@ async function telaVisitante(numero) {
       <div class="kpi"><span class="etiqueta">Páginas</span><div class="valor">${numeroBr(paginas)}</div></div>
       <div class="kpi"><span class="etiqueta">Compras</span><div class="valor">${numeroBr(compras)}</div></div>
     </div>
+    <p class="local-visitante">📍 ${esc(textoDoLocal(h.local, h.visitas.find((x) => x.pais && x.pais !== '??')?.pais))}</p>
     <p class="nota" style="margin:2px 2px 18px">Primeira visita ${new Date(h.primeira).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })} · última ${haQuanto(h.ultima, agora)}</p>
     <section class="secao"><div class="titulo-secao"><h2>Passo a passo</h2></div>
     ${h.visitas.map((v, i) => `<details class="visita ${estaOnline(v, agora) ? 'online' : ''}" ${i === 0 ? 'open' : ''}>
       <summary>
         <div class="visita-topo"><span class="visita-quem">${estaOnline(v, agora) ? '<i class="ponto"></i>' : ''}${new Date(v.inicio).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${horaCurta(v.inicio)}</span><span class="visita-quando">${duracao(Math.max(1000, v.fim - v.inicio))}</span></div>
-        <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
+        <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · ${esc(textoDoLocal(v.local, v.pais))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
       </summary>
       ${linhaDoTempo(v)}
     </details>`).join('')}
@@ -1665,10 +2143,10 @@ async function telaVisitantes() {
     <div class="periodo" role="group" aria-label="Filtro"><button data-filtro="todos" aria-pressed="true">Todos (${r.visitantes.length})</button><button data-filtro="cadastro" aria-pressed="false">Cadastrados (${cadastrados})</button></div>
     ${r.visitantes.length ? `<ul class="lista-visitantes">${r.visitantes.map((v) => `<li data-cadastro="${v.nome ? 'sim' : 'nao'}"><a href="#/acessos/visitante/${v.numero}">
       <span class="numero-visitante">${numeroVisitante(v.numero)}</span>
-      <span class="quem"><strong>${v.nome ? esc(v.nome) : 'Sem cadastro'}</strong><small>${v.visitas} ${v.visitas === 1 ? 'visita' : 'visitas'} · última ${haQuanto(v.ultima, agora)}</small></span>
+      <span class="quem"><strong>${v.nome ? esc(v.nome) : 'Sem cadastro'}</strong><small>📍 ${esc(textoDoLocal(v.local, v.pais))}</small><small>${v.visitas} ${v.visitas === 1 ? 'visita' : 'visitas'} · última ${haQuanto(v.ultima, agora)}</small></span>
       ${agora - v.ultima < 60000 ? '<span class="ao-vivo">agora</span>' : v.compras ? `<span class="pilula enviado">${v.compras} ${v.compras === 1 ? 'compra' : 'compras'}</span>` : ''}
     </a></li>`).join('')}</ul>` : '<div class="cartao vazio"><strong>Ninguém com número ainda</strong>O número fixo aparece para quem toca em “Ok” no aviso de privacidade da loja.</div>'}
-    <p class="nota" style="margin-top:16px">Cada navegador que aceitou o contador ganha um número fixo. O nome só aparece quando a pessoa cria conta ou entra na loja.</p>
+    <p class="nota" style="margin-top:16px">Cada navegador ganha um número fixo. O nome só aparece quando a pessoa cria conta ou entra na loja. A cidade vem da visita (desde 13/12/2026) ou, nas visitas antigas, do cadastro ou do pedido.</p>
   </div>`;
   $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-filtro]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
@@ -1762,11 +2240,12 @@ async function telaAcessos() {
     </section>
     <section class="secao"><div class="titulo-secao"><h2>De onde vieram</h2></div><div class="cartao">${a.origens.length ? ranking(a.origens, (x) => NOMES_ORIGEM[x.nome] || x.nome) : '<p class="nota">Sem dados ainda.</p>'}</div></section>
     <section class="secao"><div class="titulo-secao"><h2>Mais vistos</h2><span class="etiqueta">vezes</span></div><div class="cartao">${a.paginas.length ? ranking(a.paginas, (x) => nomeDaPagina(x.nome), (x) => x.vezes) : '<p class="nota">Sem dados ainda.</p>'}</div></section>
+    <section class="secao"><div class="titulo-secao"><h2>Cidades</h2><span class="etiqueta">pessoas</span></div><div class="cartao">${(a.cidades || []).length ? ranking(a.cidades, (x) => x.nome) : '<p class="nota">Ainda sem cidades no período.</p>'}${a.semCidade ? `<p class="nota" style="margin:10px 4px 2px">${numeroBr(a.semCidade)} ${a.semCidade === 1 ? 'pessoa' : 'pessoas'} sem cidade: as visitas de antes de 13/12/2026 só guardaram o país. Quem tem conta ou comprou aparece com a cidade do cadastro na lista de visitantes.</p>` : ''}</div></section>
     <div class="duas secao" style="align-items:start">
       <section><div class="titulo-secao"><h2>Países</h2></div><div class="cartao" style="padding:10px">${ranking(a.paises, (x) => NOMES_PAIS[x.nome] || x.nome)}</div></section>
       <section><div class="titulo-secao"><h2>Aparelho</h2></div><div class="cartao" style="padding:10px">${ranking(a.aparelhos, (x) => x.nome[0].toUpperCase() + x.nome.slice(1))}</div></section>
     </div>
-    <p class="nota" style="margin-top:18px">Não guardamos IP. Quem toca em “Ok” no aviso da loja ganha um número fixo sorteado no navegador (0001, 0002…), e o nome só aparece se a pessoa criar conta. Quem toca em “Não contar” fica de fora. O histórico é apagado depois de 90 dias.</p>
+    <p class="nota" style="margin-top:18px">Não guardamos IP. Todo visitante ganha um número fixo sorteado no navegador (0001, 0002…), com cidade e país da visita (desde 13/12/2026). O nome só aparece se a pessoa criar conta. Só fica de fora quem pedir na página de Privacidade. O histórico é apagado depois de 90 dias.</p>
   </div>`;
   acompanharAoVivo(viva);
   $$('[data-dias]').forEach((b) => b.addEventListener('click', () => { estado.diasAcessos = Number(b.dataset.dias); vibrar(); telaAcessos(); }));
@@ -1783,6 +2262,7 @@ async function telaAjustes() {
   const dq = (n) => (r.desconto_quantidade || []).find((d) => d.minimo === n)?.percentual ?? '';
   $app.innerHTML = `${cabecalho('Ajustes', { voltar: '#/' })}
   <div class="tela">
+    ${catalogo ? '<a class="cartao linha-link" href="#/layout" style="margin-bottom:14px"><span><strong>Layout da loja</strong><small>Banners da capa, texto principal e cores</small></span><span class="seta"></span></a><a class="cartao linha-link" href="#/cupons" style="margin-bottom:14px"><span><strong>Cupons</strong><small>Códigos de desconto e quantos % cada um dá</small></span><span class="seta"></span></a>' : ''}
     ${catalogo ? `<form id="form-regras" class="cartao">
       <div class="titulo-secao" style="margin:0"><h2>Regras da loja</h2></div>
       <label class="campo"><span>Frete grátis acima de</span><div class="prefixo"><i>R$</i><input class="entrada" inputmode="decimal" name="frete_gratis_acima" value="${r.frete_gratis_acima ?? ''}"></div></label>
@@ -1888,6 +2368,8 @@ function rotear() {
   if (partes[0] === 'categorias') { $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === 'produtos' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); return telaCategorias(); }
   if (partes[0] === 'inscritos') return telaInscritos();
   if (partes[0] === 'clientes') return telaClientes();
+  if (partes[0] === 'layout') return telaLayout();
+  if (partes[0] === 'cupons') return telaCupons();
   if (partes[0] === 'acessos' && partes[1] === 'visitantes') return telaVisitantes();
   if (partes[0] === 'acessos' && partes[1] === 'visitante') return telaVisitante(Number(partes[2]));
   if (partes[0] === 'acessos') return telaAcessos();

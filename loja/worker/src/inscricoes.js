@@ -5,6 +5,7 @@
 // Oferta "primeira-compra" devolve o cupom de boas-vindas (um por e-mail).
 
 import { ErroCliente, json } from './comum.js';
+import { lerCupons, CODIGO_BOAS_VINDAS } from './cupons.js';
 
 export const CUPOM_BOAS_VINDAS = { codigo: 'BEMVINDO10', percentual: 10 };
 
@@ -52,31 +53,16 @@ async function inscrever(env, corpo) {
   const resposta = { ok: true, jaInscrito: Boolean(antes) };
   if (oferta === 'primeira-compra') {
     if (registro.cupomUsadoEm) resposta.aviso = 'Este e-mail já usou o cupom de boas-vindas.';
-    else Object.assign(resposta, { cupom: registro.cupom, percentual: CUPOM_BOAS_VINDAS.percentual });
+    else {
+      const boasVindas = (await lerCupons(env)).find((c) => c.codigo === CODIGO_BOAS_VINDAS);
+      if (boasVindas?.ativo !== false) Object.assign(resposta, { cupom: registro.cupom, percentual: boasVindas?.percentual ?? CUPOM_BOAS_VINDAS.percentual });
+    }
   }
   return resposta;
 }
 
-// Para o checkout: o cupom de boas-vindas vale uma vez, para um e-mail inscrito.
-// Devolve o percentual, ou lança ErroCliente com o motivo.
-export async function conferirCupom(env, codigo, email) {
-  const limpo = curto(codigo, 30).toUpperCase();
-  if (limpo !== CUPOM_BOAS_VINDAS.codigo) throw new ErroCliente('Cupom inválido.');
-  const registro = env.PEDIDOS ? await env.PEDIDOS.get(`inscrito:${emailLimpo(email)}`, 'json') : null;
-  if (!registro?.cupom) throw new ErroCliente('Este cupom é para quem se inscreveu na lista com este e-mail.');
-  if (registro.cupomUsadoEm) throw new ErroCliente('Este e-mail já usou o cupom de boas-vindas.');
-  return CUPOM_BOAS_VINDAS.percentual;
-}
-
-// Chamar quando o pedido com cupom for pago.
-export async function marcarCupomUsado(env, email, numeroPedido) {
-  const chave = `inscrito:${emailLimpo(email)}`;
-  const registro = env.PEDIDOS ? await env.PEDIDOS.get(chave, 'json') : null;
-  if (!registro || registro.cupomUsadoEm) return;
-  registro.cupomUsadoEm = new Date().toISOString();
-  registro.cupomPedido = numeroPedido;
-  await env.PEDIDOS.put(chave, JSON.stringify(registro));
-}
+// Conferir e marcar cupom ficam em cupons.js (cupons criados no app).
+export { conferirCupom, marcarCupomUsado } from './cupons.js';
 
 export async function listaDeInscritos(env) {
   if (!env.PEDIDOS) return { inscritos: [] };
