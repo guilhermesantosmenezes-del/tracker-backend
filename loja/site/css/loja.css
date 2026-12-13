@@ -634,3 +634,4 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > :first-child { margi
 .brinde-item .valor s { color: var(--cinza); font-weight: 400; margin-right: 4px; }
 .selo-brinde { display: block; color: var(--destaque, #e8c547); font-size: .75rem; letter-spacing: .02em; margin-top: 2px; }
 .carrinho-linha strong s { opacity: .55; font-weight: 400; margin-right: 4px; }
+.brinde-item .valor b, .brinde-item .valor b.gratis { color: var(--destaque); }

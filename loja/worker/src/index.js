@@ -85,10 +85,10 @@ export default {
 
 async function rotaFrete(corpo, env) {
   const itens = validarItens(corpo.itens);
-  return { opcoes: await calcularFrete(corpo.destino || {}, itens, env) };
+  return { opcoes: await calcularFrete(corpo.destino || {}, itens, env, corpo.brinde) };
 }
 
-async function calcularFrete(destino, itens, env) {
+async function calcularFrete(destino, itens, env, brinde = '') {
   const pais = String(destino.pais || 'BR').toUpperCase();
   if (pais !== 'BR' && itens.some(ehDaEuropa)) {
     const opcoes = await freteEuropa(pais, destino, itens, env);
@@ -98,7 +98,7 @@ async function calcularFrete(destino, itens, env) {
   const cep = limparCep(destino.cep);
   if (cep.length !== 8) throw new ErroCliente('CEP inválido. Use 8 números.');
   const opcoes = env.MELHOR_ENVIO_TOKEN ? await freteMelhorEnvio(cep, itens, env) : freteBrasilTabela(tabelaFrete, cep, itens);
-  const { totalProdutos } = calcularCarrinho(REGRAS, itens, { moeda: 'BRL' });
+  const { totalProdutos } = calcularCarrinho(REGRAS, itens, { moeda: 'BRL', brinde });
   return aplicarFreteGratis(REGRAS, opcoes, totalProdutos, 'BR');
 }
 
@@ -228,14 +228,14 @@ async function rotaCheckout(corpo, env) {
   const forma = internacional ? 'paypal' : ['pix', 'boleto'].includes(corpo.pagamento) ? corpo.pagamento : 'mercadopago';
 
   // O preço e o frete são recalculados aqui, nunca aceitos do navegador.
-  const opcoes = await calcularFrete({ pais: cliente.pais, cep: cliente.cep }, itens, env);
+  const opcoes = await calcularFrete({ pais: cliente.pais, cep: cliente.cep }, itens, env, corpo.brinde);
   const frete = opcoes.find((o) => o.id === corpo.freteId);
   if (!frete) throw new ErroCliente('Escolha uma opção de frete.');
 
   // Cupom de boas-vindas: confere aqui se o e-mail tem direito (um uso por e-mail).
   const codigoCupom = corpo.cupom ? String(corpo.cupom).trim().toUpperCase() : '';
   const cupomPercentual = codigoCupom && moeda === 'BRL' ? await conferirCupom(env, codigoCupom, cliente.email) : 0;
-  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix', cupomPercentual }));
+  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix', cupomPercentual, brinde: corpo.brinde }));
   const pedido = {
     numero: gerarNumeroPedido(),
     criadoEm: new Date().toISOString(),

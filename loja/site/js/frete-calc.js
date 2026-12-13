@@ -50,7 +50,9 @@ export function precosDoBrinde(produto, variante) {
   return { com1: Math.max(0, com1), com2: Math.max(0, com2) };
 }
 
-export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0 } = {}) {
+// brinde: escolha do cliente no checkout. 'nenhum' = sem brinde (tudo a preço cheio);
+// 'idProduto|idVariante' = esse item é o brinde; vazio = vale o que dá o maior desconto.
+export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0, brinde = '' } = {}) {
   const linhas = itens.map(({ produto, variante, qtd }) => ({
     id: produto.id,
     variante: variante.id,
@@ -70,8 +72,10 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
   // Só UM brinde por pedido: vale o que dá o maior desconto. Os outros pagam o preço cheio.
   let descontoBrinde = 0;
   let escolhido = null;
-  if (moeda === 'BRL' && camisetas) {
-    for (const l of linhas) {
+  const escolhaBrinde = typeof brinde === 'string' ? brinde : '';
+  const marcada = linhas.find((l) => l.brinde && `${l.id}|${l.variante}` === escolhaBrinde);
+  if (moeda === 'BRL' && camisetas && escolhaBrinde !== 'nenhum') {
+    for (const l of marcada ? [marcada] : linhas) {
       if (!l.brinde) continue;
       const preco = camisetas >= 2 ? l.brinde.com2 : l.brinde.com1;
       const desconto = Math.max(0, l.preco - preco);

@@ -12,6 +12,7 @@ import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
 const CHAVE_CARRINHO = 'paranoia-carrinho-v2';
+const CHAVE_BRINDE = 'paranoia-brinde';
 
 const PAISES = [
   ['BR', 'Brasil'], ['AR', 'Argentina'], ['CL', 'Chile'], ['UY', 'Uruguai'], ['PY', 'Paraguai'], ['CO', 'Colômbia'], ['PE', 'Peru'],
@@ -20,7 +21,7 @@ const PAISES = [
   ['CH', 'Suíça'], ['SE', 'Suécia'], ['NO', 'Noruega'], ['DK', 'Dinamarca'], ['PL', 'Polônia'], ['JP', 'Japão'], ['AU', 'Austrália'],
 ];
 
-const estado = { malha: {}, qualidadePorModelo: {}, fichaPorModelo: {}, produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), freteCheckout: null, cepProduto: '' };
+const estado = { malha: {}, qualidadePorModelo: {}, fichaPorModelo: {}, produtos: [], regras: {}, qualidade: [], tabelaFrete: null, carrinho: lerCarrinho(), brinde: lerBrinde(), freteCheckout: null, cepProduto: '' };
 const $conteudo = document.getElementById('conteudo');
 
 // ---------- utilidades ----------
@@ -93,11 +94,16 @@ function manterPresenca() {
   addEventListener('pagehide', sair);
 }
 
+// Escolha de brinde do cliente: '' (automático), 'nenhum' ou 'idProduto|idVariante'.
+function lerBrinde() { try { return localStorage.getItem(CHAVE_BRINDE) || ''; } catch { return ''; } }
+function escolherBrinde(valor) { estado.brinde = valor; try { localStorage.setItem(CHAVE_BRINDE, valor); } catch { /* sem armazenamento */ } }
+
 function lerCarrinho() {
   try { return JSON.parse(localStorage.getItem(CHAVE_CARRINHO)) || []; } catch { return []; }
 }
 function salvarCarrinho() {
   localStorage.setItem(CHAVE_CARRINHO, JSON.stringify(estado.carrinho));
+  if (!estado.carrinho.length && estado.brinde) escolherBrinde('');
   const total = estado.carrinho.reduce((s, i) => s + i.qtd, 0);
   const contador = document.getElementById('contador');
   contador.textContent = total;
@@ -130,10 +136,10 @@ async function calcularFrete(destino, itens) {
     const comProduto = itensComProduto(itens);
     if (destino.pais && destino.pais !== 'BR' && comProduto.some((i) => ehEuropa(i.produto))) return somarEnvioDoBrasil(estado.tabelaFrete, destino.pais, comProduto, freteEuropaTabela(estado.tabelaFrete, destino.pais, comProduto));
     if (destino.pais && destino.pais !== 'BR') return freteInternacionalTabela(estado.tabelaFrete, destino.pais, itens);
-    const { totalProdutos } = calcularCarrinho(estado.regras, itensComProduto(itens));
+    const { totalProdutos } = calcularCarrinho(estado.regras, itensComProduto(itens), { brinde: estado.brinde });
     return aplicarFreteGratis(estado.regras, freteBrasilTabela(estado.tabelaFrete, destino.cep, itens), totalProdutos, 'BR');
   }
-  return (await chamarApi('/api/frete', { itens, destino })).opcoes;
+  return (await chamarApi('/api/frete', { itens, destino, brinde: estado.brinde })).opcoes;
 }
 
 function itensComProduto(itens) {
@@ -772,7 +778,7 @@ async function paginaCarrinho() {
   const temEuropa = linhas.some(({ p }) => ehEuropa(p));
   const misturado = temEuropa && linhas.some(({ p }) => !ehEuropa(p));
   const moeda = temEuropa ? 'EUR' : 'BRL';
-  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda });
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, brinde: estado.brinde });
   const limite = estado.regras.frete_gratis_acima;
   const falta = Math.max(0, limite - conta.totalProdutos);
   const progresso = Math.min(100, (conta.totalProdutos / limite) * 100);
@@ -935,8 +941,9 @@ function paginaCheckout() {
     const camisetas = itens.filter((i) => i.produto.categoria === 'camiseta' && !ehEuropa(i.produto)).reduce((t, i) => t + i.qtd, 0);
     const lista = estado.produtos.filter((p) => !ehEuropa(p) && p.variantes.some((v) => aVenda(p, v) && precosDoBrinde(p, v)));
     if ($pais.value !== 'BR' || temEuropa || !camisetas || !lista.length) { alvo.hidden = true; alvo.innerHTML = ''; return; }
-    const noCarrinho = (p) => estado.carrinho.find((i) => i.id === p.id);
-    const escolhido = lista.some(noCarrinho);
+    // Qual item está levando o desconto agora (o escolhido, ou o automático), para marcar na lista.
+    const atual = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { brinde: estado.brinde }).linhas.find((l) => l.precoBrinde != null);
+    const escolhido = !!atual;
     alvo.hidden = false;
     alvo.innerHTML = `<legend>Brindes com a camiseta</legend>
       <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, escolha 1 brinde, que sai pelo preço da direita.</p>
@@ -947,10 +954,11 @@ function paginaCheckout() {
         const b = precosDoBrinde(p, v);
         const especial = camisetas >= 2 ? b.com2 : b.com1;
         const nomeVariante = v.valores.length ? bonito(v.valores.join(', ')) : '';
-        const marcado = estado.carrinho.some((i) => i.id === p.id && i.variante === v.id);
+        const marcado = !!atual && atual.id === p.id && atual.variante === v.id;
+        const jaTem = estado.carrinho.some((i) => i.id === p.id && i.variante === v.id && !i.doBrinde);
         return `<label class="escolha brinde-item"><input type="radio" name="brinde" data-brinde="${esc(p.id)}" data-variante="${esc(v.id)}" ${marcado ? 'checked' : ''}>
           <img src="${esc(pequena(p.miniatura))}" alt="" width="48" height="60" loading="lazy">
-          <span>${esc(partesDoNome(p).nome)}${nomeVariante ? `<small>${esc(nomeVariante)}</small>` : ''}${marcado ? '<small class="selo-brinde">Já está no seu carrinho</small>' : ''}</span>
+          <span>${esc(partesDoNome(p).nome)}${nomeVariante ? `<small>${esc(nomeVariante)}</small>` : ''}${jaTem ? '<small class="selo-brinde">Já está no seu carrinho</small>' : ''}</span>
           <span class="valor"><s>${brl(v.preco)}</s> <b class="${especial > 0 ? '' : 'gratis'}">${especial > 0 ? brl(especial) : 'Grátis'}</b></span></label>`;
       }).join('')}
       <label class="escolha"><input type="radio" name="brinde" id="sem-brinde" ${escolhido ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
@@ -958,12 +966,16 @@ function paginaCheckout() {
     const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
     alvo.querySelectorAll('[data-brinde]').forEach((c) => c.addEventListener('change', () => {
       const p = produtoPorId(c.dataset.brinde);
-      estado.carrinho = estado.carrinho.filter((i) => !lista.some((x) => x.id === i.id));
-      if (c.checked) estado.carrinho.push({ id: p.id, variante: c.dataset.variante, qtd: 1 });
+      const chave = `${p.id}|${c.dataset.variante}`;
+      // Sai só o brinde que veio desta lista; o que a pessoa pôs no carrinho fica (a preço cheio, se não for o brinde).
+      estado.carrinho = estado.carrinho.filter((i) => !i.doBrinde || `${i.id}|${i.variante}` === chave);
+      if (!estado.carrinho.some((i) => `${i.id}|${i.variante}` === chave)) estado.carrinho.push({ id: p.id, variante: c.dataset.variante, qtd: 1, doBrinde: true });
+      escolherBrinde(chave);
       mudou();
     }));
     document.getElementById('sem-brinde').addEventListener('change', (ev) => {
-      estado.carrinho = estado.carrinho.filter((i) => !lista.some((p) => p.id === i.id));
+      estado.carrinho = estado.carrinho.filter((i) => !i.doBrinde);
+      escolherBrinde('nenhum');
       mudou();
     });
   };
@@ -1077,7 +1089,7 @@ function paginaCheckout() {
     botao.disabled = true;
     botao.textContent = 'Preparando pagamento…';
     try {
-      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null, interno: true };
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null, brinde: estado.brinde, interno: true };
       registrar('checkout', '/checkout');
       const pedido = MODO_DEMO ? pedidoDemonstracao(dados) : await chamarApi('/api/checkout', corpo);
       travar(true);
@@ -1156,7 +1168,7 @@ function validarFormulario(d) {
 
 function pedidoDemonstracao(dados) {
   const moeda = moedaDoPais(estado.tabelaFrete, dados.pais);
-  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix: dados.pagamento === 'pix', cupomPercentual: moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0 });
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix: dados.pagamento === 'pix', cupomPercentual: moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0, brinde: estado.brinde });
   return { numero: `DEMO-${Date.now().toString(36).toUpperCase()}`, demonstracao: true, moeda, total: Math.round((conta.totalProdutos + (estado.freteCheckout?.preco || 0)) * 100) / 100 };
 }
 
@@ -1169,14 +1181,14 @@ function resumoCheckout() {
   const cupomPercentual = moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0;
   let conta;
   try {
-    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix, cupomPercentual });
+    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix, cupomPercentual, brinde: estado.brinde });
   } catch (erro) {
     el.innerHTML = `<h2>Seu pedido</h2><p class="erro">${esc(erro.message)}</p>`;
     return;
   }
   const frete = estado.freteCheckout?.preco;
   const valorPix = document.getElementById('valor-pix');
-  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
+  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual, brinde: estado.brinde }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
     ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}${l.precoBrinde != null ? '<small class="selo-brinde">Brinde</small>' : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}

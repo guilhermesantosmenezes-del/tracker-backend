@@ -38,3 +38,15 @@ test('brinde por variação: preço próprio e variação fora do brinde', () =>
   const c2 = calcularCarrinho(regras, [item(camiseta, 2, 119.9), { produto: copo, variante: fora, qtd: 1 }]);
   assert.equal(c2.descontoBrinde, 0);
 });
+
+test('brinde: "Não quero nenhum" deixa tudo no preço cheio; escolha manda no item', () => {
+  const itens = [item(camiseta, 1, 119.9), item(caneca, 1, 15), item(chaveiro, 1, 10)];
+  const nenhum = calcularCarrinho(regras, itens, { brinde: 'nenhum' });
+  assert.equal(nenhum.descontoBrinde, 0);
+  assert.ok(nenhum.linhas.every((l) => l.precoBrinde == null));
+  const chav = calcularCarrinho(regras, itens, { brinde: 'chav|v10' });
+  assert.equal(chav.descontoBrinde, 5); // o chaveiro escolhido, mesmo a caneca dando mais
+  assert.equal(chav.linhas.find((l) => l.id === 'chav').precoBrinde, 5);
+  const inexistente = calcularCarrinho(regras, itens, { brinde: 'xx|yy' });
+  assert.equal(inexistente.descontoBrinde, 10); // escolha que não está no carrinho: volta ao automático
+});
