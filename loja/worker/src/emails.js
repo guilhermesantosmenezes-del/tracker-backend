@@ -69,6 +69,7 @@ const PALAVRAS = {
 };
 
 export const CNPJ = '52.045.305/0001-13';
+export const ENDERECO = 'Rua Farmacêutico Antônio Vieira Duarte Lanna, 12, apto 401, Guarapiranga, Ponte Nova - MG, CEP 35430-205';
 
 export function idiomaDoPedido(pedido) {
   return pedido?.moeda === 'EUR' || (pedido?.itens || []).some((i) => i.europa) ? 'en' : 'pt';
@@ -105,7 +106,7 @@ export function montarEmail(pedido, status, siteUrl = '', fotos = {}) {
     `${w.total}: ${dinheiro(pedido.total, pedido.moeda)}`,
     ...(conta ? ['', `${w.verConta}: ${conta}`] : []),
     '',
-    `PARANOIA · CNPJ ${CNPJ}`,
+    `PARANOIA · CNPJ ${CNPJ} · ${ENDERECO}`,
   ].join('\n');
   const html = `<!doctype html><html lang="${w.lang}"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
@@ -126,7 +127,7 @@ export function montarEmail(pedido, status, siteUrl = '', fotos = {}) {
   </div>
   ${conta ? `<p style="margin:24px 0 0"><a href="${esc(conta)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">${w.verBotao}</a></p>` : ''}
   <p style="margin:24px 0 0;font-size:13px;color:#9b9890">${w.duvidas}</p>
-  <p style="margin:24px 0 0;font-size:11px;color:#6f6c66">PARANOIA · CNPJ ${CNPJ}</p>
+  <p style="margin:24px 0 0;font-size:11px;color:#6f6c66">PARANOIA · CNPJ ${CNPJ}<br>${ENDERECO}</p>
 </div></body></html>`;
   return { assunto: etapa.assunto(pedido.numero), texto, html };
 }
