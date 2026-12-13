@@ -949,7 +949,8 @@ function paginaCheckout() {
       <p class="nota">${camisetas >= 2 ? 'Com 2 ou mais camisetas' : 'Com 1 camiseta'}, escolha 1 brinde, que sai pelo preço da direita.</p>
       <div class="escolhas">
       ${lista.flatMap((p) => p.variantes.filter((v) => aVenda(p, v) && precosDoBrinde(p, v)).map((v) => ({ p, v })))
-        .sort((a, b) => estado.carrinho.some((i) => i.id === b.p.id && i.variante === b.v.id) - estado.carrinho.some((i) => i.id === a.p.id && i.variante === a.v.id))
+        // Ordem alfabética fixa: o item marcado não muda de lugar.
+        .sort((a, b) => `${partesDoNome(a.p).nome} ${a.v.valores.join(' ')}`.localeCompare(`${partesDoNome(b.p).nome} ${b.v.valores.join(' ')}`, 'pt-BR', { numeric: true }))
         .map(({ p, v }) => {
         const b = precosDoBrinde(p, v);
         const especial = camisetas >= 2 ? b.com2 : b.com1;
@@ -963,7 +964,15 @@ function paginaCheckout() {
       }).join('')}
       <label class="escolha"><input type="radio" name="brinde" id="sem-brinde" ${escolhido ? '' : 'checked'}><span>Não quero nenhum<small>Vai só a camiseta, com os adesivos.</small></span></label>
       </div>`;
-    const mudou = () => { salvarCarrinho(); desenharBrindes(); atualizarFrete(); };
+    // Redesenha mantendo o item clicado no mesmo lugar da tela.
+    const mudou = (el) => {
+      const chave = el?.dataset.variante || el?.id;
+      const antes = el?.getBoundingClientRect().top;
+      salvarCarrinho(); desenharBrindes();
+      const depois = chave && alvo.querySelector(`[data-variante="${CSS.escape(chave)}"], #${CSS.escape(chave)}`);
+      if (depois && antes != null) window.scrollBy(0, depois.getBoundingClientRect().top - antes);
+      atualizarFrete({ semBrindes: true });
+    };
     alvo.querySelectorAll('[data-brinde]').forEach((c) => c.addEventListener('change', () => {
       const p = produtoPorId(c.dataset.brinde);
       const chave = `${p.id}|${c.dataset.variante}`;
@@ -971,18 +980,18 @@ function paginaCheckout() {
       estado.carrinho = estado.carrinho.filter((i) => !i.doBrinde || `${i.id}|${i.variante}` === chave);
       if (!estado.carrinho.some((i) => `${i.id}|${i.variante}` === chave)) estado.carrinho.push({ id: p.id, variante: c.dataset.variante, qtd: 1, doBrinde: true });
       escolherBrinde(chave);
-      mudou();
+      mudou(c);
     }));
     document.getElementById('sem-brinde').addEventListener('change', (ev) => {
       estado.carrinho = estado.carrinho.filter((i) => !i.doBrinde);
       escolherBrinde('nenhum');
-      mudou();
+      mudou(ev.currentTarget);
     });
   };
 
-  const atualizarFrete = async () => {
+  const atualizarFrete = async ({ semBrindes = false } = {}) => {
     const alvo = document.getElementById('opcoes-frete');
-    desenharBrindes();
+    if (!semBrindes) desenharBrindes();
     const br = $pais.value === 'BR';
     if (br && limparCep($cep.value).length !== 8) {
       alvo.innerHTML = '<p class="nota">Preencha o CEP para ver as opções.</p>';
