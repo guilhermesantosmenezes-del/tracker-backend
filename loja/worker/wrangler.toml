@@ -16,6 +16,8 @@ compatibility_date = "2026-11-01"
 [vars]
 # Endereço da loja (onde o cliente volta depois de pagar). SUPOSIÇÃO até o domínio ser trocado.
 SITE_URL = "https://loja-paranoia.suaparanoia.workers.dev"
+# Endereços de onde o site pode chamar esta API (CORS). SITE_URL é o endereço usado nos links dos e-mails.
+SITES_PERMITIDOS = "https://suaparanoia.com.br,https://www.suaparanoia.com.br,https://loja-paranoia.suaparanoia.workers.dev"
 # Endereço deste servidor, usado no aviso de pagamento do Mercado Pago.
 API_URL = "https://loja-paranoia-api.suaparanoia.workers.dev"
 # CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.

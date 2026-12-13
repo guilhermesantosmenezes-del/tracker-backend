@@ -693,7 +693,7 @@ async function lerJson(request) {
 
 function cabecalhosCors(request, env) {
   const origem = request.headers.get('Origin') || '';
-  const permitidas = String(env.SITE_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const permitidas = String(env.SITES_PERMITIDOS || env.SITE_URL || '').split(',').map((s) => s.trim()).filter(Boolean);
   const liberar = !permitidas.length || permitidas.includes(origem) || origem.startsWith('http://localhost');
   return {
     'Access-Control-Allow-Origin': liberar ? origem || '*' : permitidas[0],

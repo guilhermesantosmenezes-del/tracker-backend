@@ -18,6 +18,8 @@ function cache(caminho) {
 export default {
   async fetch(pedido, env) {
     const url = new URL(pedido.url);
+    // www.suaparanoia.com.br -> suaparanoia.com.br (um endereço só, bom para o Google e para os links dos e-mails).
+    if (url.hostname.startsWith('www.')) return Response.redirect(`${url.protocol}//${url.hostname.slice(4)}${url.pathname}${url.search}${url.hash}`, 301);
     if (REDIRECIONAR[url.pathname]) return Response.redirect(`${url.origin}${REDIRECIONAR[url.pathname]}`, 302);
     let caminho = decodeURIComponent(url.pathname).replace(/^\/+/, '');
     if (caminho === '' || caminho.endsWith('/')) caminho += 'index.html';
@@ -26,6 +28,8 @@ export default {
       // /painel sem barra: manda para /painel/
       if (await env.SITE.get(`${caminho}/index.html`, 'arrayBuffer')) return Response.redirect(`${url.origin}/${caminho}/`, 301);
     }
+    // Links antigos da Nuvemshop (/produtos/..., /camisetas/...) caem na página inicial em vez de dar erro.
+    if (!corpo && !/\.[a-z0-9]+$/i.test(url.pathname)) return Response.redirect(`${url.origin}/`, 302);
     if (!corpo) return new Response('Página não encontrada', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     const ext = caminho.split('.').pop().toLowerCase();
     return new Response(corpo, { headers: { 'Content-Type': TIPOS[ext] || 'application/octet-stream', 'Cache-Control': cache(caminho), 'X-Content-Type-Options': 'nosniff' } });
