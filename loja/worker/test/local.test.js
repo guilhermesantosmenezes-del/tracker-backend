@@ -64,3 +64,24 @@ test('visita nova grava cidade; visita antiga sem cidade usa o cadastro; Acessos
   const c = await (await chamar(env, '/api/painel/caminhos?horas=24', { token })).json();
   assert.equal(c.visitas.find((v) => v.numero === 1).local.cidade, 'Ponte Nova');
 });
+
+test('quem sai e volta ao site conta como entrada nova (e avisa de novo)', async () => {
+  const env = { PEDIDOS: kvFalso(), ACESSOS: d1Falso(), ADMIN_SENHA: 'senha-forte-de-teste' };
+  const paginas = () => env.ACESSOS.db.prepare("SELECT COUNT(*) AS n FROM visitas WHERE visita = 'visitavolta1' AND tipo = 'pagina'").get().n;
+  const enviar = (t) => chamar(env, '/api/visita', { metodo: 'POST', corpo: { p: '/', s: 'visitavolta1', v: 'fixovolta01', t } });
+  await enviar();
+  assert.equal(paginas(), 1);
+  await enviar('ping');
+  assert.equal(paginas(), 1);
+  // saiu e voltou em poucos segundos (recarregou a página): não conta
+  await enviar('saiu');
+  await enviar('ping');
+  assert.equal(paginas(), 1);
+  // saiu e voltou depois de 1 minuto: conta de novo
+  await enviar('saiu');
+  env.ACESSOS.db.prepare("UPDATE visitas SET quando = quando - 60000, ate = ate - 60000").run();
+  await enviar('ping');
+  assert.equal(paginas(), 2);
+  await enviar('ping');
+  assert.equal(paginas(), 2);
+});

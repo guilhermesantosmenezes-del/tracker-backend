@@ -37,6 +37,8 @@ MELHOR_ENVIO_SANDBOX = "nao"
 # Total Express, Buslog e iMile (sem ponto na cidade).
 FRETE_SERVICOS = "1,2,3,4,33"
 PAYPAL_SANDBOX = "sim"
+# Guarda pedidos, clientes, carrinhos e fotos no D1 (100 mil gravações por dia) em vez do KV (só 1.000 por dia).
+GUARDAR_EM_D1 = "sim"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).
 # Crie com: npx wrangler kv namespace create PEDIDOS  e cole o id abaixo.
