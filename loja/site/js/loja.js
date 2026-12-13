@@ -4,7 +4,7 @@
 
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
-import { iniciarCaptura } from './captura.js';
+import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
