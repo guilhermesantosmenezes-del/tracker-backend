@@ -9,7 +9,7 @@
 
 import { ErroCliente, json } from './comum.js';
 import { catalogoAtual } from './painel.js';
-import { enviarEmail, CNPJ, ENDERECO } from './emails.js';
+import { enviarEmail, CNPJ, ENDERECO, LOGO_EMAIL } from './emails.js';
 import { avisarCarrinhosParados } from './notificacoes.js';
 import { precoVariante } from '../../site/js/frete-calc.js';
 
@@ -155,7 +155,7 @@ export function emailDoCarrinho(c, env) {
   ].join('\n');
   const html = `<!doctype html><html lang="${t.lang}"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-  <p style="font:700 13px 'Courier New',monospace;letter-spacing:.1em;color:#e8c547;margin:0 0 24px">PARANOIA</p>
+  ${LOGO_EMAIL}
   <h1 style="font-size:26px;margin:0 0 16px;color:#ffffff">${t.titulo}</h1>
   <p style="font-size:16px;line-height:1.5;margin:0 0 20px">${t.oi}${nome ? `, ${esc(nome)}` : ''}! ${t.corpo}</p>
   ${c.itens.map((i) => `<table role="presentation" style="width:100%;border-collapse:collapse;margin:0 0 12px"><tr>

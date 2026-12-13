@@ -45,10 +45,18 @@ const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
 // visita, que some quando a aba fecha (nada de IP, nome, e-mail ou cookie).
 // Quem toca em "Não contar" no aviso de privacidade não é contado.
 const CHAVE_PRIVACIDADE = 'paranoia-privacidade';
+// Guilherme pediu (13/12) para tirar o aviso com "Ok / Não contar": o contador liga sozinho.
+// Para voltar com o aviso, troque para true.
+const PEDIR_OK_DO_CONTADOR = false;
+function escolhaDoContador() {
+  let escolha = null;
+  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { return null; }
+  if (!PEDIR_OK_DO_CONTADOR && escolha !== 'nao') return 'sim';
+  return escolha;
+}
 function registrar(tipo, pagina) {
   if (MODO_DEMO || !navigator.sendBeacon) return;
-  let escolha = null;
-  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { /* navegador sem armazenamento */ }
+  const escolha = escolhaDoContador();
   if (escolha === 'nao') return;
   // Antes da escolha no aviso, a visita já conta na hora, mas só com o número desta aba (anônimo).
   // Se a pessoa tocar em "Não contar", o servidor apaga o que esta visita enviou.
@@ -1488,8 +1496,7 @@ function mostrarConta() {
 // Ao entrar, manda o número desta visita (e o fixo, se a pessoa aceitou o contador)
 // para o histórico de visitas aparecer com o nome dela no app de gestão.
 function idsDoContador() {
-  let escolha = null;
-  try { escolha = localStorage.getItem(CHAVE_PRIVACIDADE); } catch { return {}; }
+  const escolha = escolhaDoContador();
   if (escolha === 'nao') return {};
   const v = escolha === 'sim' ? localStorage.getItem('paranoia-visitante') || '' : '';
   return { v, s: sessionStorage.getItem('paranoia-visita') || '' };
@@ -1572,7 +1579,7 @@ function liberarContador(enviar) {
 }
 
 function avisoDePrivacidade() {
-  if (MODO_DEMO) return;
+  if (MODO_DEMO || !PEDIR_OK_DO_CONTADOR) return;
   try { if (localStorage.getItem(CHAVE_PRIVACIDADE)) return; } catch { return; }
   const aviso = document.createElement('div');
   aviso.className = 'aviso-privacidade';
@@ -1590,7 +1597,7 @@ function avisoDePrivacidade() {
 
 const PRIVACIDADE = `
   <p><strong>Pedidos.</strong> Para entregar sua compra guardamos nome, e-mail, telefone, endereço e CPF. Esses dados só são usados para o envio, a nota e o contato sobre o pedido. O pagamento é feito no Mercado Pago ou no PayPal: a loja nunca vê o número do seu cartão.</p>
-  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Se você tocou em “Ok” no aviso, seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Sem “Ok”, o número vale só para esta visita e some quando a aba fecha. Não guardamos IP, nome ou e-mail e não sabemos quem você é. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Não guardamos IP, nome ou e-mail e não sabemos quem você é. As visitas ficam guardadas por 90 dias.</p>
   <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Quem compra não recebe. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
   <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
   <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>

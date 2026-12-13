@@ -130,7 +130,7 @@ export function montarEmail(pedido, status, siteUrl = '', fotos = {}) {
   ].join('\n');
   const html = `<!doctype html><html lang="${w.lang}"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
 <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-  <p style="font:700 13px 'Courier New',monospace;letter-spacing:.1em;color:#e8c547;margin:0 0 24px">PARANOIA</p>
+  ${LOGO_EMAIL}
   <h1 style="font-size:26px;margin:0 0 16px;color:#ffffff">${esc(etapa.titulo)}</h1>
   <p style="font-size:16px;line-height:1.5;margin:0 0 16px">${w.oi}${nome ? `, ${esc(nome)}` : ''}! ${esc(etapa.texto)}</p>
   ${rastreio ? `<div style="background:#2c2c2c;border:1px solid #3d3d3d;padding:16px;margin:0 0 16px">
@@ -180,7 +180,10 @@ async function fotosDosItens(env, pedido) {
 }
 
 // Envio genérico pelo Resend. Devolve { ok } ou { ok: false, motivo }.
-export async function enviarEmail(env, { para, assunto, texto, html }) {
+// Logo da loja (branco, fundo transparente) no topo de todos os e-mails.
+export const LOGO_EMAIL = '<img src="https://suaparanoia.com.br/img/logo.png" width="160" alt="PARANOIA" style="display:block;width:160px;height:auto;margin:0 0 28px;border:0">';
+
+export async function enviarEmail(env, { para, assunto, texto, html, copiaOculta }) {
   if (!env.RESEND_API_KEY || !env.EMAIL_REMETENTE) return { ok: false, motivo: 'e-mail ainda não configurado' };
   try {
     const r = await fetch('https://api.resend.com/emails', {
@@ -193,6 +196,7 @@ export async function enviarEmail(env, { para, assunto, texto, html }) {
         html,
         text: texto,
         ...(env.EMAIL_RESPOSTA ? { reply_to: env.EMAIL_RESPOSTA } : {}),
+        ...(copiaOculta ? { bcc: [copiaOculta] } : {}),
       }),
     });
     if (r.ok) return { ok: true };

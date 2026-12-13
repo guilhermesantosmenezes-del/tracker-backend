@@ -14,7 +14,7 @@
 // Sem as chaves configuradas, tudo roda em "modo demonstração": frete por tabela
 // e nenhum pagamento de verdade.
 
-import { avisarCliente } from './emails.js';
+import { avisarCliente, enviarEmail, LOGO_EMAIL, CNPJ, ENDERECO } from './emails.js';
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar, comRetirada,
@@ -62,6 +62,7 @@ export default {
       else if (rota === 'GET /api/admin/printful') resposta = await rotaAdminPrintful(request, env);
       else if (rota === 'GET /api/admin/agencias') resposta = await rotaAdminAgencias(request, url, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
+      else if (rota === 'POST /api/admin/aviso-clientes') resposta = await rotaAvisoClientes(request, env);
       else if (rota === 'GET /api/status/mercadopago') resposta = await conferirMercadoPago(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
       else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
@@ -498,6 +499,27 @@ async function rotaAdminAgencias(request, url, env) {
 }
 
 // Diagnóstico: os produtos da loja na Printful, com os ids das variações (só com a senha do app).
+// Aviso avulso para clientes (ex.: mudança de site). Só funciona com o segredo ENVIO_AVULSO, criado na hora do envio.
+// Manda um e-mail separado para cada destinatário, no layout da loja.
+async function rotaAvisoClientes(request, env) {
+  const chave = request.headers.get('X-Envio') || '';
+  if (!env.ENVIO_AVULSO || !senhasIguais(chave, env.ENVIO_AVULSO)) throw new ErroCliente('Sem permissão.');
+  const { para = [], assunto = '', paragrafos = [], copiaOculta = '' } = await request.json();
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const site = env.SITE_URL || 'https://suaparanoia.com.br';
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:560px;margin:0 auto;padding:32px 24px">
+  ${LOGO_EMAIL}
+  ${paragrafos.map((p) => `<p style="font-size:16px;line-height:1.5;margin:0 0 16px">${esc(p).replace(/\n/g, '<br>')}</p>`).join('\n  ')}
+  <p style="margin:24px 0"><a href="${site}/#/conta" style="display:inline-block;background:#e8c547;color:#222222;font-weight:700;text-decoration:none;padding:14px 22px">Ver meu pedido</a></p>
+  <p style="font-size:12px;color:#9b9890;margin:32px 0 0">PARANOIA · CNPJ ${CNPJ}<br>${ENDERECO}</p>
+</div></body></html>`;
+  const texto = [...paragrafos, '', `Ver meu pedido: ${site}/#/conta`, '', `PARANOIA · CNPJ ${CNPJ} · ${ENDERECO}`].join('\n\n');
+  const resultados = [];
+  for (const email of para) resultados.push({ email, ...(await enviarEmail(env, { para: email, assunto, texto, html, copiaOculta })) });
+  return { resultados };
+}
+
 // Confere se o Access Token do Mercado Pago funciona. Só devolve sim/não, nada da conta.
 async function conferirMercadoPago(env) {
   if (!env.MERCADOPAGO_ACCESS_TOKEN) return { configurado: false };
