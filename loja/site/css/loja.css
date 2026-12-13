@@ -660,3 +660,7 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 
 /* Faixa do topo com link (app > Layout > Cabeçalho) */
 .aviso-topo a { color: inherit; text-decoration: none; }
+
+/* Botão do próximo drop na cor de destaque (pedido do Guilherme, 13/12) */
+.drop .botao { background: var(--destaque); color: #1b1b1b; }
+.drop .botao:not(:disabled):hover { background: var(--destaque); filter: brightness(1.08); }
