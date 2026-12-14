@@ -1642,7 +1642,7 @@ async function paginaConta() {
         </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}
       <p class="nota">Aparecem aqui os pedidos feitos com o e-mail da sua conta. Dúvidas: <a href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" rel="noopener">WhatsApp</a>.</p>
     </section>`;
-  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); window.google?.accounts?.id.disableAutoSelect(); mostrarConta(); paginaConta(); });
+  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); paginaConta(); });
 }
 
 function formularioConta(modo, aviso = '') {
@@ -1688,6 +1688,8 @@ function formularioConta(modo, aviso = '') {
 // "Entrar com Google" (Google Identity Services). Só aparece quando o servidor tem GOOGLE_CLIENT_ID.
 // O Google devolve um token assinado; o servidor confere e entra na conta do mesmo e-mail (ou cria).
 let configPublica = null;
+let googleIniciado = false; // o Google pede initialize() uma vez só por página
+let aoEntrarComGoogle = () => {};
 function carregarScript(src) {
   return new Promise((ok, falhou) => {
     if (document.querySelector(`script[src="${src}"]`)) return window.google?.accounts ? ok() : document.querySelector(`script[src="${src}"]`).addEventListener('load', ok);
@@ -1704,30 +1706,30 @@ async function ligarBotaoGoogle(criar) {
     if (!clientId || !caixa) return;
     await carregarScript('https://accounts.google.com/gsi/client');
     if (!document.getElementById('botao-google')) return; // a pessoa já saiu da página
-    google.accounts.id.initialize({
+    aoEntrarComGoogle = async ({ credential }) => {
+      const erro = document.getElementById('erro-conta');
+      try {
+        const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
+        localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
+        mostrarConta();
+        avisar(`Oi, ${r.nome.split(' ')[0]}!`);
+        paginaConta();
+      } catch (falha) {
+        if (erro) { erro.textContent = falha.message; erro.hidden = false; } else avisar(falha.message);
+      }
+    };
+    if (!googleIniciado) google.accounts.id.initialize({
       client_id: clientId,
       ux_mode: 'popup',
-      auto_select: true,
-      use_fedcm_for_prompt: true,
-      callback: async ({ credential }) => {
-        const erro = document.getElementById('erro-conta');
-        try {
-          const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
-          localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
-          mostrarConta();
-          avisar(`Oi, ${r.nome.split(' ')[0]}!`);
-          paginaConta();
-        } catch (falha) {
-          if (erro) { erro.textContent = falha.message; erro.hidden = false; }
-        }
-      },
+      callback: (resposta) => aoEntrarComGoogle(resposta),
+      use_fedcm_for_button: false,
     });
+    googleIniciado = true;
     const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
     google.accounts.id.renderButton(document.getElementById('botao-google'), {
       theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
     });
     caixa.hidden = false;
-    google.accounts.id.prompt(); // cartão "Continuar como ..." do Google: entra com um toque
   } catch { /* sem Google: fica só o e-mail e senha */ }
 }
 
