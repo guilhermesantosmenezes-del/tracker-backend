@@ -990,7 +990,7 @@ function paginaCheckout() {
             <label><span>País</span><select class="campo" name="pais" id="pais">${paisesDoCarrinho().map(([c, n]) => `<option value="${c}">${n}</option>`).join('')}</select></label>
             <div class="linha-campos">
               <label><span id="rotulo-cep">CEP</span><input class="campo" name="cep" id="cep" autocomplete="postal-code" inputmode="numeric" required><small class="nota" id="msg-cep" aria-live="polite"></small></label>
-              <label class="so-brasil"><span id="rotulo-cpf">CPF (para a nota e o envio)</span><input class="campo" name="documento" inputmode="numeric" maxlength="14"></label>
+              <label class="so-brasil"><span id="rotulo-cpf">CPF</span><input class="campo" name="documento" inputmode="numeric" maxlength="14" autocomplete="off" placeholder="000.000.000-00"></label>
             </div>
             <label class="so-entrega"><span id="rotulo-endereco">Rua ou avenida</span><input class="campo" name="endereco" id="endereco" autocomplete="address-line1" required></label>
             <div class="linha-campos so-brasil so-entrega campos-numero">
@@ -1048,7 +1048,7 @@ function paginaCheckout() {
          <label class="escolha"><input type="radio" name="pagamento" value="mercadopago"><span>Cartão de crédito<small><span class="marca">${parcelas()}x sem juros</span> ou até ${estado.regras.parcelas_max}x</small></span></label>
          <label class="escolha"><input type="radio" name="pagamento" value="boleto"><span>Boleto<small>Compensa em até 3 dias úteis</small></span></label>`
       : `<label class="escolha"><input type="radio" name="pagamento" value="paypal" checked><span>Cartão ou PayPal<small>Valores em ${moeda === 'EUR' ? 'euro' : 'dólar'}. ${temEuropaNoCarrinho() ? 'Enviado de dentro da Europa, sem taxa de importação.' : 'Taxas de importação, se houver, são pagas na entrega.'}</small></span></label>`;
-    const rotuloCpf = () => { document.getElementById('rotulo-cpf').textContent = form.elements.pagamento?.value === 'boleto' ? 'CPF (obrigatório no boleto)' : 'CPF (para a nota e o envio)'; };
+    const rotuloCpf = () => {};
     document.querySelectorAll('[name=pagamento]').forEach((r) => r.addEventListener('change', () => { rotuloCpf(); resumoCheckout(); }));
     rotuloCpf();
     document.getElementById('bandeiras-checkout').innerHTML = bandeiras(br ? BANDEIRAS_BR : BANDEIRAS_EXTERIOR);
@@ -1311,6 +1311,13 @@ function desenharAvisoEstoque(p, v) {
   });
 }
 
+// CPF: 11 dígitos com os dois dígitos verificadores certos.
+function cpfValido(v) {
+  const c = String(v || '').replace(/\D/g, '');
+  if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+  const dv = (n) => { let s = 0; for (let i = 0; i < n; i++) s += Number(c[i]) * (n + 1 - i); const r = (s * 10) % 11; return r === 10 ? 0 : r; };
+  return dv(9) === Number(c[9]) && dv(10) === Number(c[10]);
+}
 function validarFormulario(d) {
   if (!d.nome || d.nome.trim().length < 3) return 'Informe seu nome completo.';
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email || '')) return 'Confira seu e-mail.';
@@ -1319,7 +1326,7 @@ function validarFormulario(d) {
   if (d.pais === 'BR' && !estado.freteCheckout?.retirada && !/\d|s\/?n\b|sem n[uú]mero/i.test(d.endereco)) return 'Falta o número no endereço. Se não tiver número, escreva "s/n".';
   if (temEuropaNoCarrinho() && !PAISES_EUROPA.includes(d.pais)) return 'A Europe Collection só é entregue em Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido. Tire essa peça do carrinho ou escolha um desses países.';
   if (!estado.freteCheckout) return 'Escolha uma opção de frete.';
-  if (d.pagamento === 'boleto' && String(d.documento || '').replace(/\D/g, '').length < 11) return 'Para pagar com boleto, informe o CPF.';
+  if (d.pais === 'BR' && !cpfValido(d.documento)) return 'Informe um CPF válido.';
   return '';
 }
 
