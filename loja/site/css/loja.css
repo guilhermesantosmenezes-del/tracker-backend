@@ -88,7 +88,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 /* produto */
 .produto { display: grid; grid-template-columns: 1.15fr 1fr; gap: 40px; padding: 32px 24px 64px; max-width: 1320px; margin: 0 auto; }
 .produto-fotos { display: grid; gap: 12px; }
-.produto-fotos img { width: 100%; background: var(--preto-2); }
+.produto-fotos img { width: 100%; height: auto; object-fit: cover; background: var(--preto-2); }
 .produto-info { position: sticky; top: 100px; align-self: start; }
 .produto-info h1 { font-size: clamp(34px, 4.4vw, 60px); }
 .preco { font: 700 26px var(--mono); margin: 16px 0 4px; }
@@ -664,3 +664,20 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 /* Botão do próximo drop na cor de destaque (pedido do Guilherme, 13/12) */
 .drop .botao { background: var(--destaque); color: #1b1b1b; }
 .drop .botao:not(:disabled):hover { background: var(--destaque); filter: brightness(1.08); }
+
+/* Monitor largo (wide/ultrawide): a foto da capa aparece inteira, sem esticar nem ampliar demais,
+   com a mesma foto desfocada nas laterais; o conteúdo fica mais largo para não sobrar tanto espaço vazio. */
+@media (min-width: 1400px) and (min-aspect-ratio: 16/10) {
+  .capa-cor .capa-slide { overflow: hidden; background: var(--preto); }
+  .capa-cor .capa-slide::before { content: ''; position: absolute; inset: -80px; background: var(--fundo) center / cover no-repeat; filter: blur(40px) brightness(.65); transform: scale(1.1); }
+  .capa-cor .capa-slide picture { z-index: 1; }
+  .capa-cor .capa-slide img { object-fit: contain; object-position: center; }
+  .capa-cor-texto { z-index: 2; background: linear-gradient(transparent, rgba(34,34,34,.7) 70%); }
+}
+@media (min-width: 1800px) {
+  .secao, .produto, .rodape { max-width: 1680px; }
+  .pagina { max-width: 1240px; }
+}
+@media (min-width: 2600px) {
+  .secao, .produto, .rodape { max-width: 2000px; }
+}

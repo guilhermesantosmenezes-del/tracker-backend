@@ -515,7 +515,9 @@ function capaDaHome() {
       : `<img src="${esc(b.celular)}" alt="${esc(b.alt || 'PARANOIA')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
     const picture = `<picture><source media="(min-width: 861px)" srcset="${esc(b.computador)}">${img}</picture>`;
     const classe = `capa-slide${i === 0 ? ' ativo' : ''}`;
-    return b.link ? `<a class="${classe}" href="${esc(b.link)}" aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}">${picture}</div>`;
+    // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
+    const fundo = ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
+    return b.link ? `<a class="${classe}"${fundo} href="${esc(b.link)}" aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;
   };
   const varios = banners.length > 1;
   return `
