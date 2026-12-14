@@ -166,31 +166,53 @@ async function pagarCartao(corpo, o, mostrarErro) {
   const { mercadopagoPublicKey } = await config(o.api);
   if (!mercadopagoPublicKey) throw new Error('O pagamento com cartão não está configurado. Use o Pix ou chame no WhatsApp.');
   await carregarScript(SDK_MP);
-  corpo.innerHTML = `${info}<div id="brick-cartao"></div>`;
+  // Parcelas escolhidas aqui (1x e 2x sem juros na cor da loja); o Brick do Mercado Pago fica travado nesse número.
+  const total = o.pedido.total;
+  const reaisMp = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const chip = (n) => `<button type="button" class="parcela" data-n="${n}" aria-pressed="${n === 1}">${n}x de ${reaisMp(total / n)} <b class="marca">sem juros</b></button>`;
+  corpo.innerHTML = `<p class="nota">Os dados do cartão vão direto para o Mercado Pago, dentro desta página.</p>
+    <div class="parcelas-escolha" role="group" aria-label="Parcelas">
+      ${Array.from({ length: sj }, (_, i) => chip(i + 1)).join('')}
+      <label class="parcela-mais"><span>Mais parcelas (com juros do cartão)</span>
+        <select class="campo" id="parcelas-juros"><option value="">Escolher…</option>${Array.from({ length: 12 - sj }, (_, i) => `<option value="${i + sj + 1}">${i + sj + 1}x com juros</option>`).join('')}</select></label>
+    </div>
+    <div id="brick-cartao"></div>`;
   const mp = new window.MercadoPago(mercadopagoPublicKey, { locale: 'pt-BR' });
-  await mp.bricks().create('cardPayment', 'brick-cartao', {
-    initialization: { amount: o.pedido.total, payer: { email: o.cliente.email } },
-    customization: {
-      paymentMethods: { maxInstallments: 12 },
-      visual: { style: { theme: 'dark', customVariables: { baseColor: getComputedStyle(document.documentElement).getPropertyValue('--destaque').trim() || '#e8c547', formBackgroundColor: '#2c2c2c' } } },
-    },
-    callbacks: {
-      onReady: () => {},
-      onError: (e) => { console.error(e); },
-      onSubmit: async (formData) => {
-        try {
-          const r = await o.chamarApi('/api/pagamento/mercadopago', { numero: o.pedido.numero, formData });
-          if (r.status === 'approved') return o.aoPagar(o.pedido.numero, false);
-          if (r.status === 'in_process' || r.status === 'pending') return o.aoPagar(o.pedido.numero, true);
-          mostrarErro(textoRecusa(r.detalhe));
-          throw new Error('recusado');
-        } catch (e) {
-          if (e.message !== 'recusado') mostrarErro(e.message);
-          throw e; // o Brick libera o botão para tentar de novo
-        }
+  let controle = null;
+  const montar = async (n) => {
+    if (controle) { try { controle.unmount(); } catch { /* já desmontado */ } }
+    controle = await mp.bricks().create('cardPayment', 'brick-cartao', {
+      initialization: { amount: total, payer: { email: o.cliente.email } },
+      customization: {
+        paymentMethods: { minInstallments: n, maxInstallments: n },
+        visual: { style: { theme: 'dark', customVariables: { baseColor: getComputedStyle(document.documentElement).getPropertyValue('--destaque').trim() || '#e8c547', formBackgroundColor: '#2c2c2c' } } },
       },
-    },
-  });
+      callbacks: {
+        onReady: () => {},
+        onError: (e) => { console.error(e); },
+        onSubmit: async (formData) => {
+          try {
+            const r = await o.chamarApi('/api/pagamento/mercadopago', { numero: o.pedido.numero, formData });
+            if (r.status === 'approved') return o.aoPagar(o.pedido.numero, false);
+            if (r.status === 'in_process' || r.status === 'pending') return o.aoPagar(o.pedido.numero, true);
+            mostrarErro(textoRecusa(r.detalhe));
+            throw new Error('recusado');
+          } catch (e) {
+            if (e.message !== 'recusado') mostrarErro(e.message);
+            throw e; // o Brick libera o botão para tentar de novo
+          }
+        },
+      },
+    });
+  };
+  const escolher = (n) => {
+    corpo.querySelectorAll('.parcela').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.n) === n)));
+    if (n <= sj) corpo.querySelector('#parcelas-juros').value = '';
+    montar(n);
+  };
+  corpo.querySelectorAll('.parcela').forEach((b) => b.addEventListener('click', () => escolher(Number(b.dataset.n))));
+  corpo.querySelector('#parcelas-juros').addEventListener('change', (ev) => { if (ev.target.value) escolher(Number(ev.target.value)); });
+  await montar(1);
 }
 
 async function pagarPaypal(corpo, o, mostrarErro) {

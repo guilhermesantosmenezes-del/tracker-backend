@@ -681,3 +681,7 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 @media (min-width: 2600px) {
   .secao, .produto, .rodape { max-width: 2000px; }
 }
+.parcelas-escolha { display: grid; gap: 8px; margin: 0 0 16px; }
+.parcela { padding: 14px 16px; border: 1px solid var(--linha); background: none; color: var(--branco); font: 700 14px var(--texto); text-align: left; cursor: pointer; }
+.parcela[aria-pressed="true"] { border-color: var(--destaque); box-shadow: inset 0 0 0 1px var(--destaque); }
+.parcela-mais { display: grid; gap: 6px; font-size: 13px; color: var(--cinza); }

@@ -5,7 +5,7 @@
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js?v=2';
-import { abrirPagamento } from './pagamento.js?v=2';
+import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
@@ -963,6 +963,8 @@ function paisesDoCarrinho() {
   return europa ? PAISES.filter(([c]) => PAISES_EUROPA.includes(c)) : PAISES.filter(([c]) => c === 'BR');
 }
 
+const CHAVE_ENDERECO = 'paranoia-endereco';
+const CAMPOS_SALVOS = ['email', 'nome', 'telefone', 'cep', 'endereco', 'numero', 'complemento', 'bairro', 'cidade', 'estado'];
 function paginaCheckout() {
   document.title = 'Finalizar compra | PARANOIA';
   if (!estado.carrinho.length || new Set(estado.carrinho.map((i) => ehEuropa(produtoPorId(i.id) || {}))).size > 1) { location.hash = '#/carrinho'; return; }
@@ -1212,6 +1214,7 @@ function paginaCheckout() {
     const erroEl = document.getElementById('erro-checkout');
     erroEl.hidden = true;
     const dados = Object.fromEntries(new FormData(form));
+    try { localStorage.setItem(CHAVE_ENDERECO, JSON.stringify(Object.fromEntries(['pais', ...CAMPOS_SALVOS].map((k) => [k, dados[k] || ''])))); } catch { /* modo privado */ }
     // Tira vírgulas e espaços sobrando do endereço preenchido pelo CEP ("Rua X, ").
     if (dados.endereco) dados.endereco = dados.endereco.replace(/[\s,]+$/, '').replace(/,\s*,/g, ',').trim();
     let problema = '';
@@ -1254,6 +1257,15 @@ function paginaCheckout() {
     }
   });
 
+  // Endereço da última compra neste aparelho: volta preenchido. Digitar outro CEP busca o endereço novo.
+  try {
+    const salvo = JSON.parse(localStorage.getItem(CHAVE_ENDERECO) || 'null');
+    if (salvo && [...$pais.options].some((o) => o.value === salvo.pais)) {
+      $pais.value = salvo.pais;
+      CAMPOS_SALVOS.forEach((k) => { const el = form.elements[k]; if (el && salvo[k] && !el.value) { el.value = salvo[k]; el.dataset.auto = salvo[k]; } });
+      ultimoCepBuscado = String(salvo.cep || '').replace(/\D/g, '');
+    }
+  } catch { /* modo privado */ }
   atualizarPais();
   if ($cupom.value) aplicarCupom();
 }
@@ -1386,6 +1398,8 @@ async function preencherEndereco(cep) {
     const rua = d.rua || '';
     // Só troca rua e bairro se estiverem vazios ou se ainda forem o que o CEP preencheu antes (não apaga o que o cliente digitou à mão).
     const podeTrocar = (campo) => !campo.value.trim() || campo.value === campo.dataset.auto;
+    // Número e complemento que vieram do endereço salvo não valem para o CEP novo.
+    ['numero', 'complemento'].forEach((id) => { const c = document.getElementById(id); if (c?.dataset.auto && c.value === c.dataset.auto) { c.value = ''; delete c.dataset.auto; } });
     if (rua && podeTrocar(end)) { end.value = rua; end.dataset.auto = rua; }
     if (d.bairro && bairro && podeTrocar(bairro)) { bairro.value = d.bairro; bairro.dataset.auto = d.bairro; }
     cidade.value = d.cidade || '';
@@ -1621,7 +1635,7 @@ async function paginaConta() {
         </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}
       <p class="nota">Aparecem aqui os pedidos feitos com o e-mail da sua conta. Dúvidas: <a href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" rel="noopener">WhatsApp</a>.</p>
     </section>`;
-  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); paginaConta(); });
+  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); window.google?.accounts?.id.disableAutoSelect(); mostrarConta(); paginaConta(); });
 }
 
 function formularioConta(modo, aviso = '') {
@@ -1686,6 +1700,8 @@ async function ligarBotaoGoogle(criar) {
     google.accounts.id.initialize({
       client_id: clientId,
       ux_mode: 'popup',
+      auto_select: true,
+      use_fedcm_for_prompt: true,
       callback: async ({ credential }) => {
         const erro = document.getElementById('erro-conta');
         try {
@@ -1704,6 +1720,7 @@ async function ligarBotaoGoogle(criar) {
       theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
     });
     caixa.hidden = false;
+    google.accounts.id.prompt(); // cartão "Continuar como ..." do Google: entra com um toque
   } catch { /* sem Google: fica só o e-mail e senha */ }
 }
 
