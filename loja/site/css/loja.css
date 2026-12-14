@@ -668,11 +668,11 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 /* Monitor largo (wide/ultrawide): a foto da capa aparece inteira, sem esticar nem ampliar demais,
    com a mesma foto desfocada nas laterais; o conteúdo fica mais largo para não sobrar tanto espaço vazio. */
 @media (min-width: 1400px) and (min-aspect-ratio: 16/10) {
-  .capa-cor .capa-slide { overflow: hidden; background: var(--preto); }
-  .capa-cor .capa-slide::before { content: ''; position: absolute; inset: -80px; background: var(--fundo) center / cover no-repeat; filter: blur(40px) brightness(.65); transform: scale(1.1); }
-  .capa-cor .capa-slide picture { z-index: 1; }
-  .capa-cor .capa-slide img { object-fit: contain; object-position: center; }
-  .capa-cor-texto { z-index: 2; background: linear-gradient(transparent, rgba(34,34,34,.7) 70%); }
+  .capa-cor .capa-slide.capa-inteira { overflow: hidden; background: var(--preto); }
+  .capa-cor .capa-slide.capa-inteira::before { content: ''; position: absolute; inset: -80px; background: var(--fundo) center / cover no-repeat; filter: blur(40px) brightness(.65); transform: scale(1.1); }
+  .capa-cor .capa-slide.capa-inteira picture { z-index: 1; }
+  .capa-cor .capa-slide.capa-inteira img { object-fit: contain; object-position: center; }
+  .capa-cor-texto { z-index: 2; }
 }
 @media (min-width: 1800px) {
   .secao, .produto, .rodape { max-width: 1680px; }
