@@ -1,0 +1,8 @@
+# Site da loja na versão de teste (loja-paranoia.suaparanoia.workers.dev). Os arquivos ficam no KV SITE.
+name = "loja-paranoia"
+main = "index.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "SITE"
+id = "05dee0f90e1c4cb7bfb9e1a2cf77576c"

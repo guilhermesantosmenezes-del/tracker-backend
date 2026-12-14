@@ -1,0 +1,3 @@
+Montserrat, Poppins, UnifrakturCook e Metal Mania: SIL Open Font License 1.1 (https://openfontlicense.org).
+Arquivos baixados do Google Fonts (subconjunto latin, com os acentos do português).
+Lufga: arquivos enviados pelo Guilherme (Lufga-All.zip, 13/12/2026), convertidos para woff2 (latin).
