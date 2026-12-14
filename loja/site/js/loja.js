@@ -1733,7 +1733,7 @@ async function ligarBotaoGoogle(criar) {
     googleIniciado = true;
     const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
     google.accounts.id.renderButton(document.getElementById('botao-google'), {
-      theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
+      theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'signin_with', locale: 'pt-BR', width: largura,
       click_listener: () => { const el = document.getElementById('passos-google'); if (el) el.textContent = ''; passo('clique recebido'); },
     });
     caixa.hidden = false;
