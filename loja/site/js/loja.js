@@ -1624,7 +1624,7 @@ async function paginaConta() {
   $conteudo.innerHTML = '<section class="pagina"><h1>Minha conta</h1><p class="nota">Carregando seus pedidos…</p></section>';
   const r = await fetch(`${API}/api/conta`, { headers: { Authorization: `Bearer ${conta.token}` } });
   const dados = await r.json().catch(() => ({}));
-  if (r.status === 401) { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); return formularioConta('entrar', 'Entre de novo na sua conta.'); }
+  if (r.status === 401) { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); return formularioConta('entrar', `Entre de novo na sua conta.${sessionStorage.getItem('paranoia-google-ok') ? ' (O Google e o servidor aceitaram o login, mas a conta não abriu: erro 401 ao carregar.)' : ''}`); }
   if (!r.ok) { $conteudo.innerHTML = `<section class="pagina"><h1>Minha conta</h1><p class="erro">${esc(dados.erro || 'Não deu para carregar. Tente de novo.')}</p></section>`; return; }
   const status = { 'aguardando pagamento': 'Aguardando pagamento', pago: 'Pago', 'em produção': 'Em produção', embalado: 'Embalado', enviado: 'Enviado', entregue: 'Entregue', cancelado: 'Cancelado', devolvido: 'Devolvido', 'demonstração (sem cobrança)': 'Teste (sem cobrança)' };
   $conteudo.innerHTML = `
@@ -1651,7 +1651,7 @@ function formularioConta(modo, aviso = '') {
     <section class="pagina conta">
       <h1>${criar ? 'Criar conta' : 'Entrar'}</h1>
       <p class="nota">${criar ? 'Com a conta você acompanha seus pedidos e o rastreio.' : 'Entre para ver seus pedidos e o rastreio.'}</p>
-      <div id="entrar-google" class="entrar-google" hidden><div id="botao-google"></div><p class="ou"><span>ou com e-mail</span></p></div>
+      <div id="entrar-google" class="entrar-google" hidden><div id="botao-google"></div><p class="nota" id="passos-google" hidden></p><p class="ou"><span>ou com e-mail</span></p></div>
       <form id="form-conta" class="conta-form" novalidate>
         ${criar ? '<label><span>Nome</span><input class="campo" name="nome" autocomplete="name" required></label>' : ''}
         <label><span>E-mail</span><input class="campo" name="email" type="email" autocomplete="email" required></label>
@@ -1706,15 +1706,21 @@ async function ligarBotaoGoogle(criar) {
     if (!clientId || !caixa) return;
     await carregarScript('https://accounts.google.com/gsi/client');
     if (!document.getElementById('botao-google')) return; // a pessoa já saiu da página
+    // Passo a passo visível embaixo do botão (diagnóstico do login: mostra até onde chegou).
+    const passo = (t) => { const el = document.getElementById('passos-google'); if (el) { el.hidden = false; el.textContent += `${el.textContent ? ' → ' : ''}${t}`; } };
     aoEntrarComGoogle = async ({ credential }) => {
       const erro = document.getElementById('erro-conta');
+      passo(credential ? 'o Google devolveu o login' : 'o Google respondeu sem login');
       try {
         const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
         localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
         mostrarConta();
+        passo('servidor ok');
+        sessionStorage.setItem('paranoia-google-ok', '1');
         avisar(`Oi, ${r.nome.split(' ')[0]}!`);
         paginaConta();
       } catch (falha) {
+        passo(`servidor recusou: ${falha.message}`);
         if (erro) { erro.textContent = falha.message; erro.hidden = false; } else avisar(falha.message);
       }
     };
@@ -1728,6 +1734,7 @@ async function ligarBotaoGoogle(criar) {
     const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
     google.accounts.id.renderButton(document.getElementById('botao-google'), {
       theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
+      click_listener: () => { const el = document.getElementById('passos-google'); if (el) el.textContent = ''; passo('clique recebido'); },
     });
     caixa.hidden = false;
   } catch { /* sem Google: fica só o e-mail e senha */ }
