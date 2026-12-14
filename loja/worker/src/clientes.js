@@ -174,9 +174,20 @@ export async function conferirTokenDoGoogle(credencial, clientId, agora = Date.n
   return { email: emailLimpo(dados.email), nome: texto(dados.name || dados.given_name || '', 120) };
 }
 
+// Botão próprio da loja (popup do Google, google.accounts.oauth2): chega um access token.
+// Conferimos no Google se ele foi emitido para a nossa loja e se o e-mail é verificado.
+export async function conferirAcessoDoGoogle(acesso, clientId) {
+  if (typeof acesso !== 'string' || acesso.length > 4096) throw new ErroCliente('Login do Google inválido.');
+  const info = await fetch(`https://oauth2.googleapis.com/tokeninfo?access_token=${encodeURIComponent(acesso)}`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  if (!info || (info.aud !== clientId && info.azp !== clientId)) throw new ErroCliente('Login do Google inválido.');
+  if (!info.email || String(info.email_verified) !== 'true') throw new ErroCliente('Seu e-mail do Google não está verificado.');
+  const perfil = await fetch('https://openidconnect.googleapis.com/v1/userinfo', { headers: { Authorization: `Bearer ${acesso}` } }).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+  return { email: String(info.email).toLowerCase(), nome: perfil.name || '' };
+}
+
 async function entrarComGoogle(corpo, env) {
   if (!env.GOOGLE_CLIENT_ID) throw new ErroCliente('O login com Google ainda não está ligado.');
-  const { email, nome } = await conferirTokenDoGoogle(corpo.credencial, env.GOOGLE_CLIENT_ID);
+  const { email, nome } = corpo.acesso ? await conferirAcessoDoGoogle(corpo.acesso, env.GOOGLE_CLIENT_ID) : await conferirTokenDoGoogle(corpo.credencial, env.GOOGLE_CLIENT_ID);
   let cliente = await env.PEDIDOS.get(chaveCliente(email), 'json');
   if (!cliente) cliente = { nome: nome || email.split('@')[0], email, telefone: '', criadoEm: new Date().toISOString() };
   cliente.google = true;

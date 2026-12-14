@@ -1690,6 +1690,7 @@ function formularioConta(modo, aviso = '') {
 let configPublica = null;
 let googleIniciado = false; // o Google pede initialize() uma vez só por página
 let aoEntrarComGoogle = () => {};
+let clienteGoogle = null;
 function carregarScript(src) {
   return new Promise((ok, falhou) => {
     if (document.querySelector(`script[src="${src}"]`)) return window.google?.accounts ? ok() : document.querySelector(`script[src="${src}"]`).addEventListener('load', ok);
@@ -1708,11 +1709,11 @@ async function ligarBotaoGoogle(criar) {
     if (!document.getElementById('botao-google')) return; // a pessoa já saiu da página
     // Passo a passo visível embaixo do botão (diagnóstico do login: mostra até onde chegou).
     const passo = (t) => { const el = document.getElementById('passos-google'); if (el) { el.hidden = false; el.textContent += `${el.textContent ? ' → ' : ''}${t}`; } };
-    aoEntrarComGoogle = async ({ credential }) => {
+    aoEntrarComGoogle = async ({ acesso }) => {
       const erro = document.getElementById('erro-conta');
-      passo(credential ? 'o Google devolveu o login' : 'o Google respondeu sem login');
+      passo('o Google devolveu o login');
       try {
-        const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
+        const r = await chamarApi('/api/conta/google', { acesso, ...idsDoContador() });
         localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
         mostrarConta();
         passo('servidor ok');
@@ -1724,18 +1725,16 @@ async function ligarBotaoGoogle(criar) {
         if (erro) { erro.textContent = falha.message; erro.hidden = false; } else avisar(falha.message);
       }
     };
-    if (!googleIniciado) google.accounts.id.initialize({
+    // Botão próprio que abre a janela do Google (sem o botão "Continuar como", que não respondia em alguns navegadores).
+    if (!googleIniciado) clienteGoogle = google.accounts.oauth2.initTokenClient({
       client_id: clientId,
-      ux_mode: 'popup',
-      callback: (resposta) => aoEntrarComGoogle(resposta),
-      use_fedcm_for_button: false,
+      scope: 'openid email profile',
+      callback: (r) => (r.access_token ? aoEntrarComGoogle({ acesso: r.access_token }) : passo('o Google não devolveu o login')),
+      error_callback: (e) => passo(e?.type === 'popup_closed' ? 'janela do Google fechada' : `o Google não abriu (${e?.type || 'erro'})`),
     });
     googleIniciado = true;
-    const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
-    google.accounts.id.renderButton(document.getElementById('botao-google'), {
-      theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'signin_with', locale: 'pt-BR', width: largura,
-      click_listener: () => { const el = document.getElementById('passos-google'); if (el) el.textContent = ''; passo('clique recebido'); },
-    });
+    document.getElementById('botao-google').innerHTML = `<button type="button" class="botao-google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>${criar ? 'Criar conta com Google' : 'Entrar com Google'}</button>`;
+    document.querySelector('.botao-google').addEventListener('click', () => { const el = document.getElementById('passos-google'); if (el) el.textContent = ''; clienteGoogle.requestAccessToken({ prompt: 'select_account' }); });
     caixa.hidden = false;
   } catch { /* sem Google: fica só o e-mail e senha */ }
 }
