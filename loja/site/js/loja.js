@@ -1642,7 +1642,7 @@ async function paginaConta() {
         </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}
       <p class="nota">Aparecem aqui os pedidos feitos com o e-mail da sua conta. Dúvidas: <a href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" rel="noopener">WhatsApp</a>.</p>
     </section>`;
-  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); paginaConta(); });
+  document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); window.google?.accounts?.id.disableAutoSelect(); mostrarConta(); paginaConta(); });
 }
 
 function formularioConta(modo, aviso = '') {
@@ -1696,40 +1696,39 @@ function carregarScript(src) {
     document.head.append(s);
   });
 }
-// Entrar com Google por redirecionamento (mais confiável que o botão em popup, que falhava sem aviso em alguns navegadores):
-// vai para o Google e volta para a loja com o token no endereço (#id_token=...); voltarDoGoogle() confere no servidor.
 async function ligarBotaoGoogle(criar) {
   try {
     if (!configPublica) configPublica = await fetch(`${API}/api/config`).then((r) => (r.ok ? r.json() : {}));
     const clientId = configPublica.googleClientId;
     const caixa = document.getElementById('entrar-google');
     if (!clientId || !caixa) return;
-    document.getElementById('botao-google').innerHTML = `<button type="button" class="botao-google"><svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.6l6.7-6.7C35.6 2.5 30.2 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.8 6.1C12.3 13.6 17.6 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.8l7.8-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.8-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.4 2.3-6.4 0-11.7-4.1-13.6-9.8l-7.8 6.1C6.6 42.6 14.6 48 24 48z"/></svg>${criar ? 'Criar conta com Google' : 'Entrar com Google'}</button>`;
-    caixa.querySelector('.botao-google').addEventListener('click', () => {
-      const nonce = crypto.getRandomValues(new Uint32Array(2)).join('');
-      sessionStorage.setItem('paranoia-google', JSON.stringify({ nonce, volta: location.hash || '#/conta' }));
-      const p = new URLSearchParams({ client_id: clientId, redirect_uri: `${location.origin}/`, response_type: 'id_token', scope: 'openid email profile', nonce, prompt: 'select_account' });
-      location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
+    await carregarScript('https://accounts.google.com/gsi/client');
+    if (!document.getElementById('botao-google')) return; // a pessoa já saiu da página
+    google.accounts.id.initialize({
+      client_id: clientId,
+      ux_mode: 'popup',
+      auto_select: true,
+      use_fedcm_for_prompt: true,
+      callback: async ({ credential }) => {
+        const erro = document.getElementById('erro-conta');
+        try {
+          const r = await chamarApi('/api/conta/google', { credencial: credential, ...idsDoContador() });
+          localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
+          mostrarConta();
+          avisar(`Oi, ${r.nome.split(' ')[0]}!`);
+          paginaConta();
+        } catch (falha) {
+          if (erro) { erro.textContent = falha.message; erro.hidden = false; }
+        }
+      },
+    });
+    const largura = Math.min(400, document.getElementById('form-conta')?.offsetWidth || 320);
+    google.accounts.id.renderButton(document.getElementById('botao-google'), {
+      theme: 'filled_black', size: 'large', shape: 'rectangular', text: criar ? 'signup_with' : 'continue_with', locale: 'pt-BR', width: largura,
     });
     caixa.hidden = false;
+    google.accounts.id.prompt(); // cartão "Continuar como ..." do Google: entra com um toque
   } catch { /* sem Google: fica só o e-mail e senha */ }
-}
-
-// Volta do Google: troca o token por uma conta da loja e segue para onde a pessoa estava.
-async function voltarDoGoogle() {
-  const p = new URLSearchParams(location.hash.slice(1));
-  if (!p.has('id_token') && !p.has('error')) return false;
-  const pedido = JSON.parse(sessionStorage.getItem('paranoia-google') || '{}');
-  sessionStorage.removeItem('paranoia-google');
-  history.replaceState(null, '', `${location.pathname}${pedido.volta || '#/conta'}`);
-  if (p.has('error')) { avisar('O login com Google foi cancelado.'); return false; }
-  try {
-    const r = await chamarApi('/api/conta/google', { credencial: p.get('id_token'), ...idsDoContador() });
-    localStorage.setItem(CHAVE_CONTA, JSON.stringify({ token: r.token, nome: r.nome, email: r.email }));
-    mostrarConta();
-    avisar(`Oi, ${r.nome.split(' ')[0]}!`);
-  } catch (falha) { avisar(falha.message || 'Não deu para entrar com o Google. Tente de novo.'); }
-  return true;
 }
 
 function liberarContador(enviar) {
@@ -1822,7 +1821,6 @@ async function iniciar() {
   window.addEventListener('scroll', marcarRolagem, { passive: true });
   marcarRolagem();
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
-  if (location.hash.includes('id_token=') || location.hash.includes('error=')) await voltarDoGoogle();
   window.addEventListener('hashchange', rotear);
   rotear();
   if (PREVIA) return ligarPrevia();
