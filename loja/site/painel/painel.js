@@ -608,6 +608,11 @@ async function telaLayout() {
         ${fotoBanner(b, i, 'computador')}
         ${celularDiferente ? fotoBanner(b, i, 'celular') : ''}
       </div>
+      <label class="campo"><span>Imagem no computador</span><select class="entrada" data-ajuste="${i}">
+        <option value="preencher" ${b.ajuste !== 'inteira' ? 'selected' : ''}>Preencher toda a largura (amplia e corta)</option>
+        <option value="inteira" ${b.ajuste === 'inteira' ? 'selected' : ''}>Mostrar inteira, sem aumentar</option>
+      </select></label>
+      <p class="nota" style="margin-top:4px">Se a imagem já tem 2560 px de largura, Preencher fica nítido. Mostrar inteira põe a mesma foto desfocada nas laterais dos monitores largos.</p>
       <label class="campo"><span>Link</span>${seletorLink(b.link, `data-link="${i}"`)}</label>
     </div>`).join('') + (l.banners.length < 6 ? '<button type="button" class="botao claro largo" id="add-banner">+ Agregar imagem</button>' : '<p class="nota">Máximo de 6 banners.</p>');
     l.banners.forEach((b, i) => ['celular', 'computador'].forEach((t) => { if (b[t] && b[t] !== 'enviando') medir(i, t); }));
@@ -752,6 +757,8 @@ async function telaLayout() {
     $('#banners').addEventListener('change', (e) => {
       const sel = e.target.closest('[data-link]');
       if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; marcar(); }
+      const aj = e.target.closest('[data-ajuste]');
+      if (aj) { l.banners[Number(aj.dataset.ajuste)].ajuste = aj.value; marcar(); }
     });
     $('#banners').addEventListener('click', clicarBanners);
   }
