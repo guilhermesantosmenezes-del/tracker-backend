@@ -490,7 +490,7 @@ function layoutParaEditar(catalogo) {
 // Os ids das seções são os mesmos do site (js/loja.js SECOES_PADRAO) e do servidor (SECOES_HOME).
 const SECOES_HOME = [
   { id: 'capa', nome: 'Carrossel de banners', resumo: 'Fotos grandes do topo, com título e frase' },
-  { id: 'embreve', nome: 'Em breve (contagem regressiva)', resumo: 'Aviso de lançamento com contador', campos: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00' } },
+  { id: 'embreve', nome: 'Em breve (contagem regressiva)', resumo: 'Aviso de lançamento com contador', campos: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00', depois: 'Chegou' } },
   { id: 'letreiro', nome: 'Letreiro', resumo: 'Faixa que corre com os nomes das estampas' },
   { id: 'ofertas', nome: 'Informações de frete e descontos', resumo: 'Frete grátis e desconto por quantidade' },
   { id: 'roupas', nome: 'Produtos: roupas', resumo: 'Vitrine das roupas, por estilo', campos: { titulo: 'Roupas' } },
@@ -499,8 +499,8 @@ const SECOES_HOME = [
   { id: 'drop', nome: 'Próximo drop', resumo: 'Chamada para a lista no WhatsApp', campos: { titulo: 'Próximo drop', texto: 'Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.', botao: 'Me avise no WhatsApp' } },
   { id: 'instagram', nome: 'Instagram', resumo: 'Últimos posts do @sua.paranoia', campos: { titulo: 'No Instagram' } },
 ];
-const LIMITES_SECAO = { titulo: 60, texto: 300, botao: 40 };
-const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão', data: 'Data e hora do lançamento (Brasília)' };
+const LIMITES_SECAO = { titulo: 60, texto: 300, botao: 40, depois: 40 };
+const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão', data: 'Data e hora do lançamento (Brasília)', depois: 'O que aparece quando a contagem acaba' };
 const CORES_FUNDO = [['#222222', 'Cinza-escuro (atual)'], ['#111111', 'Preto'], ['#1b1d1a', 'Grafite'], ['#2a2522', 'Marrom-escuro']];
 const ICONE_OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICONE_OLHO_FECHADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -754,6 +754,7 @@ async function telaLayout() {
             ? `<textarea class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" rows="4" placeholder="${esc(def.campos[c])}">${esc(s[c] || '')}</textarea>`
             : `<input class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" placeholder="${esc(def.campos[c])}" value="${esc(s[c] || '')}">`}</label>`).join('')
             + '<p class="nota">Em branco, fica o texto padrão (o que aparece em cinza).</p>'
+            + (id === 'embreve' ? '<p class="nota">1 dia depois que a contagem acaba, a seção some sozinha do site. Para uma contagem nova, é só mudar a data.</p>' : '')
             : '<p class="nota">Esta seção não tem texto para editar: o conteúdo vem dos produtos e das regras da loja.</p>'}`,
       };
     },

@@ -388,6 +388,7 @@ function normalizarSecoes(lista) {
     if (botao) secao.botao = botao;
     // "Em breve": data e hora da contagem regressiva, no horário de Brasília (AAAA-MM-DDTHH:MM).
     if (s.id === 'embreve' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s.data || '')) secao.data = s.data.slice(0, 16);
+    if (s.id === 'embreve' && texto(s.depois, 40)) secao.depois = texto(s.depois, 40);
     secoes.push(secao);
   }
   for (const id of SECOES_HOME) {

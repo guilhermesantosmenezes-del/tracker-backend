@@ -74,6 +74,7 @@ test('normalizarLayout guarda a data do Em breve só no formato certo', () => {
   assert.equal(ok.secoes[0].data, '2026-12-26T00:00');
   assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', data: '2026-12-26T10:30:00' }] }).secoes[0].data, '2026-12-26T10:30');
   assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', data: 'amanhã' }] }).secoes[0].data, undefined);
+  assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', depois: 'Já no ar' }] }).secoes[0].depois, 'Já no ar');
 });
 
 test('normalizarLayout guarda cores da marca e a barra de anúncio, recusando valores ruins', () => {

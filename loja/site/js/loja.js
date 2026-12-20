@@ -381,7 +381,7 @@ const TEXTOS_PADRAO = {
   modelos: { titulo: 'Básica ou oversized' },
   drop: { titulo: 'Próximo drop', texto: 'Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.', botao: 'Me avise no WhatsApp' },
   instagram: { titulo: 'No Instagram' },
-  embreve: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00' },
+  embreve: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00', depois: 'Chegou' },
 };
 function secoesDaHome() {
   const salvas = Array.isArray(estado.layout?.secoes) ? estado.layout.secoes.filter((s) => SECOES_PADRAO.includes(s?.id)) : [];
@@ -399,7 +399,7 @@ function paginaInicial() {
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
-    embreve: (s) => `<section class="secao embreve" data-secao="embreve" data-ate="${esc(s.data)}">
+    embreve: (s) => `<section class="secao embreve" data-secao="embreve" data-ate="${esc(s.data)}" data-depois="${esc(s.depois)}">
       <span class="embreve-selo">Em breve</span>
       <h2>${esc(s.titulo)}</h2>
       ${s.texto ? `<p>${esc(s.texto)}</p>` : ''}
@@ -491,7 +491,14 @@ function ligarContagem() {
     const falta = Math.max(0, Math.floor((fim - Date.now()) / 1000)) || 0;
     const v = { dias: Math.floor(falta / 86400), horas: Math.floor(falta / 3600) % 24, min: Math.floor(falta / 60) % 60, seg: falta % 60 };
     for (const [u, b] of Object.entries(campos)) b.textContent = String(v[u]).padStart(2, '0');
-    if (!falta) { secao.classList.add('chegou'); secao.querySelector('.embreve-selo').textContent = 'Chegou'; secao.querySelector('.embreve-data').textContent = 'Já está no ar.'; clearInterval(relogioEmBreve); }
+    // Acabou: mostra o texto escolhido no app. 1 dia depois, a seção some sozinha (menos na prévia do app).
+    if (!falta) {
+      if (Date.now() - fim > 86400000 && !PREVIA) { secao.remove(); clearInterval(relogioEmBreve); return; }
+      secao.classList.add('chegou');
+      secao.querySelector('.embreve-selo').textContent = secao.dataset.depois || 'Chegou';
+      secao.querySelector('.embreve-data').textContent = '';
+      clearInterval(relogioEmBreve);
+    }
   };
   passo();
   relogioEmBreve = setInterval(passo, 1000);
