@@ -270,8 +270,8 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .embreve > p { font: 700 14px/1.6 var(--mono); color: var(--cinza); max-width: 52ch; margin: 14px auto 0; }
 .contagem { display: flex; justify-content: center; gap: clamp(8px, 2vw, 20px); margin-top: clamp(24px, 4vw, 40px); }
 .contagem div { min-width: clamp(68px, 16vw, 130px); background: var(--destaque); border: 1px solid var(--destaque); padding: clamp(12px, 2vw, 20px) 6px; }
-.contagem b { display: block; font: 900 clamp(36px, 8vw, 84px)/1 var(--titulo); color: #f4efed; font-variant-numeric: tabular-nums; }
-.contagem small { display: block; margin-top: 8px; font: 700 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #000; }
+.contagem b { display: block; font: 900 clamp(36px, 8vw, 84px)/1 var(--titulo); color: var(--preto); font-variant-numeric: tabular-nums; }
+.contagem small { display: block; margin-top: 8px; font: 700 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--preto); }
 .embreve-data { font: 700 13px var(--mono) !important; color: var(--branco) !important; margin-top: 20px !important; }
 .embreve.chegou .contagem { display: none; }
 @keyframes embreve-pulso { 50% { opacity: .55; } }
