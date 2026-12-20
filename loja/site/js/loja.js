@@ -36,6 +36,10 @@ const avisoProducao = () => `<strong>Inclui até ${diasProducao()} dias úteis d
 const pctPix = () => estado.regras.desconto_pix_percentual || 0;
 const precoPix = (v) => v * (1 - pctPix() / 100);
 const linkZap = (texto) => `https://wa.me/${estado.regras.whatsapp}?text=${encodeURIComponent(texto)}`;
+// Link "#/avise-drop" escolhido no app: abre o WhatsApp da loja com o pedido de aviso do próximo drop.
+const AVISE_DROP = '#/avise-drop';
+const linkDoApp = (link) => (link === AVISE_DROP ? linkZap('Quero ser avisado no WhatsApp quando sair o próximo drop da PARANOIA.') : link);
+const abreFora = (link) => (link === AVISE_DROP ? ' target="_blank" rel="noopener"' : '');
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Valores como "Preta/ Estampa Rosa" (vindos da Nuvemshop) aparecem como "Preta / Estampa Rosa".
 const bonito = (t) => String(t ?? '').replace(/\s*\/\s*/g, ' / ');
@@ -594,7 +598,7 @@ function capaDaHome() {
     const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}`;
     // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
     const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
-    return b.link ? `<a class="${classe}"${fundo} href="${esc(b.link)}" aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;
+    return b.link ? `<a class="${classe}"${fundo} href="${esc(linkDoApp(b.link))}"${abreFora(b.link)} aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;
   };
   const varios = banners.length > 1;
   return `
@@ -1938,7 +1942,7 @@ function aplicarMarca() {
   faixa.hidden = anuncio?.ativo === false;
   if (anuncio?.texto) {
     faixa.textContent = '';
-    const alvo = anuncio.link ? Object.assign(document.createElement('a'), { href: anuncio.link }) : faixa;
+    const alvo = anuncio.link ? Object.assign(document.createElement('a'), { href: linkDoApp(anuncio.link), ...(anuncio.link === AVISE_DROP ? { target: '_blank', rel: 'noopener' } : {}) }) : faixa;
     alvo.textContent = anuncio.texto;
     if (alvo !== faixa) faixa.append(alvo);
   } else faixa.innerHTML = aplicarMarca.original;

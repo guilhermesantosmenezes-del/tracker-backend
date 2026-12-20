@@ -578,7 +578,7 @@ async function telaLayout() {
   let gavetaAberta = true;
   let mudou = false;
   perguntaAoSair = () => mudou;
-  const opcoesDeLink = [['', 'Sem link'], ['#/c/camiseta', 'Camisetas'], ['#/c/moletom', 'Moletons'], ['#/c/acessorio', 'Acessórios'],
+  const opcoesDeLink = [['', 'Sem link'], ['#/avise-drop', 'Me avise no WhatsApp (próximo drop)'], ['#/c/camiseta', 'Camisetas'], ['#/c/moletom', 'Moletons'], ['#/c/acessorio', 'Acessórios'],
     ...catalogo.produtos.filter((p) => !p.oculto).map((p) => [`#/p/${p.id}`, `Peça: ${p.nome}`])];
   const seletorLink = (valor, atributo) => `<select class="entrada" ${atributo}>${opcoesDeLink.map(([v, n]) => `<option value="${esc(v)}" ${v === (valor || '') ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
   const capaPadrao = (b) => b.celular === CAPA_DO_SITE.celular && b.computador === CAPA_DO_SITE.computador;
