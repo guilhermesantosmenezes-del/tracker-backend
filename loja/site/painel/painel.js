@@ -689,6 +689,7 @@ async function telaLayout() {
         <option value="inteira" ${b.ajuste === 'inteira' ? 'selected' : ''}>Mostrar inteira, sem aumentar</option>
       </select></label>
       <p class="nota" style="margin-top:4px">Se a imagem já tem 2560 px de largura, Preencher fica nítido. Mostrar inteira põe a mesma foto desfocada nas laterais dos monitores largos.</p>
+      <label class="chave"><span class="rotulo">Preto e branco<small>Desligado, a imagem aparece colorida.</small></span><input type="checkbox" data-pb="${i}" ${(b.pb ?? l.pretoEBranco) ? 'checked' : ''}></label>
       <label class="campo"><span>Link</span>${seletorLink(b.link, `data-link="${i}"`)}</label>
     </div>`).join('') + (l.banners.length < 6 ? '<button type="button" class="botao claro largo" id="add-banner">+ Agregar imagem</button>' : '<p class="nota">Máximo de 6 banners.</p>');
     l.banners.forEach((b, i) => ['celular', 'computador'].forEach((t) => { if (b[t] && b[t] !== 'enviando') medir(i, t); }));
@@ -857,13 +858,15 @@ async function telaLayout() {
     $('#titulo').addEventListener('input', (e) => { l.titulo = e.target.value; marcar(); });
     $('#texto').addEventListener('input', (e) => { l.texto = e.target.value; marcar(); });
     $('#segundos').addEventListener('change', (e) => { l.segundos = Number(e.target.value); marcar(); });
-    $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; marcar(); });
+    $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; l.banners.forEach((b) => { b.pb = e.target.checked; }); desenharBanners(); marcar(); }); // a chave geral vale para todos
     $('#celular-diferente').addEventListener('change', (e) => { celularDiferente = e.target.checked; desenharBanners(); marcar(); });
     $('#banners').addEventListener('change', (e) => {
       const sel = e.target.closest('[data-link]');
       if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; marcar(); }
       const aj = e.target.closest('[data-ajuste]');
       if (aj) { l.banners[Number(aj.dataset.ajuste)].ajuste = aj.value; marcar(); }
+      const pb = e.target.closest('[data-pb]');
+      if (pb) { l.banners[Number(pb.dataset.pb)].pb = pb.checked; if (l.banners.length === 1) { l.pretoEBranco = pb.checked; $('#pb').checked = pb.checked; } vibrar(); marcar(); }
     });
     $('#banners').addEventListener('click', clicarBanners);
   }

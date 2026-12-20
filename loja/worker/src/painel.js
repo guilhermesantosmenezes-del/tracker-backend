@@ -427,7 +427,8 @@ export function normalizarLayout(corpo = {}) {
       computador: computador || celular,
       link: /^(#\/|https:\/\/)/.test(link) ? link : '',
       alt: texto(b?.alt, 140),
-      ajuste: b?.ajuste === 'inteira' ? 'inteira' : 'preencher', // no computador largo: amplia e corta, ou mostra inteira
+      ajuste: b?.ajuste === 'inteira' ? 'inteira' : 'preencher',
+      ...(typeof b?.pb === 'boolean' ? { pb: b.pb } : {}), // preto e branco só neste banner (sem isso, vale a chave geral) // no computador largo: amplia e corta, ou mostra inteira
     };
   }).filter((b) => b.celular);
   const segundos = numero(corpo.segundos, 3, 20);

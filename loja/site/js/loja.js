@@ -595,7 +595,8 @@ function capaDaHome() {
         ? `<video class="capa-video" src="${esc(escolhido)}" muted autoplay loop playsinline ${i === 0 ? 'preload="auto"' : 'preload="metadata"'} aria-label="${esc(b.alt || 'PARANOIA')}"></video>`
         : `<img src="${esc(escolhido)}" alt="${esc(b.alt || 'PARANOIA')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
     // b.ajuste (escolhido no app por banner): 'preencher' (padrão, cobre a largura toda) ou 'inteira' (arte inteira, laterais desfocadas no monitor largo).
-    const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}`;
+    // b.pb (chave de cada banner no app): true = preto e branco, false = colorido; sem valor, vale a chave geral.
+    const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}${b.pb === true ? ' slide-pb' : b.pb === false ? ' slide-cor' : ''}`;
     // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
     const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
     return b.link ? `<a class="${classe}"${fundo} href="${esc(linkDoApp(b.link))}"${abreFora(b.link)} aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;

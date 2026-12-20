@@ -660,7 +660,8 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 /* Capa editável pelo app: banners (foto de celular e de computador), texto e cores */
 .capa-slide { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
 .capa-slide.ativo { opacity: 1; pointer-events: auto; }
-.capa-pb .capa-slide img, .capa-pb .capa-slide video { filter: grayscale(1); }
+.capa-pb .capa-slide img, .capa-pb .capa-slide video, .capa .slide-pb img, .capa .slide-pb video { filter: grayscale(1); }
+.capa .slide-cor img, .capa .slide-cor video { filter: none; }
 .capa-slide > video, .capa-slide picture + video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .capa-cor .capa-cor-texto h1 { color: var(--capa-titulo, var(--destaque)); }
 .capa-cor .capa-cor-texto p { color: var(--capa-texto, inherit); }
