@@ -449,6 +449,7 @@ function layoutParaEditar(catalogo) {
 // Os ids das seções são os mesmos do site (js/loja.js SECOES_PADRAO) e do servidor (SECOES_HOME).
 const SECOES_HOME = [
   { id: 'capa', nome: 'Carrossel de banners', resumo: 'Fotos grandes do topo, com título e frase' },
+  { id: 'embreve', nome: 'Em breve (contagem regressiva)', resumo: 'Aviso de lançamento com contador', campos: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00' } },
   { id: 'letreiro', nome: 'Letreiro', resumo: 'Faixa que corre com os nomes das estampas' },
   { id: 'ofertas', nome: 'Informações de frete e descontos', resumo: 'Frete grátis e desconto por quantidade' },
   { id: 'roupas', nome: 'Produtos: roupas', resumo: 'Vitrine das roupas, por estilo', campos: { titulo: 'Roupas' } },
@@ -458,7 +459,7 @@ const SECOES_HOME = [
   { id: 'instagram', nome: 'Instagram', resumo: 'Últimos posts do @sua.paranoia', campos: { titulo: 'No Instagram' } },
 ];
 const LIMITES_SECAO = { titulo: 60, texto: 300, botao: 40 };
-const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão' };
+const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão', data: 'Data e hora do lançamento (Brasília)' };
 const CORES_FUNDO = [['#222222', 'Cinza-escuro (atual)'], ['#111111', 'Preto'], ['#1b1d1a', 'Grafite'], ['#2a2522', 'Marrom-escuro']];
 const ICONE_OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICONE_OLHO_FECHADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
@@ -484,8 +485,13 @@ const FONTES_APP = {
 function secoesParaEditar(layout) {
   const salvas = Array.isArray(layout?.secoes) ? layout.secoes.filter((s) => SECOES_HOME.some((x) => x.id === s?.id)) : [];
   const ids = salvas.map((s) => s.id);
-  return [...salvas, ...SECOES_HOME.filter((x) => !ids.includes(x.id)).map((x) => ({ id: x.id, ativo: true }))]
-    .map((s) => ({ ...s, ativo: s.ativo !== false }));
+  const lista = [...salvas];
+  for (const x of SECOES_HOME) {
+    if (ids.includes(x.id)) continue;
+    if (x.id === 'embreve') lista.splice(Math.max(0, lista.findIndex((s) => s.id === 'capa') + 1), 0, { id: x.id, ativo: false, data: x.campos.data });
+    else lista.push({ id: x.id, ativo: true });
+  }
+  return lista.map((s) => ({ ...s, ativo: s.ativo !== false }));
 }
 
 async function telaLayout() {
@@ -694,7 +700,9 @@ async function telaLayout() {
         titulo: def.nome,
         volta: 'menu',
         corpo: `<label class="chave"><span class="rotulo">Mostrar na página inicial<small>${esc(def.resumo)}</small></span><input type="checkbox" data-ativo="${id}" ${s.ativo ? 'checked' : ''}></label>
-          ${campos.length ? campos.map((c) => `<label class="campo"><span>${ROTULOS_SECAO[c]}</span>${c === 'texto'
+          ${campos.length ? campos.map((c) => `<label class="campo"><span>${ROTULOS_SECAO[c]}</span>${c === 'data'
+            ? `<input class="entrada" type="datetime-local" data-campo="data" value="${esc(s.data || def.campos.data)}">`
+            : c === 'texto'
             ? `<textarea class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" rows="4" placeholder="${esc(def.campos[c])}">${esc(s[c] || '')}</textarea>`
             : `<input class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" placeholder="${esc(def.campos[c])}" value="${esc(s[c] || '')}">`}</label>`).join('')
             + '<p class="nota">Em branco, fica o texto padrão (o que aparece em cinza).</p>'

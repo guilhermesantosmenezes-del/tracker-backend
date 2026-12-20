@@ -372,7 +372,7 @@ const COR = /^#[0-9a-f]{6}$/i;
 export const LIMITE_BANNERS = 6;
 
 // Seções da página inicial (mesmos ids do site, js/loja.js SECOES_PADRAO). A ordem é a da lista.
-export const SECOES_HOME = ['capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
+export const SECOES_HOME = ['capa', 'embreve', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
 function normalizarSecoes(lista) {
   const vistas = new Set();
   const secoes = [];
@@ -386,9 +386,16 @@ function normalizarSecoes(lista) {
     if (titulo) secao.titulo = titulo;
     if (descricao) secao.texto = descricao;
     if (botao) secao.botao = botao;
+    // "Em breve": data e hora da contagem regressiva, no horário de Brasília (AAAA-MM-DDTHH:MM).
+    if (s.id === 'embreve' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s.data || '')) secao.data = s.data.slice(0, 16);
     secoes.push(secao);
   }
-  for (const id of SECOES_HOME) if (!vistas.has(id)) secoes.push({ id, ativo: true });
+  for (const id of SECOES_HOME) {
+    if (vistas.has(id)) continue;
+    // Seção nova que o layout salvo ainda não conhece: entra escondida, logo depois da capa.
+    if (id === 'embreve') secoes.splice(Math.max(0, secoes.findIndex((x) => x.id === 'capa') + 1), 0, { id, ativo: false });
+    else secoes.push({ id, ativo: true });
+  }
   return secoes;
 }
 

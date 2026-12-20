@@ -374,18 +374,20 @@ function abasEstilo(atual, link, soRoupas = false) {
 
 // Seções da página inicial, na ordem e com os textos escolhidos no app (Layout, igual ao editor da Nuvemshop).
 // Sem nada salvo no app, vale a ordem e os textos padrão abaixo.
-const SECOES_PADRAO = ['capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
+const SECOES_PADRAO = ['capa', 'embreve', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'drop', 'instagram'];
 const TEXTOS_PADRAO = {
   roupas: { titulo: 'Roupas' },
   acessorios: { titulo: 'Acessórios' },
   modelos: { titulo: 'Básica ou oversized' },
   drop: { titulo: 'Próximo drop', texto: 'Estampa nova sai em tiragem curta e esgota rápido. Entre na lista e receba o aviso no WhatsApp antes de abrir para todo mundo.', botao: 'Me avise no WhatsApp' },
   instagram: { titulo: 'No Instagram' },
+  embreve: { titulo: 'Novo drop', texto: 'Estampa nova chegando. Fique de olho.', data: '2026-12-26T00:00' },
 };
 function secoesDaHome() {
   const salvas = Array.isArray(estado.layout?.secoes) ? estado.layout.secoes.filter((s) => SECOES_PADRAO.includes(s?.id)) : [];
   const ids = salvas.map((s) => s.id);
-  const todas = [...salvas, ...SECOES_PADRAO.filter((id) => !ids.includes(id)).map((id) => ({ id, ativo: true }))];
+  // "Em breve" só aparece quando ligado no app.
+  const todas = [...salvas, ...SECOES_PADRAO.filter((id) => !ids.includes(id)).map((id) => ({ id, ativo: id !== 'embreve' }))];
   return todas.map((s) => ({ ...TEXTOS_PADRAO[s.id], ...Object.fromEntries(Object.entries(s).filter(([, v]) => v !== '' && v != null)) }));
 }
 
@@ -397,6 +399,15 @@ function paginaInicial() {
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
+    embreve: (s) => `<section class="secao embreve" data-secao="embreve" data-ate="${esc(s.data)}">
+      <span class="embreve-selo">Em breve</span>
+      <h2>${esc(s.titulo)}</h2>
+      ${s.texto ? `<p>${esc(s.texto)}</p>` : ''}
+      <div class="contagem" role="timer" aria-live="off">
+        ${['dias', 'horas', 'min', 'seg'].map((u) => `<div><b data-u="${u}">00</b><small>${u}</small></div>`).join('')}
+      </div>
+      <p class="embreve-data">${esc(dataDoEmBreve(s.data))}</p>
+    </section>`,
     letreiro: () => `<div class="letreiro" aria-hidden="true" data-secao="letreiro"><div>${nomes}${nomes}</div></div>`,
     ofertas: () => `<div class="faixa-ofertas" data-secao="ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
@@ -455,7 +466,35 @@ function paginaInicial() {
   if (vitrine) mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   ligarCapa();
+  ligarContagem();
   carregarInstagram();
+}
+
+// Contagem regressiva do "Em breve". A data vem do app no horário de Brasília.
+function momentoDoEmBreve(data) { return new Date(`${data}:00-03:00`).getTime(); }
+function dataDoEmBreve(data) {
+  const t = momentoDoEmBreve(data);
+  if (Number.isNaN(t)) return '';
+  const dia = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long' }).format(t);
+  const hora = data.slice(11, 16);
+  return hora === '00:00' ? `Chega dia ${dia}` : `Chega dia ${dia}, às ${hora.replace(':00', 'h').replace(':', 'h')}`;
+}
+let relogioEmBreve;
+function ligarContagem() {
+  clearInterval(relogioEmBreve);
+  const secao = $conteudo.querySelector('.embreve');
+  if (!secao) return;
+  const fim = momentoDoEmBreve(secao.dataset.ate);
+  const campos = Object.fromEntries([...secao.querySelectorAll('[data-u]')].map((b) => [b.dataset.u, b]));
+  const passo = () => {
+    if (!secao.isConnected) { clearInterval(relogioEmBreve); return; }
+    const falta = Math.max(0, Math.floor((fim - Date.now()) / 1000)) || 0;
+    const v = { dias: Math.floor(falta / 86400), horas: Math.floor(falta / 3600) % 24, min: Math.floor(falta / 60) % 60, seg: falta % 60 };
+    for (const [u, b] of Object.entries(campos)) b.textContent = String(v[u]).padStart(2, '0');
+    if (!falta) { secao.classList.add('chegou'); secao.querySelector('.embreve-selo').textContent = 'Chegou'; secao.querySelector('.embreve-data').textContent = 'Já está no ar.'; clearInterval(relogioEmBreve); }
+  };
+  passo();
+  relogioEmBreve = setInterval(passo, 1000);
 }
 
 // Feed do @sua.paranoia: só busca quando a pessoa chega perto da seção, para não pesar a abertura.

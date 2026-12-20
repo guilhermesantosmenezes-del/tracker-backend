@@ -61,11 +61,19 @@ test('normalizarLayout guarda a ordem das seções, liga/desliga e completa as q
     { id: 'hack', ativo: true },
     { id: 'drop', ativo: false },
   ] });
-  assert.deepEqual(l.secoes.map((s) => s.id), ['drop', 'capa', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'instagram']);
+  assert.deepEqual(l.secoes.map((s) => s.id), ['drop', 'capa', 'embreve', 'letreiro', 'ofertas', 'roupas', 'acessorios', 'modelos', 'instagram']);
   assert.equal(l.secoes[0].titulo, 'Lista VIP');
   assert.equal(l.secoes[0].texto.length, 300);
   assert.equal(l.secoes[1].ativo, false);
-  assert.equal(l.secoes[2].ativo, true);
+  assert.equal(l.secoes[2].ativo, false); // "Em breve" entra escondido
+  assert.equal(l.secoes[3].ativo, true);
+});
+
+test('normalizarLayout guarda a data do Em breve só no formato certo', () => {
+  const ok = normalizarLayout({ secoes: [{ id: 'embreve', ativo: true, data: '2026-12-26T00:00' }] });
+  assert.equal(ok.secoes[0].data, '2026-12-26T00:00');
+  assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', data: '2026-12-26T10:30:00' }] }).secoes[0].data, '2026-12-26T10:30');
+  assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', data: 'amanhã' }] }).secoes[0].data, undefined);
 });
 
 test('normalizarLayout guarda cores da marca e a barra de anúncio, recusando valores ruins', () => {

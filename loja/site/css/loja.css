@@ -263,6 +263,19 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .drop { display: flex; justify-content: space-between; align-items: center; gap: 24px; flex-wrap: wrap; border-top: 1px solid var(--linha); }
 .drop h2, .europa h2 { font-size: clamp(32px, 5vw, 64px); }
 .drop p, .europa p { font: 700 14px/1.6 var(--mono); color: var(--cinza); max-width: 56ch; margin: 12px 0 0; }
+/* Em breve: contagem regressiva ligada no app (Layout > Em breve) */
+.embreve { text-align: center; border-top: 1px solid var(--linha); border-bottom: 1px solid var(--linha); padding-top: clamp(40px, 7vw, 88px); padding-bottom: clamp(40px, 7vw, 88px); }
+.embreve-selo { display: inline-block; font: 700 12px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--preto); background: var(--destaque); padding: 8px 14px 7px; animation: embreve-pulso 2.4s ease-in-out infinite; }
+.embreve h2 { font-size: clamp(40px, 8vw, 104px); margin: 18px 0 0; line-height: .95; }
+.embreve > p { font: 700 14px/1.6 var(--mono); color: var(--cinza); max-width: 52ch; margin: 14px auto 0; }
+.contagem { display: flex; justify-content: center; gap: clamp(8px, 2vw, 20px); margin-top: clamp(24px, 4vw, 40px); }
+.contagem div { min-width: clamp(68px, 16vw, 130px); border: 1px solid var(--linha); padding: clamp(12px, 2vw, 20px) 6px; }
+.contagem b { display: block; font: 900 clamp(36px, 8vw, 84px)/1 var(--titulo); color: var(--destaque); font-variant-numeric: tabular-nums; }
+.contagem small { display: block; margin-top: 8px; font: 700 11px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: var(--cinza); }
+.embreve-data { font: 700 13px var(--mono) !important; color: var(--branco) !important; margin-top: 20px !important; }
+.embreve.chegou .contagem { display: none; }
+@keyframes embreve-pulso { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .embreve-selo { animation: none; } }
 .europa { border-top: 1px solid var(--linha); }
 .europa .botao { margin-top: 20px; }
 .relacionados { border-top: 1px solid var(--linha); }
