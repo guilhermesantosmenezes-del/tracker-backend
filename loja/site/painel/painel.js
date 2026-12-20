@@ -523,6 +523,21 @@ const FONTES_APP = {
   ],
 };
 
+// Estampas das roupas BR (sem Europe e sem acessórios), uma vez cada, para ligar/desligar no letreiro.
+function estampasBR() {
+  const nomes = (estado.catalogo?.produtos || [])
+    .filter((p) => !p.oculto && p.colecao !== 'europa' && p.categoria !== 'acessorio')
+    .map((p) => { const [a, b] = (p.nome_completo || p.nome).split(/\s+[•-]\s+/); return (b || a).trim(); });
+  return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+function estampasDoLetreiro(s) {
+  const fora = new Set(s.desligadas || []);
+  const lista = estampasBR();
+  return `<h3 class="ed-subtitulo">Estampas no letreiro</h3>
+    <p class="nota">Só as estampas da loja Brasil. Desligue a que sair de linha ou acabar.</p>
+    ${lista.map((n) => `<label class="chave"><span class="rotulo">${esc(n)}</span><input type="checkbox" data-estampa="${esc(n)}" ${fora.has(n) ? '' : 'checked'}></label>`).join('')}`;
+}
+
 function secoesParaEditar(layout) {
   const salvas = Array.isArray(layout?.secoes) ? layout.secoes.filter((s) => SECOES_HOME.some((x) => x.id === s?.id)) : [];
   const ids = salvas.map((s) => s.id);
@@ -755,6 +770,7 @@ async function telaLayout() {
             : `<input class="entrada" data-campo="${c}" maxlength="${LIMITES_SECAO[c]}" placeholder="${esc(def.campos[c])}" value="${esc(s[c] || '')}">`}</label>`).join('')
             + '<p class="nota">Em branco, fica o texto padrão (o que aparece em cinza).</p>'
             + (id === 'embreve' ? '<p class="nota">1 dia depois que a contagem acaba, a seção some sozinha do site. Para uma contagem nova, é só mudar a data.</p>' : '')
+            : id === 'letreiro' ? estampasDoLetreiro(s)
             : '<p class="nota">Esta seção não tem texto para editar: o conteúdo vem dos produtos e das regras da loja.</p>'}`,
       };
     },
@@ -979,6 +995,16 @@ async function telaLayout() {
     }
   });
   painel.addEventListener('change', (e) => {
+    const estampa = e.target.closest('[data-estampa]');
+    if (estampa) {
+      const sec = l.secoes.find((x) => x.id === 'letreiro');
+      const fora = new Set(sec.desligadas || []);
+      if (estampa.checked) fora.delete(estampa.dataset.estampa); else fora.add(estampa.dataset.estampa);
+      sec.desligadas = [...fora];
+      vibrar();
+      marcar();
+      return;
+    }
     const chave = e.target.closest('[data-ativo]');
     if (!chave) return;
     l.secoes.find((x) => x.id === chave.dataset.ativo).ativo = chave.checked;

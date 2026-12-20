@@ -395,7 +395,10 @@ function paginaInicial() {
   const doBrasil = estado.produtos.filter((p) => !ehEuropa(p));
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
-  const nomes = doBrasil.map((p) => `<span>${esc(partesDoNome(p).nome)}</span>`).join('');
+  // Letreiro: uma vez cada estampa das roupas BR, menos as desligadas no app.
+  const foraDoLetreiro = new Set(secoesDaHome().find((x) => x.id === 'letreiro')?.desligadas || []);
+  const nomes = [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))]
+    .filter((n) => !foraDoLetreiro.has(n)).map((n) => `<span>${esc(n)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
@@ -408,7 +411,7 @@ function paginaInicial() {
       </div>
       <p class="embreve-data">${esc(dataDoEmBreve(s.data))}</p>
     </section>`,
-    letreiro: () => `<div class="letreiro" aria-hidden="true" data-secao="letreiro"><div>${nomes}${nomes}</div></div>`,
+    letreiro: () => (!nomes ? '' : `<div class="letreiro" aria-hidden="true" data-secao="letreiro"><div>${nomes}${nomes}</div></div>`),
     ofertas: () => `<div class="faixa-ofertas" data-secao="ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
       <span>Leve 3 camisetas: ${tres}% off</span>

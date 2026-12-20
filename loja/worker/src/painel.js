@@ -388,6 +388,11 @@ function normalizarSecoes(lista) {
     if (botao) secao.botao = botao;
     // "Em breve": data e hora da contagem regressiva, no horário de Brasília (AAAA-MM-DDTHH:MM).
     if (s.id === 'embreve' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(s.data || '')) secao.data = s.data.slice(0, 16);
+    // Letreiro: estampas que o Guilherme desligou (as novas entram ligadas).
+    if (s.id === 'letreiro' && Array.isArray(s.desligadas)) {
+      const fora = [...new Set(s.desligadas.map((n) => texto(n, 80)).filter(Boolean))].slice(0, 200);
+      if (fora.length) secao.desligadas = fora;
+    }
     if (s.id === 'embreve' && texto(s.depois, 40)) secao.depois = texto(s.depois, 40);
     secoes.push(secao);
   }
