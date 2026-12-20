@@ -396,9 +396,11 @@ function paginaInicial() {
   const roupas = doBrasil.filter((p) => p.categoria !== 'acessorio');
   const acessorios = doBrasil.filter((p) => p.categoria === 'acessorio');
   // Letreiro: uma vez cada estampa das roupas BR, menos as desligadas no app.
-  const foraDoLetreiro = new Set(secoesDaHome().find((x) => x.id === 'letreiro')?.desligadas || []);
-  const nomes = [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))]
-    .filter((n) => !foraDoLetreiro.has(n)).map((n) => `<span>${esc(n)}</span>`).join('');
+  // Mais as frases que ele escreveu no app; a chave semNomes tira todas as estampas de uma vez.
+  const confLetreiro = secoesDaHome().find((x) => x.id === 'letreiro') || {};
+  const foraDoLetreiro = new Set(confLetreiro.desligadas || []);
+  const estampas = confLetreiro.semNomes ? [] : [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))].filter((n) => !foraDoLetreiro.has(n));
+  const nomes = [...estampas, ...(confLetreiro.extras || [])].map((n) => `<span>${esc(n)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),

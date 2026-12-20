@@ -533,9 +533,12 @@ function estampasBR() {
 function estampasDoLetreiro(s) {
   const fora = new Set(s.desligadas || []);
   const lista = estampasBR();
-  return `<h3 class="ed-subtitulo">Estampas no letreiro</h3>
+  return `<label class="campo"><span>Frases extras</span><textarea class="entrada" id="letreiro-extras" rows="3" maxlength="1700" placeholder="Uma por linha. Ex.: Drop novo dia 26">${esc((s.extras || []).join('\n'))}</textarea></label>
+    <p class="nota">Cada linha vira um item do letreiro, junto com as estampas.</p>
+    <label class="chave"><span class="rotulo">Mostrar nomes das estampas<small>Desligado, o letreiro mostra só as frases extras.</small></span><input type="checkbox" id="letreiro-nomes" ${s.semNomes ? '' : 'checked'}></label>
+    <div ${s.semNomes ? 'hidden' : ''} id="letreiro-estampas"><h3 class="ed-subtitulo">Estampas no letreiro</h3>
     <p class="nota">Só as estampas da loja Brasil. Desligue a que sair de linha ou acabar.</p>
-    ${lista.map((n) => `<label class="chave"><span class="rotulo">${esc(n)}</span><input type="checkbox" data-estampa="${esc(n)}" ${fora.has(n) ? '' : 'checked'}></label>`).join('')}`;
+    ${lista.map((n) => `<label class="chave"><span class="rotulo">${esc(n)}</span><input type="checkbox" data-estampa="${esc(n)}" ${fora.has(n) ? '' : 'checked'}></label>`).join('')}</div>`;
 }
 
 function secoesParaEditar(layout) {
@@ -995,6 +998,14 @@ async function telaLayout() {
     }
   });
   painel.addEventListener('change', (e) => {
+    if (e.target.id === 'letreiro-nomes') {
+      const sec = l.secoes.find((x) => x.id === 'letreiro');
+      sec.semNomes = !e.target.checked;
+      $('#letreiro-estampas').hidden = sec.semNomes;
+      vibrar();
+      marcar();
+      return;
+    }
     const estampa = e.target.closest('[data-estampa]');
     if (estampa) {
       const sec = l.secoes.find((x) => x.id === 'letreiro');
@@ -1012,6 +1023,11 @@ async function telaLayout() {
     marcar();
   });
   painel.addEventListener('input', (e) => {
+    if (e.target.id === 'letreiro-extras') {
+      l.secoes.find((x) => x.id === 'letreiro').extras = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean);
+      marcar();
+      return;
+    }
     const campo = e.target.closest('[data-campo]');
     if (!campo || !tela.startsWith('secao:')) return;
     l.secoes.find((x) => x.id === tela.slice(6))[campo.dataset.campo] = campo.value;

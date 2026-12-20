@@ -393,6 +393,11 @@ function normalizarSecoes(lista) {
       const fora = [...new Set(s.desligadas.map((n) => texto(n, 80)).filter(Boolean))].slice(0, 200);
       if (fora.length) secao.desligadas = fora;
     }
+    if (s.id === 'letreiro') {
+      if (s.semNomes === true) secao.semNomes = true;
+      const extras = (Array.isArray(s.extras) ? s.extras : []).map((n) => texto(n, 80)).filter(Boolean).slice(0, 20);
+      if (extras.length) secao.extras = extras;
+    }
     if (s.id === 'embreve' && texto(s.depois, 40)) secao.depois = texto(s.depois, 40);
     secoes.push(secao);
   }

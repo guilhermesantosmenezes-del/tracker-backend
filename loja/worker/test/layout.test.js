@@ -76,6 +76,9 @@ test('normalizarLayout guarda a data do Em breve só no formato certo', () => {
   assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', data: 'amanhã' }] }).secoes[0].data, undefined);
   assert.equal(normalizarLayout({ secoes: [{ id: 'embreve', depois: 'Já no ar' }] }).secoes[0].depois, 'Já no ar');
   assert.deepEqual(normalizarLayout({ secoes: [{ id: 'letreiro', desligadas: ['Doomed', 'Doomed', ''] }] }).secoes[0].desligadas, ['Doomed']);
+  const let = normalizarLayout({ secoes: [{ id: 'letreiro', semNomes: true, extras: ['Drop dia 26', ''] }] }).secoes[0];
+  assert.equal(let.semNomes, true);
+  assert.deepEqual(let.extras, ['Drop dia 26']);
 });
 
 test('normalizarLayout guarda cores da marca e a barra de anúncio, recusando valores ruins', () => {
