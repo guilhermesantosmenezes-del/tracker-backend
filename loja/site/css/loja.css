@@ -660,7 +660,8 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 /* Capa editável pelo app: banners (foto de celular e de computador), texto e cores */
 .capa-slide { position: absolute; inset: 0; display: block; opacity: 0; pointer-events: none; transition: opacity .9s ease; }
 .capa-slide.ativo { opacity: 1; pointer-events: auto; }
-.capa-pb .capa-slide img { filter: grayscale(1); }
+.capa-pb .capa-slide img, .capa-pb .capa-slide video { filter: grayscale(1); }
+.capa-slide > video, .capa-slide picture + video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
 .capa-cor .capa-cor-texto h1 { color: var(--capa-titulo, var(--destaque)); }
 .capa-cor .capa-cor-texto p { color: var(--capa-texto, inherit); }
 .capa-pontos { display: flex; gap: 8px; margin-bottom: 14px; }
@@ -684,7 +685,7 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
   .capa-cor .capa-slide.capa-inteira { overflow: hidden; background: var(--preto); }
   .capa-cor .capa-slide.capa-inteira::before { content: ''; position: absolute; inset: -80px; background: var(--fundo) center / cover no-repeat; filter: blur(40px) brightness(.65); transform: scale(1.1); }
   .capa-cor .capa-slide.capa-inteira picture { z-index: 1; }
-  .capa-cor .capa-slide.capa-inteira img { object-fit: contain; object-position: center; }
+  .capa-cor .capa-slide.capa-inteira img, .capa-cor .capa-slide.capa-inteira video { object-fit: contain; object-position: center; z-index: 1; }
   .capa-cor-texto { z-index: 2; }
 }
 @media (min-width: 1800px) {

@@ -552,11 +552,20 @@ function capaDaHome() {
     const img = b.padrao
       ? `<img src="${b.celular}" srcset="${b.celular480} 480w, ${b.celular} 720w" sizes="100vw" alt="${esc(b.alt)}" width="720" height="1000" fetchpriority="high" decoding="async">`
       : `<img src="${esc(b.celular)}" alt="${esc(b.alt || 'PARANOIA')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
-    const picture = `<picture><source media="(min-width: 861px)" srcset="${esc(b.computador)}">${img}</picture>`;
+    // GIF funciona como foto. Vídeo (MP4): escolhe o arquivo do celular ou do computador na hora de montar a capa.
+    const ehVideo = (u) => /\.(mp4|webm)([?#]|$)/i.test(u || '');
+    const noPc = matchMedia('(min-width: 861px)').matches;
+    const escolhido = noPc ? (b.computador || b.celular) : (b.celular || b.computador);
+    const video = ehVideo(b.celular) || ehVideo(b.computador);
+    const picture = !video
+      ? `<picture><source media="(min-width: 861px)" srcset="${esc(b.computador)}">${img}</picture>`
+      : ehVideo(escolhido)
+        ? `<video class="capa-video" src="${esc(escolhido)}" muted autoplay loop playsinline ${i === 0 ? 'preload="auto"' : 'preload="metadata"'} aria-label="${esc(b.alt || 'PARANOIA')}"></video>`
+        : `<img src="${esc(escolhido)}" alt="${esc(b.alt || 'PARANOIA')}" ${i === 0 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async">`;
     // b.ajuste (escolhido no app por banner): 'preencher' (padrão, cobre a largura toda) ou 'inteira' (arte inteira, laterais desfocadas no monitor largo).
     const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}`;
     // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
-    const fundo = ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
+    const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
     return b.link ? `<a class="${classe}"${fundo} href="${esc(b.link)}" aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;
   };
   const varios = banners.length > 1;
@@ -589,6 +598,7 @@ function ligarCapa() {
     pontos.forEach((p, j) => p.setAttribute('aria-selected', String(j === atual)));
     // a próxima foto já começa a baixar antes de aparecer
     slides[(atual + 1) % slides.length].querySelector('img')?.removeAttribute('loading');
+    slides[atual].querySelector('video')?.play?.().catch(() => {});
   };
   const segundos = Math.min(20, Math.max(3, Number(capa.dataset.segundos) || 6));
   const iniciar = () => {
