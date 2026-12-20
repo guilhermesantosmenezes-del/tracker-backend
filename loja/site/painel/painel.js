@@ -588,7 +588,7 @@ async function telaLayout() {
       .filter((b) => (b.celular || b.computador) && b.celular !== 'enviando' && b.computador !== 'enviando')
       .map((b) => (celularDiferente ? b : { ...b, celular: b.computador || b.celular }));
     const { padrao, ...resto } = l; // "padrao" só diz se a loja usava a capa padrão; no servidor ele apagaria o layout
-    return { ...resto, banners: banners.length === 1 && capaPadrao(banners[0]) ? [] : banners };
+    return { ...resto, banners: banners.length === 1 && capaPadrao(banners[0]) && !banners[0].titulo && !banners[0].texto ? [] : banners };
   };
 
   // ---------- prévia ao vivo: a própria loja dentro de um quadro ----------
@@ -689,6 +689,9 @@ async function telaLayout() {
         <option value="inteira" ${b.ajuste === 'inteira' ? 'selected' : ''}>Mostrar inteira, sem aumentar</option>
       </select></label>
       <p class="nota" style="margin-top:4px">Se a imagem já tem 2560 px de largura, Preencher fica nítido. Mostrar inteira põe a mesma foto desfocada nas laterais dos monitores largos.</p>
+      <label class="campo"><span>Título sobre este banner</span><input class="entrada" data-btitulo="${i}" maxlength="40" placeholder="${esc(l.titulo || 'Bad Vibes')}" value="${esc(b.titulo || '')}"></label>
+      <label class="campo"><span>Frase sobre este banner</span><textarea class="entrada" data-btexto="${i}" maxlength="180" rows="2" placeholder="${esc(l.texto || 'Frase geral')}">${esc(b.texto || '')}</textarea></label>
+      <p class="nota" style="margin-top:4px">Em branco, vale o texto geral (o que aparece em cinza).</p>
       <label class="chave"><span class="rotulo">Preto e branco<small>Desligado, a imagem aparece colorida.</small></span><input type="checkbox" data-pb="${i}" ${(b.pb ?? l.pretoEBranco) ? 'checked' : ''}></label>
       <label class="campo"><span>Link</span>${seletorLink(b.link, `data-link="${i}"`)}</label>
     </div>`).join('') + (l.banners.length < 6 ? '<button type="button" class="botao claro largo" id="add-banner">+ Agregar imagem</button>' : '<p class="nota">Máximo de 6 banners.</p>');
@@ -758,7 +761,8 @@ async function telaLayout() {
         <div id="banners"></div>
         <label class="campo"><span>Trocar de banner a cada</span><select class="entrada" id="segundos">${[4, 6, 8, 10, 15].map((n) => `<option value="${n}" ${n === l.segundos ? 'selected' : ''}>${n} segundos</option>`).join('')}</select></label>
         <label class="chave"><span class="rotulo">Imagens em preto e branco<small>Os produtos continuam coloridos.</small></span><input type="checkbox" id="pb" ${l.pretoEBranco ? 'checked' : ''}></label>
-        <h3 class="ed-subtitulo">Texto sobre o banner</h3>
+        <h3 class="ed-subtitulo">Texto geral sobre os banners</h3>
+        <p class="nota">Vale para os banners sem texto próprio.</p>
         <label class="campo"><span>Título</span><input class="entrada" id="titulo" maxlength="40" value="${esc(l.titulo)}"></label>
         <label class="campo"><span>Frase</span><textarea class="entrada" id="texto" maxlength="180" rows="3">${esc(l.texto)}</textarea></label>
         <div class="campo"><span>Cor do título</span>${seletorCor('corTitulo', l.corTitulo)}</div>
@@ -860,6 +864,12 @@ async function telaLayout() {
     $('#segundos').addEventListener('change', (e) => { l.segundos = Number(e.target.value); marcar(); });
     $('#pb').addEventListener('change', (e) => { l.pretoEBranco = e.target.checked; l.banners.forEach((b) => { b.pb = e.target.checked; }); desenharBanners(); marcar(); }); // a chave geral vale para todos
     $('#celular-diferente').addEventListener('change', (e) => { celularDiferente = e.target.checked; desenharBanners(); marcar(); });
+    $('#banners').addEventListener('input', (e) => {
+      const t = e.target.closest('[data-btitulo]');
+      if (t) { l.banners[Number(t.dataset.btitulo)].titulo = t.value; marcar(); }
+      const x = e.target.closest('[data-btexto]');
+      if (x) { l.banners[Number(x.dataset.btexto)].texto = x.value; marcar(); }
+    });
     $('#banners').addEventListener('change', (e) => {
       const sel = e.target.closest('[data-link]');
       if (sel) { l.banners[Number(sel.dataset.link)].link = sel.value; marcar(); }
@@ -1080,7 +1090,7 @@ async function telaLayout() {
 
   $('#publicar').addEventListener('click', async (e) => {
     if (l.banners.some((b) => b.celular === 'enviando' || b.computador === 'enviando')) { avisar('Espere a imagem terminar de enviar.', true); return; }
-    if (!l.titulo.trim()) { avisar('Escreva o título do banner.', true); return; }
+    if (!l.titulo.trim() && !l.banners.every((b) => (b.titulo || '').trim())) { avisar('Escreva o título do banner.', true); return; }
     if (!l.secoes.some((s) => s.ativo)) { avisar('Deixe pelo menos uma seção aparecendo.', true); return; }
     const salvo = await tentar(() => api.salvarLayout(dados()), e.currentTarget);
     if (!salvo) return;

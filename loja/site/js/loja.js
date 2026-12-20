@@ -599,7 +599,8 @@ function capaDaHome() {
     const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}${b.pb === true ? ' slide-pb' : b.pb === false ? ' slide-cor' : ''}`;
     // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
     const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
-    return b.link ? `<a class="${classe}"${fundo} href="${esc(linkDoApp(b.link))}"${abreFora(b.link)} aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}>${picture}</div>`;
+    const textos = ` data-titulo="${esc(b.titulo || layout.titulo || 'Bad Vibes')}" data-texto="${esc(b.texto || texto)}"`; // texto de cada banner, trocado junto com a foto
+    return b.link ? `<a class="${classe}"${fundo}${textos} href="${esc(linkDoApp(b.link))}"${abreFora(b.link)} aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}${textos}>${picture}</div>`;
   };
   const varios = banners.length > 1;
   return `
@@ -607,8 +608,8 @@ function capaDaHome() {
       ${banners.map(foto).join('')}
       <div class="capa-cor-texto">
   ${varios ? `<div class="capa-pontos" role="tablist" aria-label="Banners">${banners.map((_, i) => `<button type="button" role="tab" aria-label="Banner ${i + 1}" aria-selected="${i === 0}" data-banner="${i}"></button>`).join('')}</div>` : ''}
-        <h1>${esc(layout.titulo || 'Bad Vibes')}</h1>
-        <p>${esc(texto)}</p>
+        <h1>${esc(banners[0].titulo || layout.titulo || 'Bad Vibes')}</h1>
+        <p>${esc(banners[0].texto || texto)}</p>
         <nav class="capa-cor-atalhos" aria-label="Atalhos">
           <a href="#/c/camiseta">Camisetas</a><a href="#/c/moletom">Moletons</a><a href="#/c/acessorio">Acessórios</a>
         </nav>
@@ -628,6 +629,10 @@ function ligarCapa() {
   const mostrar = (i) => {
     atual = (i + slides.length) % slides.length;
     slides.forEach((s, j) => s.classList.toggle('ativo', j === atual));
+    const h1 = capa.querySelector('.capa-cor-texto h1');
+    const p = capa.querySelector('.capa-cor-texto > p');
+    if (h1 && h1.textContent !== slides[atual].dataset.titulo) h1.textContent = slides[atual].dataset.titulo;
+    if (p && p.textContent !== slides[atual].dataset.texto) p.textContent = slides[atual].dataset.texto;
     pontos.forEach((p, j) => p.setAttribute('aria-selected', String(j === atual)));
     // a próxima foto já começa a baixar antes de aparecer
     slides[(atual + 1) % slides.length].querySelector('img')?.removeAttribute('loading');

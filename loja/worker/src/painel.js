@@ -428,6 +428,8 @@ export function normalizarLayout(corpo = {}) {
       link: /^(#\/|https:\/\/)/.test(link) ? link : '',
       alt: texto(b?.alt, 140),
       ajuste: b?.ajuste === 'inteira' ? 'inteira' : 'preencher',
+      ...(texto(b?.titulo, 40) ? { titulo: texto(b.titulo, 40) } : {}), // texto sobre este banner (vazio = o texto geral)
+      ...(texto(b?.texto, 180) ? { texto: texto(b.texto, 180) } : {}),
       ...(typeof b?.pb === 'boolean' ? { pb: b.pb } : {}), // preto e branco só neste banner (sem isso, vale a chave geral) // no computador largo: amplia e corta, ou mostra inteira
     };
   }).filter((b) => b.celular);
