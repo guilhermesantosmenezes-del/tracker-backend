@@ -128,11 +128,11 @@ async function reduzirFoto(arquivo, maior = 1600) {
 
 // O campo de arquivo precisa estar na página: no iPhone, se não estiver, a foto tirada pela câmera
 // volta e o aviso de "foto escolhida" nunca chega (o Safari descarta o campo enquanto a câmera está aberta).
-function escolherFotos(multiplas = true) {
+function escolherFotos(multiplas = true, aceita = 'image/*') {
   return new Promise((ok) => {
     const input = document.createElement('input');
     input.type = 'file';
-    input.accept = 'image/*';
+    input.accept = aceita;
     input.multiple = multiplas;
     input.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0';
     document.body.append(input);
@@ -400,7 +400,48 @@ const MEDIDAS_BANNER = {
 const PESO_IDEAL_KB = 300;
 const CAPA_DO_SITE = { celular: 'img/capa/capa-celular.webp', computador: 'img/capa/capa-computador.webp', link: '', alt: 'Camiseta Negative Mental Attitude' };
 const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho'], ['#c9eb3f', 'Verde-lima'], ['#f57fb9', 'Rosa']];
-const kb = (bytes) => `${Math.max(1, Math.round(bytes / 1024))} KB`;
+const kb = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
+// Banners também aceitam GIF e vídeo: esses vão como estão (o canvas perderia a animação). O servidor guarda até 25 MB.
+const ACEITA_BANNER = 'image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm';
+const MAX_MIDIA_MB = 25;
+const ehVideo = (src) => /^data:video\//.test(src || '') || /\.(mp4|webm)([?#]|$)/i.test(src || '');
+const tipoDoArquivo = (a) => a.type || ({ gif: 'image/gif', mp4: 'video/mp4', m4v: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' })[(a.name.split('.').pop() || '').toLowerCase()] || '';
+function medirVideo(src) {
+  return new Promise((ok) => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    const fim = (r) => { v.removeAttribute('src'); v.load(); ok(r); };
+    v.onloadedmetadata = () => fim({ largura: v.videoWidth, altura: v.videoHeight, duracao: v.duration });
+    v.onerror = () => fim(null);
+    setTimeout(() => fim(null), 15000);
+    v.src = src;
+  });
+}
+// GIF e vídeo: confere tamanho e formato, sem mexer no arquivo.
+async function prepararMidia(arquivo, tipo) {
+  const m = MEDIDAS_BANNER[tipo];
+  const formato = tipoDoArquivo(arquivo);
+  if (arquivo.size > MAX_MIDIA_MB * 1024 * 1024) throw new Error(`Esse arquivo tem ${kb(arquivo.size)}. O máximo é ${MAX_MIDIA_MB} MB: encurte o vídeo ou exporte em 1080p.`);
+  let dim = null;
+  const endereco = URL.createObjectURL(arquivo);
+  try {
+    if (formato.startsWith('video/')) {
+      dim = await medirVideo(endereco);
+      if (!dim || !dim.largura) throw new Error('Não consegui abrir esse vídeo. Use MP4 (H.264). No iPhone: Ajustes > Câmera > Formatos > "Mais compatível".');
+    } else {
+      const img = await abrirImagem(arquivo);
+      dim = { largura: img?.naturalWidth || img?.width || 0, altura: img?.naturalHeight || img?.height || 0 };
+      img?.close?.();
+    }
+  } finally { URL.revokeObjectURL(endereco); }
+  const avisos = [];
+  if (dim.largura && dim.largura < m.minimo * 0.6) avisos.push(`Tem só ${dim.largura} px de largura: pode ficar borrado. O ideal é ${m.largura} px.`);
+  if (dim.largura && (dim.largura > dim.altura) !== m.deitada) avisos.push(m.deitada ? 'Está em pé: no computador a capa é deitada, então vai cortar em cima e embaixo.' : 'Está deitado: no celular a capa é em pé, então vai cortar dos lados.');
+  if (arquivo.size > 6 * 1024 * 1024) avisos.push('Arquivo pesado: no 4G demora a aparecer. Um vídeo curto (até 10 s) fica mais leve.');
+  if (dim.duracao > 30) avisos.push('Vídeo longo: a loja toca em repetição, até 15 s costuma bastar.');
+  const blob = arquivo.type === formato ? arquivo : new Blob([arquivo], { type: formato });
+  return { blob, largura: dim.largura, altura: dim.altura, peso: arquivo.size, avisos };
+}
 
 // Deixa a foto no tamanho certo e leve: WebP quando o aparelho sabe gerar (Android, computador), senão JPG.
 async function prepararBanner(arquivo, tipo) {
@@ -572,6 +613,12 @@ async function telaLayout() {
     try {
       const r = await fetch(foto(src));
       const blob = await r.blob();
+      if (ehVideo(src)) {
+        const d = await medirVideo(foto(src));
+        info[chave] = { largura: d?.largura || 0, altura: d?.altura || 0, peso: blob.size, avisos: [] };
+        if (viva() && tela === 'secao:capa') desenharBanners();
+        return;
+      }
       const img = await abrirImagem(blob);
       info[chave] = { largura: img?.naturalWidth || img?.width || 0, altura: img?.naturalHeight || img?.height || 0, peso: blob.size, avisos: [] };
       img?.close?.();
@@ -594,7 +641,7 @@ async function telaLayout() {
   const fotoBanner = (b, i, tipo) => `<div class="banner-foto ${tipo}">
     <span class="rotulo-foto">${tipo === 'computador' && !celularDiferente ? 'Imagem' : `Imagem para ${MEDIDAS_BANNER[tipo].rotulo.toLowerCase()}`}</span>
     <button type="button" class="moldura" data-foto="${i}:${tipo}" aria-label="Trocar imagem para ${MEDIDAS_BANNER[tipo].rotulo.toLowerCase()}">
-      ${b[tipo] === 'enviando' ? '<span class="enviando">Enviando…</span>' : b[tipo] ? `<img src="${esc(foto(b[tipo]))}" alt="">` : '<span>+ Imagem</span>'}
+      ${b[tipo] === 'enviando' ? '<span class="enviando">Enviando…</span>' : b[tipo] ? (ehVideo(b[tipo]) ? `<video src="${esc(foto(b[tipo]))}" muted autoplay loop playsinline></video>` : `<img src="${esc(foto(b[tipo]))}" alt="">`) : '<span>+ Imagem, GIF ou vídeo</span>'}
     </button>
     ${b[tipo] && b[tipo] !== 'enviando' ? etiquetaFoto(i, tipo) : `<small class="medida">Ideal: ${MEDIDAS_BANNER[tipo].largura} × ${MEDIDAS_BANNER[tipo].altura} px</small>`}
   </div>`;
@@ -681,6 +728,7 @@ async function telaLayout() {
           <p><b>Computador:</b> ${MEDIDAS_BANNER.computador.largura} × ${MEDIDAS_BANNER.computador.altura} px, deitada</p>
           <p><b>Celular:</b> ${MEDIDAS_BANNER.celular.largura} × ${MEDIDAS_BANNER.celular.altura} px, em pé</p>
           <p><b>Peso:</b> até ${PESO_IDEAL_KB} KB cada. O app já diminui e deixa leve sozinho.</p>
+          <p><b>GIF e vídeo MP4:</b> também valem, até ${MAX_MIDIA_MB} MB (vão sem cortes, tocando sem som e em repetição). Ideal: até 10 s e até 5 MB.</p>
         </div>
         <label class="chave"><span class="rotulo">Usar outras imagens para celulares<small>Uma imagem em pé só para o celular. Recomendado.</small></span><input type="checkbox" id="celular-diferente" ${celularDiferente ? 'checked' : ''}></label>
         <div id="banners"></div>
@@ -796,13 +844,15 @@ async function telaLayout() {
     }
     if (alvo.dataset.foto) {
       const [i, tipo] = alvo.dataset.foto.split(':');
-      const [arquivo] = await escolherFotos(false);
+      const [arquivo] = await escolherFotos(false, ACEITA_BANNER);
       if (!arquivo || !viva()) return;
+      const formato = tipoDoArquivo(arquivo);
+      if (!/^(image|video)\//.test(formato)) { avisar('Escolha uma foto, um GIF ou um vídeo MP4.', true); return; }
       const antes = l.banners[i][tipo];
       l.banners[i][tipo] = 'enviando';
       desenharBanners();
       try {
-        const pronta = await prepararBanner(arquivo, tipo);
+        const pronta = formato === 'image/gif' || formato.startsWith('video/') ? await prepararMidia(arquivo, tipo) : await prepararBanner(arquivo, tipo);
         const url = await api.enviarImagem(pronta.blob);
         l.banners[i][tipo] = url;
         info[`${i}:${tipo}`] = pronta;

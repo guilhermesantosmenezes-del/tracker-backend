@@ -55,7 +55,7 @@ export async function rotaPainel(request, url, env, cors) {
   try {
     const m = request.method;
     if (m === 'GET' && caminho === '/api/catalogo') return json(catalogoPublico(await catalogoAtual(env)), 200, { ...cors, 'Cache-Control': 'public, max-age=60' });
-    if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors);
+    if (m === 'GET' && caminho.startsWith('/api/img/')) return await servirImagem(caminho.slice(9), env, cors, request);
     if (m === 'POST' && caminho === '/api/visita') return await registrarVisita(request, env, cors);
     if (m === 'GET' && caminho === '/api/widget') return json(await numerosDoWidget(env, url), 200, { ...cors, 'Cache-Control': 'no-store' });
     if (m === 'POST' && caminho === '/api/painel/entrar') return json(await entrar(await lerJson(request), env), 200, cors);
@@ -451,34 +451,70 @@ async function salvarLayout(env, corpo) {
 
 // ---------- Fotos (KV, servidas com cache longo) ----------
 
+// Banners também aceitam GIF e vídeo (MP4/MOV/WebM). O D1 guarda no máximo ~2 MB por linha, então arquivos
+// maiores vão em pedaços: img:<id> (1º pedaço, com metadata {tipo, partes, tamanho}) e img:<id>#1, #2...
+// O endereço leva a extensão (.gif/.mp4) para o app e o site saberem que é vídeo sem perguntar ao servidor.
+const TIPOS_MIDIA = {
+  'image/jpeg': '', 'image/webp': '', 'image/png': '',
+  'image/gif': '.gif', 'video/mp4': '.mp4', 'video/quicktime': '.mp4', 'video/webm': '.webm',
+};
+const PEDACO = 1900 * 1024;
+const MAX_FOTO = 5 * 1024 * 1024;
+const MAX_MIDIA = 25 * 1024 * 1024;
+
 async function receberImagem(request, url, env) {
   exigirKv(env);
-  const tipo = (request.headers.get('Content-Type') || '').split(';')[0];
-  if (!['image/jpeg', 'image/webp', 'image/png'].includes(tipo)) throw new ErroCliente('Envie uma foto JPG, PNG ou WebP.');
+  let tipo = (request.headers.get('Content-Type') || '').split(';')[0];
+  if (!(tipo in TIPOS_MIDIA)) throw new ErroCliente('Envie uma foto JPG, PNG, WebP, um GIF ou um vídeo MP4.');
+  const midia = TIPOS_MIDIA[tipo] !== '';
   const dados = await request.arrayBuffer();
-  if (!dados.byteLength || dados.byteLength > 5 * 1024 * 1024) throw new ErroCliente('Foto grande demais (máximo 5 MB).');
+  if (!dados.byteLength) throw new ErroCliente('Arquivo vazio.');
+  if (dados.byteLength > (midia ? MAX_MIDIA : MAX_FOTO)) throw new ErroCliente(midia ? 'Arquivo grande demais (máximo 25 MB). Encurte o vídeo ou exporte em 1080p.' : 'Foto grande demais (máximo 5 MB).');
   // Versão pequena de uma foto já enviada: fica ao lado dela, com "-p" no fim.
   const de = url.searchParams.get('de');
   if (de) {
+    if (midia) throw new ErroCliente('Versão pequena só para fotos.');
     if (!/^[a-z0-9]{8,40}$/.test(de) || !(await env.PEDIDOS.get(`img:${de}`, 'arrayBuffer'))) throw new ErroCliente('Foto original não encontrada.');
     if (dados.byteLength > 1024 * 1024) throw new ErroCliente('A versão pequena passou de 1 MB.');
     await env.PEDIDOS.put(`img:${de}-p`, dados, { metadata: { tipo } });
     return { url: `${url.origin}/api/img/${de}-p` };
   }
+  if (tipo === 'video/quicktime') tipo = 'video/mp4'; // MOV do iPhone em H.264 toca como MP4 nos navegadores
   const id = `${Date.now().toString(36)}${crypto.randomUUID().slice(0, 8)}`;
-  await env.PEDIDOS.put(`img:${id}`, dados, { metadata: { tipo } });
-  return { url: `${url.origin}/api/img/${id}` };
+  const partes = Math.ceil(dados.byteLength / PEDACO);
+  for (let i = partes - 1; i >= 0; i--) { // o 1º pedaço por último: só aparece quando o arquivo está inteiro
+    const pedaco = dados.slice(i * PEDACO, (i + 1) * PEDACO);
+    await env.PEDIDOS.put(i ? `img:${id}#${i}` : `img:${id}`, pedaco, { metadata: i ? { tipo } : { tipo, partes, tamanho: dados.byteLength } });
+  }
+  return { url: `${url.origin}/api/img/${id}${TIPOS_MIDIA[tipo]}` };
 }
 
-async function servirImagem(id, env, cors) {
+async function servirImagem(caminho, env, cors, request) {
+  const id = caminho.replace(/\.(gif|mp4|webm)$/, '');
   if (!/^[a-z0-9]{8,40}(-p)?$/.test(id) || !env.PEDIDOS) return json({ erro: 'Foto não encontrada.' }, 404, cors);
   let { value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id}`, 'arrayBuffer');
   // Foto antiga, sem versão pequena: serve a grande.
   if (!value && id.endsWith('-p')) ({ value, metadata } = await env.PEDIDOS.getWithMetadata(`img:${id.slice(0, -2)}`, 'arrayBuffer'));
   if (!value) return json({ erro: 'Foto não encontrada.' }, 404, cors);
-  return new Response(value, {
-    headers: { ...cors, 'Content-Type': metadata?.tipo || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable' },
-  });
+  if (metadata?.partes > 1) {
+    const resto = await Promise.all(Array.from({ length: metadata.partes - 1 }, (_, i) => env.PEDIDOS.get(`img:${id}#${i + 1}`, 'arrayBuffer')));
+    if (resto.some((r) => !r)) return json({ erro: 'Arquivo incompleto.' }, 404, cors);
+    const junto = new Uint8Array(metadata.tamanho);
+    let pos = 0;
+    for (const p of [value, ...resto]) { junto.set(new Uint8Array(p), pos); pos += p.byteLength; }
+    value = junto.buffer;
+  }
+  const cabecalhos = { ...cors, 'Content-Type': metadata?.tipo || 'image/jpeg', 'Cache-Control': 'public, max-age=31536000, immutable', 'Accept-Ranges': 'bytes' };
+  // O Safari (iPhone) só toca vídeo se o servidor responder a pedidos por pedaço (Range).
+  const faixa = /^bytes=(\d*)-(\d*)$/.exec(request?.headers.get('Range') || '');
+  const total = value.byteLength;
+  if (faixa && (faixa[1] || faixa[2])) {
+    let inicio = faixa[1] ? Number(faixa[1]) : Math.max(0, total - Number(faixa[2]));
+    let fim = faixa[1] && faixa[2] ? Math.min(Number(faixa[2]), total - 1) : total - 1;
+    if (inicio >= total || inicio > fim) return new Response(null, { status: 416, headers: { ...cabecalhos, 'Content-Range': `bytes */${total}` } });
+    return new Response(value.slice(inicio, fim + 1), { status: 206, headers: { ...cabecalhos, 'Content-Range': `bytes ${inicio}-${fim}/${total}`, 'Content-Length': String(fim - inicio + 1) } });
+  }
+  return new Response(value, { headers: { ...cabecalhos, 'Content-Length': String(total) } });
 }
 
 // ---------- Pedidos ----------

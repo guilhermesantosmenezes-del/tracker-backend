@@ -122,6 +122,25 @@ test('foto enviada fica disponível com cache longo', async () => {
   assert.equal((await chamar(env, '/api/painel/imagens', { metodo: 'POST', corpo: 'x', token, tipo: 'text/plain' })).status, 400);
 });
 
+test('vídeo grande vai em pedaços, volta inteiro e responde por faixa (Safari)', async () => {
+  const env = novoEnv();
+  const token = await entrar(env);
+  const bytes = new Uint8Array(4 * 1024 * 1024 + 123).map((_, i) => i % 251);
+  const r = await chamar(env, '/api/painel/imagens', { metodo: 'POST', corpo: bytes, token, tipo: 'video/mp4' });
+  const { url } = await r.json();
+  assert.match(url, /\/api\/img\/[a-z0-9]+\.mp4$/);
+  assert.ok([...env.PEDIDOS.dados.keys()].some((k) => k.endsWith('#2')));
+  const inteiro = await chamar(env, new URL(url).pathname);
+  assert.equal(inteiro.headers.get('Content-Type'), 'video/mp4');
+  assert.deepEqual(new Uint8Array(await inteiro.arrayBuffer()), bytes);
+  const faixa = await servidor.fetch(new Request(url.replace('https://api.teste', 'https://api.teste'), { headers: { Range: 'bytes=0-1' } }), env);
+  assert.equal(faixa.status, 206);
+  assert.equal(faixa.headers.get('Content-Range'), `bytes 0-1/${bytes.length}`);
+  const gif = await (await chamar(env, '/api/painel/imagens', { metodo: 'POST', corpo: new Uint8Array([71, 73, 70]), token, tipo: 'image/gif' })).json();
+  assert.match(gif.url, /\.gif$/);
+  assert.equal((await chamar(env, new URL(gif.url).pathname)).headers.get('Content-Type'), 'image/gif');
+});
+
 test('regras editadas valem no catálogo', async () => {
   const env = novoEnv();
   const token = await entrar(env);
