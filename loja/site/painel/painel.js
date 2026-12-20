@@ -536,8 +536,10 @@ function estampasDoLetreiro(s) {
   const lista = estampasBR();
   if (!s.extras?.length) s.extras = [FRASE_EXEMPLO]; // frase pronta para editar; só vai ao ar com a chave ligada
   return `<label class="chave"><span class="rotulo">Mostrar frases extras<small>Ligue quando a frase estiver pronta.</small></span><input type="checkbox" id="letreiro-extras-ativas" ${s.extrasAtivas ? 'checked' : ''}></label>
-    <label class="campo"><span>Frases extras</span><textarea class="entrada" id="letreiro-extras" rows="3" maxlength="1700" placeholder="Uma por linha. Ex.: Drop novo dia 26">${esc(s.extras.join('\n'))}</textarea></label>
+    <label class="campo"><span>Frases extras</span><textarea class="entrada" id="letreiro-extras" rows="3" maxlength="6000" placeholder="Uma por linha. Ex.: Drop novo dia 26">${esc(s.extras.join('\n'))}</textarea></label>
     <p class="nota">Cada linha vira um item do letreiro. O botão ✶ põe a estrela onde está o cursor.</p>
+    <label class="campo"><span>Velocidade: <b id="letreiro-vel-valor">${s.velocidade || 4}</b> de 10</span><input type="range" id="letreiro-velocidade" min="1" max="10" step="1" value="${s.velocidade || 4}"></label>
+    <p class="nota">1 é bem devagar, 10 é rápido.</p>
     <label class="chave"><span class="rotulo">Mostrar nomes das estampas<small>Desligado, o letreiro mostra só as frases extras.</small></span><input type="checkbox" id="letreiro-nomes" ${s.semNomes ? '' : 'checked'}></label>
     <div ${s.semNomes ? 'hidden' : ''} id="letreiro-estampas"><h3 class="ed-subtitulo">Estampas no letreiro</h3>
     <p class="nota">Só as estampas da loja Brasil. Desligue a que sair de linha ou acabar.</p>
@@ -1056,6 +1058,12 @@ async function telaLayout() {
     marcar();
   });
   painel.addEventListener('input', (e) => {
+    if (e.target.id === 'letreiro-velocidade') {
+      l.secoes.find((x) => x.id === 'letreiro').velocidade = Number(e.target.value);
+      $('#letreiro-vel-valor').textContent = e.target.value;
+      marcar();
+      return;
+    }
     if (e.target.id === 'letreiro-extras') {
       l.secoes.find((x) => x.id === 'letreiro').extras = e.target.value.split('\n').map((x) => x.trim()).filter(Boolean);
       marcar();

@@ -400,7 +400,8 @@ function paginaInicial() {
   const confLetreiro = secoesDaHome().find((x) => x.id === 'letreiro') || {};
   const foraDoLetreiro = new Set(confLetreiro.desligadas || []);
   const estampas = confLetreiro.semNomes ? [] : [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))].filter((n) => !foraDoLetreiro.has(n));
-  const nomes = [...estampas, ...(confLetreiro.extrasAtivas ? confLetreiro.extras || [] : [])].map((n) => `<span>${esc(n)}</span>`).join('');
+  // O ✶ entre os itens já é automático: tira o das pontas das frases.
+  const nomes = [...estampas, ...(confLetreiro.extrasAtivas ? confLetreiro.extras || [] : []).map((f) => f.replace(/^[\s✶*]+|[\s✶*]+$/g, '')).filter(Boolean)].map((n) => `<span>${esc(n)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
@@ -413,7 +414,7 @@ function paginaInicial() {
       </div>
       <p class="embreve-data">${esc(dataDoEmBreve(s.data))}</p>
     </section>`,
-    letreiro: () => (!nomes ? '' : `<div class="letreiro" aria-hidden="true" data-secao="letreiro"><div>${nomes}${nomes}</div></div>`),
+    letreiro: () => (!nomes ? '' : `<div class="letreiro" aria-hidden="true" data-secao="letreiro" data-velocidade="${confLetreiro.velocidade || 4}"><div>${nomes}</div></div>`),
     ofertas: () => `<div class="faixa-ofertas" data-secao="ofertas">
       <span>Frete grátis acima de ${brl(estado.regras.frete_gratis_acima)}</span>
       <span>Leve 3 camisetas: ${tres}% off</span>
@@ -472,7 +473,22 @@ function paginaInicial() {
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   ligarCapa();
   ligarContagem();
+  ligarLetreiro();
   carregarInstagram();
+}
+
+// Letreiro: repete os itens até cobrir a tela (sem buraco na emenda) e anda na velocidade do app
+// (1 a 10; cada ponto = 10 px por segundo; padrão 4).
+function ligarLetreiro() {
+  const faixa = $conteudo.querySelector('.letreiro');
+  const trilho = faixa?.firstElementChild;
+  if (!trilho) return;
+  const base = trilho.innerHTML;
+  const largura = Math.max(window.innerWidth, 1920);
+  for (let i = 0; trilho.scrollWidth < largura && i < 60; i++) trilho.insertAdjacentHTML('beforeend', base);
+  trilho.insertAdjacentHTML('beforeend', trilho.innerHTML); // duas metades iguais: anda -50% e emenda certinho
+  const pxPorSegundo = 10 * (Number(faixa.dataset.velocidade) || 4);
+  trilho.style.animationDuration = `${Math.max(4, trilho.scrollWidth / 2 / pxPorSegundo)}s`;
 }
 
 // Contagem regressiva do "Em breve". A data vem do app no horário de Brasília.
