@@ -395,6 +395,7 @@ function normalizarSecoes(lista) {
     }
     if (s.id === 'letreiro') {
       if (s.semNomes === true) secao.semNomes = true;
+      if (s.extrasAtivas === true) secao.extrasAtivas = true;
       const extras = (Array.isArray(s.extras) ? s.extras : []).map((n) => texto(n, 80)).filter(Boolean).slice(0, 20);
       if (extras.length) secao.extras = extras;
     }

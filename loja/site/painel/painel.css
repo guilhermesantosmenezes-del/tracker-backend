@@ -576,3 +576,7 @@ textarea.entrada { resize: vertical; font-family: inherit; }
 .cor-destaque { display: grid; place-items: center; color: #1b1b1b; font: 800 13px/1 var(--larga); }
 .passos-widget { margin: 10px 0 16px; padding-left: 20px; display: grid; gap: 8px; font-size: 14px; line-height: 1.45; }
 .passos-widget a { color: var(--acento); }
+
+/* Botão ✶ ao lado dos campos de texto do editor de layout */
+.campo .simbolo { align-self: flex-start; margin-top: 6px; min-width: 44px; height: 36px; border-radius: 10px; border: 1px solid #3a3a3a; background: transparent; color: var(--acento); font-size: 18px; cursor: pointer; }
+.campo .simbolo:active { transform: scale(.96); }

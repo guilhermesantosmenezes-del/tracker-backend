@@ -530,11 +530,14 @@ function estampasBR() {
     .map((p) => { const [a, b] = (p.nome_completo || p.nome).split(/\s+[•-]\s+/); return (b || a).trim(); });
   return [...new Set(nomes)].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 }
+const FRASE_EXEMPLO = '✶ Drop novo dia 26 ✶';
 function estampasDoLetreiro(s) {
   const fora = new Set(s.desligadas || []);
   const lista = estampasBR();
-  return `<label class="campo"><span>Frases extras</span><textarea class="entrada" id="letreiro-extras" rows="3" maxlength="1700" placeholder="Uma por linha. Ex.: Drop novo dia 26">${esc((s.extras || []).join('\n'))}</textarea></label>
-    <p class="nota">Cada linha vira um item do letreiro, junto com as estampas.</p>
+  if (!s.extras?.length) s.extras = [FRASE_EXEMPLO]; // frase pronta para editar; só vai ao ar com a chave ligada
+  return `<label class="chave"><span class="rotulo">Mostrar frases extras<small>Ligue quando a frase estiver pronta.</small></span><input type="checkbox" id="letreiro-extras-ativas" ${s.extrasAtivas ? 'checked' : ''}></label>
+    <label class="campo"><span>Frases extras</span><textarea class="entrada" id="letreiro-extras" rows="3" maxlength="1700" placeholder="Uma por linha. Ex.: Drop novo dia 26">${esc(s.extras.join('\n'))}</textarea></label>
+    <p class="nota">Cada linha vira um item do letreiro. O botão ✶ põe a estrela onde está o cursor.</p>
     <label class="chave"><span class="rotulo">Mostrar nomes das estampas<small>Desligado, o letreiro mostra só as frases extras.</small></span><input type="checkbox" id="letreiro-nomes" ${s.semNomes ? '' : 'checked'}></label>
     <div ${s.semNomes ? 'hidden' : ''} id="letreiro-estampas"><h3 class="ed-subtitulo">Estampas no letreiro</h3>
     <p class="nota">Só as estampas da loja Brasil. Desligue a que sair de linha ou acabar.</p>
@@ -793,6 +796,30 @@ async function telaLayout() {
     if (tela === 'menu' && aba === 'secoes') ligarArrastar();
     if (tela === 'tipografia') ligarFontes();
     ligarCores();
+    botoesSimbolo();
+  }
+
+  // Botão ✶ ao lado dos campos de texto: põe a estrela do letreiro onde está o cursor.
+  function botoesSimbolo() {
+    $$('#ed-painel-corpo input.entrada:not([type]), #ed-painel-corpo input.entrada[type="text"], #ed-painel-corpo textarea.entrada').forEach((campo) => {
+      if (campo.dataset.corLivre !== undefined || campo.nextElementSibling?.classList.contains('simbolo')) return;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'simbolo';
+      b.textContent = '✶';
+      b.setAttribute('aria-label', 'Inserir ✶');
+      b.addEventListener('mousedown', (e) => e.preventDefault()); // não tira o foco do campo
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); // o botão fica dentro de um label
+        const ini = campo.selectionStart ?? campo.value.length;
+        const fim = campo.selectionEnd ?? ini;
+        campo.setRangeText('✶', ini, fim, 'end');
+        campo.focus();
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        vibrar();
+      });
+      campo.after(b);
+    });
   }
 
   function ligarCores() {
@@ -998,6 +1025,12 @@ async function telaLayout() {
     }
   });
   painel.addEventListener('change', (e) => {
+    if (e.target.id === 'letreiro-extras-ativas') {
+      l.secoes.find((x) => x.id === 'letreiro').extrasAtivas = e.target.checked;
+      vibrar();
+      marcar();
+      return;
+    }
     if (e.target.id === 'letreiro-nomes') {
       const sec = l.secoes.find((x) => x.id === 'letreiro');
       sec.semNomes = !e.target.checked;

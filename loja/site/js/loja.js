@@ -400,7 +400,7 @@ function paginaInicial() {
   const confLetreiro = secoesDaHome().find((x) => x.id === 'letreiro') || {};
   const foraDoLetreiro = new Set(confLetreiro.desligadas || []);
   const estampas = confLetreiro.semNomes ? [] : [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))].filter((n) => !foraDoLetreiro.has(n));
-  const nomes = [...estampas, ...(confLetreiro.extras || [])].map((n) => `<span>${esc(n)}</span>`).join('');
+  const nomes = [...estampas, ...(confLetreiro.extrasAtivas ? confLetreiro.extras || [] : [])].map((n) => `<span>${esc(n)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
