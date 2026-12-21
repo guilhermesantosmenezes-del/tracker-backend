@@ -244,7 +244,7 @@ function precoDoCard(p, variantes) {
 function escolhaRapida(p) {
   if (!p.variantes.some((v) => aVenda(p, v))) return '';
   const linhas = p.opcoes.map((o, i) => (o.valores.length < 2 ? '' : `
-      <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="false">${esc(bonito(val))}</button>`).join('')}</div>`)).join('');
+      <div class="rapido-linha" role="group" aria-label="${esc(o.nome)}">${o.valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" data-som="tecla" aria-pressed="false">${esc(bonito(val))}</button>`).join('')}</div>`)).join('');
   return `
     <div class="card-rapido">
       <button type="button" class="rapido-abrir" aria-label="Adicionar ${esc(partesDoNome(p).nome)} ao carrinho" aria-expanded="false">+</button>
@@ -313,6 +313,7 @@ function adicionarItem(p, v) {
   if (existente) existente.qtd = Math.min(10, existente.qtd + 1);
   else estado.carrinho.push({ id: p.id, variante: v.id, qtd: 1 });
   salvarCarrinho();
+  window.Sons?.toca('aviso');
   registrar('carrinho', `/p/${p.id}`);
   avisar(`${partesDoNome(p).nome}${v.valores.length ? ` (${bonito(v.valores.join(', '))})` : ''} está no carrinho.`);
   const contador = document.getElementById('contador');
@@ -824,7 +825,7 @@ function paginaProduto(id) {
       <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${doModelo}${escolha[i] && valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
 </div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
-        ${valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
+        ${valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" data-som="tecla" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
       </div>`;
     }).join('');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
@@ -1100,7 +1101,7 @@ function paginaCheckout() {
             <legend>4. Pagamento</legend>
             <div class="escolhas" id="forma-pagamento"></div>
             <div class="cupom-linha">
-              <label><span class="sr">Cupom de desconto</span><input class="campo" id="cupom" placeholder="Cupom de desconto" autocomplete="off" autocapitalize="characters"></label>
+              <label><span class="sr">Cupom de desconto</span><input class="campo" id="cupom" data-som-digitar placeholder="Cupom de desconto" autocomplete="off" autocapitalize="characters"></label>
               <button type="button" id="aplicar-cupom">Aplicar</button>
             </div>
             <p class="nota" id="msg-cupom" aria-live="polite"></p>
@@ -1331,6 +1332,7 @@ function paginaCheckout() {
       await abrirPagamento(document.getElementById('area-pagamento'), {
         api: API, demo: MODO_DEMO || !!pedido.demonstracao, forma: dados.pagamento, pedido, cliente: dados, chamarApi, parcelasSemJuros: parcelas(),
         aoPagar: (numero, pendente) => {
+          window.Sons?.toca('pedido');
           sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(pedido));
           location.hash = `#/obrigado?pedido=${encodeURIComponent(numero)}${pendente ? '&pendente=1' : ''}${MODO_DEMO || pedido.demonstracao ? '&demo=1' : ''}`;
         },

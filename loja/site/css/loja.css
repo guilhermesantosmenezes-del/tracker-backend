@@ -165,6 +165,11 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; opac
 .rodape a, .rodape p { display: block; font: 700 13px/1.8 var(--mono); color: var(--cinza); text-decoration: none; margin: 0; }
 .rodape a:hover { color: var(--branco); }
 .rodape-legal { font-size: 11px !important; }
+.som-mudo { justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2px; background: none; border: 0; color: var(--cinza); font: 700 12px/1 var(--mono); cursor: pointer; }
+.som-mudo:hover, .som-mudo:focus-visible { color: var(--branco); }
+.som-mudo:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+.som-mudo .som-off, .som-mudo[aria-pressed="true"] .som-on { display: none; }
+.som-mudo[aria-pressed="true"] .som-off { display: inline; }
 
 .aviso-flutuante { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 120px); background: var(--branco); color: var(--preto); padding: 14px 20px; font: 700 14px var(--mono); transition: transform .3s cubic-bezier(.2,.8,.2,1); z-index: 60; }
 .aviso-flutuante.visivel { transform: translate(-50%, 0); }
