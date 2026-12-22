@@ -5,11 +5,12 @@
 // - só pedidos pagos da própria conta; o motivo é obrigatório nos dois botões;
 // - devolução fica desativada depois que o pedido é enviado (enviado/entregue);
 // - um pedido de cada tipo por compra (evita mensagens repetidas);
-// - a loja recebe e-mail (EMAIL_AVISOS ou EMAIL_RESPOSTA), WhatsApp (CallMeBot, se houver chave) e notificação no app.
+// - a loja recebe e-mail (EMAIL_AVISOS ou EMAIL_RESPOSTA), WhatsApp (API oficial da Meta, ver src/whatsapp.js) e notificação no app.
 
 import { ErroCliente } from './comum.js';
 import { enviarEmail } from './emails.js';
 import { notificar } from './notificacoes.js';
+import { avisarNoWhatsApp } from './whatsapp.js';
 
 export const STATUS_COM_TROCA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
 export const STATUS_COM_DEVOLUCAO = ['pago', 'em produção', 'embalado'];
@@ -76,7 +77,7 @@ async function avisarLoja(env, pedido, solicitacao) {
       ? (await enviarEmail(env, { para, assunto: `${NOMES[solicitacao.tipo]} pedida · pedido ${pedido.numero}`, texto })).ok
       : false;
   } catch { avisos.email = false; }
-  avisos.whatsapp = await mandarWhatsApp(env, texto);
+  avisos.whatsapp = await avisarNoWhatsApp(env, { tipo: solicitacao.tipo === 'troca' ? 'troca' : 'devolução', numero: pedido.numero, cliente: pedido.cliente?.nome || pedido.cliente?.email || '', motivo: solicitacao.motivo });
   try {
     await notificar(env, {
       titulo: `${solicitacao.tipo === 'troca' ? '🔁' : '↩️'} ${NOMES[solicitacao.tipo]} pedida: ${pedido.numero}`,
@@ -86,20 +87,4 @@ async function avisarLoja(env, pedido, solicitacao) {
     });
   } catch { /* notificação é extra */ }
   return avisos;
-}
-
-// WhatsApp para o celular do Guilherme pelo CallMeBot (grátis para uso pessoal).
-// Precisa do segredo CALLMEBOT_APIKEY; o número vem de WHATSAPP_AVISOS (só dígitos, com 55).
-export async function mandarWhatsApp(env, texto) {
-  const numero = String(env.WHATSAPP_AVISOS || '').replace(/\D/g, '');
-  if (!env.CALLMEBOT_APIKEY || !numero) return false;
-  try {
-    const url = `https://api.callmebot.com/whatsapp.php?phone=${numero}&apikey=${encodeURIComponent(env.CALLMEBOT_APIKEY)}&text=${encodeURIComponent(texto)}`;
-    const r = await fetch(url);
-    if (!r.ok) console.log('CallMeBot recusou', r.status);
-    return r.ok;
-  } catch (erro) {
-    console.log('CallMeBot fora do ar', erro.message);
-    return false;
-  }
 }

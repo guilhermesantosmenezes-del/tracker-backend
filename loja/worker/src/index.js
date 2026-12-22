@@ -25,6 +25,7 @@ import { ErroCliente, json } from './comum.js';
 import { catalogoAtual, rotaPainel, baixarEstoque } from './painel.js';
 import { comGuardado } from './guardado.js';
 import { rotaConta, indexarPedidoDoEmail } from './clientes.js';
+import { statusDoWhatsApp } from './whatsapp.js';
 import { rotaCarrinho, esquecerCarrinho, lembrarCarrinhos } from './carrinhos.js';
 import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js';
 import { rotaAvisoEstoque } from './estoque.js';
@@ -65,6 +66,7 @@ export default {
       else if (rota === 'GET /api/admin/agencias') resposta = await rotaAdminAgencias(request, url, env);
       else if (rota === 'GET /api/status') resposta = statusConfiguracao(env);
       else if (rota === 'POST /api/admin/aviso-clientes') resposta = await rotaAvisoClientes(request, env);
+      else if (rota === 'GET /api/status/whatsapp') resposta = await statusDoWhatsApp(env);
       else if (rota === 'GET /api/status/mercadopago') resposta = await conferirMercadoPago(env);
       else if (rota === 'GET /api/config') resposta = configuracaoPublica(env);
       else if (rota === 'POST /api/pagamento/mercadopago') resposta = await rotaPagarMercadoPago(await lerJson(request), env);
