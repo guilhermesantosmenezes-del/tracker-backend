@@ -3,6 +3,7 @@
 //   POST /api/conta/entrar  { email, senha, v?, s? } -> token
 //   POST /api/conta/google  { credencial, v?, s? } -> token (Entrar com Google; cria a conta se não existir)
 //   GET  /api/conta         dados e pedidos de quem entrou (token no cabeçalho Authorization)
+//   POST /api/conta/solicitacao  troca ou devolução de um pedido (ver src/solicitacoes.js)
 //
 // Senhas: nunca guardadas. Guardamos só um "resumo" (PBKDF2 com sal próprio e um segredo do servidor).
 // Contas ficam no KV "PEDIDOS" (chave cliente:<email>). Ao entrar, o visitante anônimo da loja
@@ -10,6 +11,7 @@
 
 import { ErroCliente, json } from './comum.js';
 import { prepararBanco, numeroDoVisitante } from './painel.js';
+import { criarSolicitacao, podeSolicitar } from './solicitacoes.js';
 
 const DIA_MS = 86400000;
 const ITERACOES = 20000; // cabe no limite de processamento do plano grátis do Cloudflare
@@ -29,6 +31,7 @@ export async function rotaConta(request, url, env, cors) {
     else if (rota === 'POST /api/conta/entrar') r = await entrar(await lerJson(request), env);
     else if (rota === 'POST /api/conta/google') r = await entrarComGoogle(await lerJson(request), env);
     else if (rota === 'GET /api/conta') r = await minhaConta(request, env);
+    else if (rota === 'POST /api/conta/solicitacao') r = await criarSolicitacao(env, await emailDoToken(request, env), await lerJson(request));
     else return json({ erro: 'Rota não encontrada.' }, 404, cors);
     return json(r, 200, cors);
   } catch (erro) {
@@ -202,6 +205,9 @@ const pedidoParaCliente = (p) => ({
   numero: p.numero, criadoEm: p.criadoEm, status: p.status, moeda: p.moeda, itens: p.itens,
   subtotal: p.subtotal, descontos: p.descontos, frete: p.frete, total: p.total, rastreio: p.rastreio || '',
   entrega: { endereco: p.cliente?.endereco, cidade: p.cliente?.cidade, estado: p.cliente?.estado, cep: p.cliente?.cep, pais: p.cliente?.pais },
+  solicitacoes: (p.solicitacoes || []).map((s) => ({ tipo: s.tipo, motivo: s.motivo, em: s.em })),
+  podeTroca: podeSolicitar(p, 'troca'),
+  podeDevolucao: podeSolicitar(p, 'devolucao'),
 });
 
 export async function indexarPedidoDoEmail(env, pedido) {

@@ -25,6 +25,9 @@ GOOGLE_CLIENT_ID = "314110871993-i926a153r7uu4d4scsr6gu2b42ltcgor.apps.googleuse
 # CEP de onde as peças saem: Ponte Nova (MG), informado pelo Guilherme.
 CEP_ORIGEM = "35430205"
 CONTATO_EMAIL = "contato@suaparanoia.com.br"
+# Troca/devolução pedida na conta do cliente: WhatsApp para este número pelo CallMeBot (grátis).
+# A chave vai como segredo: npx wrangler secret put CALLMEBOT_APIKEY
+WHATSAPP_AVISOS = "5531998717209"
 # E-mails de etapa do pedido (Resend, grátis até 100 por dia). A chave vai como segredo: npx wrangler secret put RESEND_API_KEY
 EMAIL_REMETENTE = "PARANOIA <pedidos@suaparanoia.com.br>"
 # Para onde vão as respostas do cliente.

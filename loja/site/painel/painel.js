@@ -1626,6 +1626,11 @@ async function telaPedido(numero) {
       <p class="nota" style="margin:0">O cliente desistiu? Devolve o valor todo (${dinheiro(p.total, p.moeda)}) pela mesma forma de pagamento: no Pix, volta para a conta dele em minutos; no cartão, vira estorno na fatura. O cliente recebe e-mail.</p>
       <button class="botao perigo largo" id="devolver" style="margin-top:10px">Devolver o dinheiro</button>
     </div>` : ''}
+    ${(p.solicitacoes || []).map((s) => `<div class="cartao secao">
+      <div class="titulo-secao"><h2>${s.tipo === 'troca' ? '🔁 Troca pedida' : '↩️ Devolução pedida'}</h2></div>
+      <p class="nota" style="margin:0">${new Date(s.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })} pelo cliente, na conta do site.</p>
+      <p style="margin:8px 0 0;white-space:pre-wrap">${esc(s.motivo)}</p>
+    </div>`).join('')}
     ${p.devolucao?.ok ? `<div class="cartao secao"><p class="nota" style="margin:0">Dinheiro devolvido pelo ${esc(p.devolucao.via)} em ${new Date(p.devolucao.em).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}${p.devolucao.id ? ` (devolução ${esc(p.devolucao.id)})` : ''}.</p></div>` : ''}
 
     <section class="secao">

@@ -1728,10 +1728,73 @@ async function paginaConta() {
           <p>${p.itens.map((i) => `${i.qtd}× ${esc(bonito(i.nome))}`).join('<br>')}</p>
           ${p.rastreio ? `<p>Rastreio: <strong>${esc(p.rastreio)}</strong> · <a href="https://rastreamento.correios.com.br" target="_blank" rel="noopener">acompanhar nos Correios</a></p>` : ''}
           <p class="nota">Entrega: ${esc([p.entrega.endereco, p.entrega.cidade, p.entrega.estado, p.entrega.cep].filter(Boolean).join(', '))}</p>
+          ${blocoTrocaDevolucao(p)}
         </article>`).join('') : '<p class="vazio">Nenhum pedido com este e-mail ainda.</p>'}
       <p class="nota">Aparecem aqui os pedidos feitos com o e-mail da sua conta. Dúvidas: <a href="${linkZap('Oi! Tenho uma dúvida sobre meu pedido.')}" rel="noopener">WhatsApp</a>.</p>
     </section>`;
   document.getElementById('sair-conta').addEventListener('click', () => { localStorage.removeItem(CHAVE_CONTA); mostrarConta(); paginaConta(); });
+  ligarTrocaDevolucao(conta);
+}
+
+// Troca e devolução: dois botões em cada pedido pago, os dois pedem o motivo (obrigatório).
+// Devolução fica desativada depois que o pedido é enviado. A loja recebe e-mail e WhatsApp.
+const STATUS_POS_VENDA = ['pago', 'em produção', 'embalado', 'enviado', 'entregue'];
+const NOME_SOLICITACAO = { troca: 'troca', devolucao: 'devolução' };
+function blocoTrocaDevolucao(p) {
+  if (!STATUS_POS_VENDA.includes(p.status) && !(p.solicitacoes || []).length) return '';
+  const feitas = (p.solicitacoes || []).map((s) => `<p class="solicitacao-feita"><strong>Pedido de ${NOME_SOLICITACAO[s.tipo] || s.tipo} enviado</strong> em ${new Date(s.em).toLocaleDateString('pt-BR')}. A gente responde pelo seu e-mail ou WhatsApp.<br><span class="nota">Motivo: ${esc(s.motivo)}</span></p>`).join('');
+  if (!STATUS_POS_VENDA.includes(p.status)) return `<div class="pos-venda">${feitas}</div>`;
+  const jaFoi = (tipo) => (p.solicitacoes || []).some((s) => s.tipo === tipo);
+  const enviado = ['enviado', 'entregue'].includes(p.status);
+  const botao = (tipo, pode, rotulo) => jaFoi(tipo) ? '' : `<button type="button" class="botao-sec pos-venda-botao" data-solicitar="${tipo}" data-numero="${esc(p.numero)}" ${pode ? '' : 'disabled'}>${rotulo}</button>`;
+  const botoes = botao('troca', p.podeTroca !== false, 'Troca') + botao('devolucao', p.podeDevolucao !== false && !enviado, 'Devolução');
+  return `<div class="pos-venda">
+    ${feitas}
+    ${botoes ? `<div class="pos-venda-botoes">${botoes}</div>` : ''}
+    ${enviado && !jaFoi('devolucao') ? '<p class="nota pos-venda-aviso">A devolução fica desativada depois que o pedido é enviado. Para trocar, use o botão Troca.</p>' : ''}
+    <form class="pos-venda-form" data-numero="${esc(p.numero)}" hidden novalidate>
+      <label><span class="pos-venda-titulo"></span>
+        <textarea class="campo pos-venda-motivo" name="motivo" rows="4" maxlength="1000" required placeholder="Conte o que aconteceu (tamanho, defeito, cor…)"></textarea></label>
+      <p class="erro" hidden></p>
+      <div class="pos-venda-botoes"><button class="botao curto">Enviar pedido</button><button type="button" class="link-botao pos-venda-cancelar">Cancelar</button></div>
+    </form>
+  </div>`;
+}
+
+function ligarTrocaDevolucao(conta) {
+  document.querySelectorAll('[data-solicitar]').forEach((b) => b.addEventListener('click', () => {
+    const form = b.closest('.pos-venda').querySelector('.pos-venda-form');
+    form.dataset.tipo = b.dataset.solicitar;
+    form.querySelector('.pos-venda-titulo').textContent = `Motivo da ${NOME_SOLICITACAO[b.dataset.solicitar]} (obrigatório)`;
+    form.querySelector('.erro').hidden = true;
+    form.hidden = false;
+    form.querySelector('textarea').focus();
+  }));
+  document.querySelectorAll('.pos-venda-motivo').forEach((t) => t.addEventListener('input', () => { t.closest('form').querySelector('.erro').hidden = true; }));
+  document.querySelectorAll('.pos-venda-cancelar').forEach((b) => b.addEventListener('click', () => { b.closest('form').hidden = true; }));
+  document.querySelectorAll('.pos-venda-form').forEach((form) => form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const erro = form.querySelector('.erro');
+    const motivo = form.motivo.value.trim();
+    if (motivo.length < 10) { erro.textContent = 'Conte o motivo (pelo menos 10 letras).'; erro.hidden = false; form.motivo.focus(); return; }
+    const botao = form.querySelector('.botao');
+    botao.disabled = true;
+    try {
+      const r = await fetch(`${API}/api/conta/solicitacao`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${conta.token}` },
+        body: JSON.stringify({ numero: form.dataset.numero, tipo: form.dataset.tipo, motivo }),
+      });
+      const dados = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(dados.erro || 'Não deu para enviar. Tente de novo.');
+      avisar(`Pedido de ${NOME_SOLICITACAO[form.dataset.tipo]} enviado.`);
+      paginaConta();
+    } catch (falha) {
+      erro.textContent = falha.message;
+      erro.hidden = false;
+      botao.disabled = false;
+    }
+  }));
 }
 
 function formularioConta(modo, aviso = '') {
