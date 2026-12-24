@@ -54,8 +54,12 @@ function cache(caminho) {
 export default {
   async fetch(pedido, env) {
     const url = new URL(pedido.url);
-    // www.suaparanoia.com.br -> suaparanoia.com.br (um endereço só, bom para o Google e para os links dos e-mails).
-    if (url.hostname.startsWith('www.')) return Response.redirect(`${url.protocol}//${url.hostname.slice(4)}${url.pathname}${url.search}${url.hash}`, 301);
+    // www.suaparanoia.com.br e http:// -> https://suaparanoia.com.br, num pulo só (301), mantendo a página e os parâmetros.
+    const comWww = url.hostname.startsWith('www.');
+    if (comWww || (url.protocol === 'http:' && url.hostname !== 'localhost')) {
+      const host = comWww ? url.hostname.slice(4) : url.hostname;
+      return Response.redirect(`https://${host}${url.pathname}${url.search}`, 301);
+    }
     if (REDIRECIONAR[url.pathname]) return Response.redirect(`${url.origin}${REDIRECIONAR[url.pathname]}`, 302);
     const peca = url.pathname.match(/^\/p\/([a-z0-9-]{1,120})\/?$/i);
     if (peca) return paginaDaPeca(peca[1].toLowerCase(), url, env);
