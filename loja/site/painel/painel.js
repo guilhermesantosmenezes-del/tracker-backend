@@ -1,8 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798238500';
-import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798238500';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798238700';
+import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798238700';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
@@ -2233,12 +2233,23 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     return p.destaques_por_modelo[modelo];
   };
   // Foto de cada variação: o cliente escolhe cor/modelo e a loja mostra esta foto primeiro.
-  const chaveFoto = (valores) => p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
+  // A mesma foto vale para a Básica e a Oversized (escolha do Guilherme): a chave ignora tamanho e modelo.
+  const ignorarNaFoto = (o) => /tamanho/i.test(o.nome) || /^modelo$/i.test(o.nome);
+  const chaveFoto = (valores) => p.opcoes.map((o, i) => (ignorarNaFoto(o) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
+  // Escolhas antigas (uma por modelo) viram uma por cor, sem perder nada.
+  if (p.foto_variacao) {
+    const novo = {};
+    for (const [k, src] of Object.entries(p.foto_variacao)) {
+      const chave = k.split('|').filter((par) => !/^modelo=/i.test(par)).join('|');
+      if (chave && !novo[chave]) novo[chave] = src;
+    }
+    p.foto_variacao = novo;
+  }
   const combinacoesFoto = () => {
     const vistas = new Map();
     for (const v of p.variantes) {
       const chave = chaveFoto(v.valores);
-      if (chave && !vistas.has(chave)) vistas.set(chave, p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) ? '' : v.valores[i])).filter(Boolean).join(' · ').replace(/\s*\/\s*/g, ' / '));
+      if (chave && !vistas.has(chave)) vistas.set(chave, p.opcoes.map((o, i) => (ignorarNaFoto(o) ? '' : v.valores[i])).filter(Boolean).join(' · ').replace(/\s*\/\s*/g, ' / '));
     }
     return [...vistas];
   };
@@ -2250,7 +2261,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     return `<section class="secao">
       <div class="titulo-secao"><h2>Foto de cada variação</h2></div>
       <div class="cartao">
-        <p class="nota" style="margin:0 0 4px">Toque na foto que aparece primeiro quando o cliente escolhe cada opção. Toque de novo para tirar. Sem escolha, fica a ordem normal das fotos.</p>
+        <p class="nota" style="margin:0 0 4px">Toque na foto que aparece primeiro quando o cliente escolhe cada opção. Vale para a Básica e a Oversized. Toque de novo para tirar. Sem escolha, fica a ordem normal das fotos.</p>
         ${combos.map(([chave, rotulo]) => `<div class="foto-variacao">
           <b>${esc(rotulo)}</b>
           <div class="fotos-mini" role="group" aria-label="Foto de ${esc(rotulo)}">${fotos.map((src, i) => `<button type="button" data-foto-var="${esc(chave)}" data-src="${esc(src)}" aria-pressed="${mapa[chave] === src}" aria-label="Foto ${i + 1}"><img src="${esc(foto(src))}" alt="" loading="lazy"></button>`).join('')}</div>
