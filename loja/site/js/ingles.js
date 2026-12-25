@@ -72,7 +72,7 @@ const DIC = {
     'Made to order and shipped from inside Europe to Portugal, Spain, France, Germany, Denmark and the United Kingdom. Prices in euro, no import fees. Pay by card or PayPal.',
   'enviado da Europa': 'ships from Europe',
   'Preço em euro, com envio de dentro da Europa': 'Price in euro, shipped from inside Europe',
-  'Adicionar ao carrinho': 'Add to cart', 'Comprar': 'Buy', 'Esgotado': 'Sold out', 'Em breve': 'Coming soon', 'Promoção': 'Sale', 'esgotado': 'sold out',
+  'Adicionar ao carrinho': 'Add to cart', 'Comprar': 'Buy', 'Esgotado': 'Sold out', 'Em breve': 'Coming soon', 'Promoção': 'Sale', 'Novidade': 'New', 'esgotado': 'sold out',
   'Tamanho': 'Size', 'Cor': 'Colour', 'Modelo': 'Fit',
   'Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.':
     'Made to order and shipped from inside Europe (Portugal, Spain, France, Germany, Denmark and the United Kingdom). This item does not ship to Brazil.',

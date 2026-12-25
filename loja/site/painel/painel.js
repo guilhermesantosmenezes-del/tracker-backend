@@ -1896,8 +1896,8 @@ async function telaProdutos() {
   if (!catalogo) return;
   if (!viva()) return;
   const esperando = (p) => p.variantes.reduce((n, v) => n + (esperas[`${p.id}|${v.id}`] || 0), 0);
-  const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe'], ['esgotado', 'Com esgotado'], ['embreve', 'Em breve'], ['promocao', 'Promoção'], ['oculto', 'Escondidos']];
-  const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => varianteEsgotada(p, v)) : f === 'oculto' ? p.oculto : f === 'embreve' ? p.em_breve : f === 'promocao' ? p.promocao : p.categoria === f && p.colecao !== 'europa');
+  const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe'], ['esgotado', 'Com esgotado'], ['embreve', 'Em breve'], ['promocao', 'Promoção'], ['novidade', 'Novidade'], ['oculto', 'Escondidos']];
+  const passa = (p, f) => (f === 'todos' ? true : f === 'europa' ? p.colecao === 'europa' : f === 'esgotado' ? p.variantes.some((v) => varianteEsgotada(p, v)) : f === 'oculto' ? p.oculto : f === 'embreve' ? p.em_breve : f === 'promocao' ? p.promocao : f === 'novidade' ? p.novidade : p.categoria === f && p.colecao !== 'europa');
   // Dentro de Acessórios: uma linha com as categorias (cinzeiros, bolsas...) e o atalho para editá-las.
   function desenharSubfiltros() {
     const caixa = $('#subfiltros');
@@ -1928,7 +1928,7 @@ async function telaProdutos() {
         <div class="meio">
           <div class="linha1"><span class="nome">${esc(p.nome)}</span><span class="preco">${p.colecao === 'europa' ? dinheiro(p.variantes[0]?.precos_exterior?.EUR || 0, 'EUR') : dinheiro(p.preco)}</span></div>
           <div class="linha2"><span>${nomeSub ? esc(nomeSub) : NOMES_CATEGORIA[p.categoria] || ''}${p.brinde ? ' · brinde' : ''}${p.colecao === 'europa' ? ' · Europe' : ''}${esgotadas && !tudoEsgotado ? ` · ${esgotadas} esgotada${esgotadas > 1 ? 's' : ''}` : ''}</span>
-          ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : p.em_breve ? '<span class="pilula aguardando">em breve</span>' : p.promocao ? `<span class="pilula enviado">${p.promocao.percentual ? `-${p.promocao.percentual}%` : 'promoção'}</span>` : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
+          ${fila ? `<span class="pilula pago">${fila} esperando</span>` : p.oculto ? '<span class="pilula oculto">escondido</span>' : p.em_breve ? '<span class="pilula aguardando">em breve</span>' : p.promocao ? `<span class="pilula enviado">${p.promocao.percentual ? `-${p.promocao.percentual}%` : 'promoção'}</span>` : p.novidade ? '<span class="pilula pago">novidade</span>' : tudoEsgotado ? '<span class="pilula cancelado">esgotado</span>' : ''}</div>
         </div><span class="seta"></span></a></div>`;
     }).join('')}</div>` : '<div class="vazio"><strong>Nenhum produto</strong>Mude o filtro ou a busca.</div>';
   };
@@ -2145,6 +2145,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         ${p.categoria === 'acessorio' ? `<label class="campo"><span>Tipo de acessório</span><select class="entrada" id="subcategoria"><option value="">Sem categoria</option>${categoriasAcessorio().map((c) => `<option value="${esc(c.id)}" ${p.subcategoria === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}<option value="+">+ Nova categoria…</option></select></label>` : ''}
         <label class="chave" style="margin-top:6px"><span class="rotulo">Mostrar na loja<small>Desligado, o produto fica escondido e ninguém compra.</small></span><input type="checkbox" data-campo="visivel" ${p.oculto ? '' : 'checked'}></label>
         <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Em breve</b><small>Aparece na loja com a tag “Em breve”, mas ninguém compra. Quem deixar o e-mail recebe aviso quando você desligar.</small></span><input type="checkbox" id="em-breve" ${p.em_breve ? 'checked' : ''}></label>
+        <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Novidade</b><small>Mostra a tag “Novidade” na loja. Não muda preço nem venda.</small></span><input type="checkbox" id="novidade" ${p.novidade ? 'checked' : ''}></label>
         <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Promoção</b><small>Mostra a tag na loja. Com desconto, o preço antigo aparece riscado e o carrinho cobra o novo.</small></span><input type="checkbox" id="promocao" ${p.promocao ? 'checked' : ''}></label>
         <label class="campo" id="campo-promocao" ${p.promocao ? '' : 'hidden'}><span>Desconto da promoção (%) · em branco = usa o “De (riscado)” do preço</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="numeric" id="promocao-pct" value="${p.promocao?.percentual || ''}" placeholder="Ex.: 20"></div></label>
       </div>
@@ -2296,6 +2297,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     }));
     $('#em-breve').addEventListener('change', (e) => {
       if (e.target.checked) p.em_breve = true; else delete p.em_breve;
+      vibrar();
+    });
+    $('#novidade').addEventListener('change', (e) => {
+      if (e.target.checked) p.novidade = true; else delete p.novidade;
       vibrar();
     });
     $('#promocao').addEventListener('change', (e) => {

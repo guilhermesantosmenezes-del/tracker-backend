@@ -186,7 +186,7 @@ function aVenda(p, v) {
   return !!v && !!v.disponivel && !p.esgotado && !p.em_breve && (v.estoque == null || v.estoque > 0);
 }
 
-// Selo do card e da página: Em breve > Esgotado > Promoção > Brinde.
+// Selo do card e da página: Em breve > Esgotado > Promoção > Novidade > Brinde.
 function seloPromocao(p) {
   const pct = percentualPromocao(p);
   return pct ? `-${pct}%` : 'Promoção';
@@ -235,7 +235,7 @@ function card(p) {
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
-        ${p.em_breve ? '<span class="card-selo destaque">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque">${seloPromocao(p)}</span>` : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
+        ${p.em_breve ? '<span class="card-selo destaque">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque">${seloPromocao(p)}</span>` : p.novidade ? '<span class="card-selo destaque">Novidade</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
     </a>
@@ -795,7 +795,7 @@ function paginaProduto(id) {
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
-        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : ''}
+        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto">Novidade</span>' : ''}
         <div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div>
         <div id="opcoes"></div>
         <div id="aviso-estoque"></div>
