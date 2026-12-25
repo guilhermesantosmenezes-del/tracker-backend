@@ -51,6 +51,7 @@ const real = {
   emailTeste: async (para) => chamar('/api/painel/email-teste', { metodo: 'POST', corpo: { para } }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   salvarLayout: async (layout) => (await chamar('/api/painel/layout', { metodo: 'PUT', corpo: layout })).layout,
+  salvarOrdem: async (ids) => (await chamar('/api/painel/ordem', { metodo: 'PUT', corpo: { ids } })).ids,
   salvarCategorias: async (categorias) => (await chamar('/api/painel/categorias', { metodo: 'PUT', corpo: { categorias } })).categorias,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
   // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
@@ -276,6 +277,14 @@ const demonstracao = {
     if (p) d.catalogo.apagados = { ...(d.catalogo.apagados || {}), [id]: { nome: p.nome, miniatura: p.miniatura || '' } };
     d.catalogo.produtos = d.catalogo.produtos.filter((x) => x.id !== id);
     guardarDemo(); await espera();
+  },
+  async salvarOrdem(ids) {
+    const d = await estadoDemo();
+    const pos = new Map(ids.map((id, i) => [id, i]));
+    const antes = new Map(d.catalogo.produtos.map((p, i) => [p.id, i]));
+    d.catalogo.produtos.sort((a, b) => (pos.get(a.id) ?? 1e6 + antes.get(a.id)) - (pos.get(b.id) ?? 1e6 + antes.get(b.id)));
+    guardarDemo(); await espera();
+    return d.catalogo.produtos.map((p) => p.id);
   },
   async salvarCategorias(categorias) {
     const d = await estadoDemo();

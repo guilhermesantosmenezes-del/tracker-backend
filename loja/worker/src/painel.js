@@ -71,6 +71,7 @@ export async function rotaPainel(request, url, env, cors) {
     else if (rota === 'PUT produtos/:chave') r = await salvarProduto(env, chave, await lerJson(request));
     else if (rota === 'DELETE produtos/:chave') r = await apagarProduto(env, chave);
     else if (rota === 'PUT categorias') r = await salvarCategorias(env, await lerJson(request));
+    else if (rota === 'PUT ordem') r = await salvarOrdem(env, await lerJson(request));
     else if (rota === 'PUT regras') r = await salvarRegras(env, await lerJson(request));
     else if (rota === 'PUT layout') r = await salvarLayout(env, await lerJson(request));
     else if (rota === 'GET widget') r = await tokenDoWidget(env, false);
@@ -276,6 +277,18 @@ function brindeDe(b) {
 // Categorias de acessório (cinzeiros, bolsas...): ficam em regras.categorias_acessorio.
 export function categoriasDeAcessorio(catalogo) {
   return catalogo.regras?.categorias_acessorio || catalogo.categorias_acessorios || [];
+}
+
+// Ordem dos produtos na loja (tela Ordem do app): a lista de ids vira a ordem do catálogo.
+// Ids que faltarem ficam no fim, na ordem de antes. Na loja, os com a tag Novidade vêm primeiro.
+export async function salvarOrdem(env, corpo) {
+  const ids = (Array.isArray(corpo?.ids) ? corpo.ids : []).map(String).slice(0, 2000);
+  const atual = structuredClone(await catalogoAtual(env));
+  const pos = new Map(ids.map((id, i) => [id, i]));
+  const antes = new Map(atual.produtos.map((p, i) => [p.id, i]));
+  atual.produtos.sort((a, b) => (pos.get(a.id) ?? 1e6 + antes.get(a.id)) - (pos.get(b.id) ?? 1e6 + antes.get(b.id)));
+  await gravarCatalogo(env, atual);
+  return { ids: atual.produtos.map((p) => p.id) };
 }
 
 async function salvarCategorias(env, corpo) {

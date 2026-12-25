@@ -1992,7 +1992,8 @@ async function iniciar() {
   const lerCatalogo = () => (MODO_DEMO ? Promise.reject() : fetch(`${API}/api/catalogo`).then((r) => (r.ok ? r.json() : Promise.reject())))
     .catch(() => fetch('produtos.json').then((r) => r.json()));
   const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
-  estado.produtos = catalogo.produtos.map(comPromocao); // promoção ligada no app: preço com desconto + preco_original
+  // Promoção ligada no app: preço com desconto + preco_original. Ordem: a do app, com as Novidades primeiro.
+  estado.produtos = catalogo.produtos.map(comPromocao).map((p, i) => [p, i]).sort((a, b) => (b[0].novidade ? 1 : 0) - (a[0].novidade ? 1 : 0) || a[1] - b[1]).map(([p]) => p);
   estado.regras = catalogo.regras;
   estado.layout = catalogo.layout || null; // capa editada no app (banners, texto, cores)
   aplicarMarca();

@@ -50,3 +50,12 @@ test('em breve: desligar avisa quem esperava com e-mail de lançamento', async (
     assert.equal(kv.has('espera:cam|b'), false);
   } finally { globalThis.fetch = fetchOriginal; }
 });
+
+test('ordem: ids viram a ordem do catálogo; os que faltam vão para o fim', async () => {
+  const { salvarOrdem } = await import('../src/painel.js');
+  const guardado = new Map([['catalogo', JSON.stringify({ regras: {}, produtos: [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }] })]]);
+  const env = { PEDIDOS: { get: async (k, t) => (guardado.has(k) ? (t === 'json' ? JSON.parse(guardado.get(k)) : guardado.get(k)) : null), put: async (k, v) => guardado.set(k, v) } };
+  const r = await salvarOrdem(env, { ids: ['c', 'a'] });
+  assert.deepEqual(r.ids, ['c', 'a', 'b', 'd']);
+  assert.deepEqual(JSON.parse(guardado.get('catalogo')).produtos.map((p) => p.id), ['c', 'a', 'b', 'd']);
+});

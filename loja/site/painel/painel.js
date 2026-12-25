@@ -1750,6 +1750,100 @@ async function novaCategoria() {
 // Fora de venda: produto marcado como esgotado, opção desligada ou quantidade zerada.
 const varianteEsgotada = (p, v) => p.esgotado || !v.disponivel || v.estoque === 0;
 
+// Ordem dos produtos na loja: arrastar pela alça. Com um filtro (ex.: Camisetas), mexe só na ordem
+// entre eles; os outros produtos não saem do lugar. Na loja, os com a tag Novidade vêm primeiro.
+async function telaOrdem() {
+  const viva = presa();
+  $app.innerHTML = cabecalho('Ordem na loja', { voltar: '#/produtos' }) + carregando(6);
+  const catalogo = await tentar(() => garantirCatalogo(true));
+  if (!catalogo || !viva()) return;
+  let ids = catalogo.produtos.map((p) => p.id);
+  const porId = new Map(catalogo.produtos.map((p) => [p.id, p]));
+  let filtro = estado.filtroOrdem || 'camiseta';
+  let mudou = false;
+  const filtros = [['todos', 'Todos'], ['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios'], ['europa', 'Europe']];
+  const passa = (p) => (filtro === 'todos' ? true : filtro === 'europa' ? p.colecao === 'europa' : p.categoria === filtro && p.colecao !== 'europa');
+  const visiveis = () => ids.filter((id) => passa(porId.get(id)));
+  perguntaAoSair = () => mudou;
+  // A nova ordem dos visíveis ocupa os mesmos lugares que eles tinham na lista inteira.
+  const aplicar = (novaVisivel) => {
+    const fila = [...novaVisivel];
+    ids = ids.map((id) => (passa(porId.get(id)) ? fila.shift() : id));
+    mudou = true;
+  };
+  const desenhar = () => {
+    const lista = visiveis();
+    $app.innerHTML = `${cabecalho('Ordem na loja', { voltar: '#/produtos' })}
+    <div class="tela">
+      <p class="nota" style="margin:0 2px 12px">Arraste pelo <span class="ed-ic">${ICONE_ARRASTAR}</span> para mudar a ordem em que os produtos aparecem na loja. Os que têm a tag <b>Novidade</b> sempre vêm primeiro.</p>
+      <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro="${id}" aria-pressed="${id === filtro}">${nome}</button>`).join('')}</div>
+      <ol class="lista-secoes" id="lista-ordem">${lista.map((id, i) => {
+        const p = porId.get(id);
+        const tags = [p.novidade && 'novidade', p.em_breve && 'em breve', p.promocao && 'promoção', p.oculto && 'escondido'].filter(Boolean).join(' · ');
+        return `<li class="secao-item ${p.oculto ? 'desligada' : ''}" data-id="${esc(id)}">
+        <span class="arrastar" data-arrastar aria-hidden="true">${ICONE_ARRASTAR}</span>
+        <img src="${esc(foto(p.miniatura || p.imagens?.[0] || ''))}" alt="" width="40" height="50" style="width:40px;height:50px;object-fit:cover;border-radius:6px;flex:none">
+        <span style="flex:1;min-width:0;padding-left:8px"><strong style="display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${i + 1}. ${esc(p.nome)}</strong><small style="color:var(--suave);font-size:12px">${tags}</small></span>
+        <button type="button" class="filtro" data-topo="${esc(id)}" ${i === 0 ? 'disabled' : ''} aria-label="Pôr ${esc(p.nome)} em primeiro" style="padding:6px 10px">↑ topo</button>
+      </li>`;
+      }).join('')}</ol>
+      <button type="button" class="botao largo" id="salvar-ordem" style="margin-top:16px" ${mudou ? '' : 'disabled'}>Salvar ordem</button>
+    </div>`;
+    $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => { filtro = b.dataset.filtro; estado.filtroOrdem = filtro; vibrar(); desenhar(); }));
+    $$('[data-topo]').forEach((b) => b.addEventListener('click', () => {
+      aplicar([b.dataset.topo, ...visiveis().filter((x) => x !== b.dataset.topo)]);
+      vibrar(); desenhar();
+    }));
+    $('#salvar-ordem').addEventListener('click', async (e) => {
+      const botao = e.currentTarget;
+      botao.disabled = true; botao.textContent = 'Salvando…';
+      try {
+        ids = await api.salvarOrdem(ids);
+        estado.catalogo = null;
+        mudou = false;
+        avisar('Ordem salva. A loja atualiza em até 1 minuto.');
+        desenhar();
+      } catch (erro) { avisar(erro.message); botao.disabled = false; botao.textContent = 'Salvar ordem'; }
+    });
+    ligarArrastar();
+  };
+  const ligarArrastar = () => {
+    const lista = $('#lista-ordem');
+    lista.addEventListener('pointerdown', (e) => {
+      const alca = e.target.closest('[data-arrastar]');
+      if (!alca) return;
+      e.preventDefault();
+      const item = alca.closest('li');
+      let inicio = e.clientY;
+      let trocou = false;
+      item.classList.add('arrastando');
+      alca.setPointerCapture(e.pointerId);
+      const mover = (ev) => {
+        let dy = ev.clientY - inicio;
+        const prox = item.nextElementSibling;
+        const ant = item.previousElementSibling;
+        if (prox && dy > prox.offsetHeight / 2) { prox.after(item); inicio += prox.offsetHeight + 8; dy = ev.clientY - inicio; trocou = true; vibrar(); }
+        else if (ant && dy < -ant.offsetHeight / 2) { ant.before(item); inicio -= ant.offsetHeight + 8; dy = ev.clientY - inicio; trocou = true; vibrar(); }
+        item.style.transform = `translateY(${dy}px)`;
+      };
+      const soltar = () => {
+        alca.removeEventListener('pointermove', mover);
+        alca.removeEventListener('pointerup', soltar);
+        alca.removeEventListener('pointercancel', soltar);
+        item.classList.remove('arrastando');
+        item.style.transform = '';
+        if (!trocou) return;
+        aplicar($$('li', lista).map((li) => li.dataset.id));
+        desenhar();
+      };
+      alca.addEventListener('pointermove', mover);
+      alca.addEventListener('pointerup', soltar);
+      alca.addEventListener('pointercancel', soltar);
+    });
+  };
+  desenhar();
+}
+
 async function telaCategorias() {
   const viva = presa();
   $app.innerHTML = cabecalho('Categorias', { voltar: '#/produtos' }) + carregando(4);
@@ -1937,6 +2031,7 @@ async function telaProdutos() {
     <div class="busca">${ICONE.busca}<input type="search" id="busca" placeholder="Buscar entre ${catalogo.produtos.length} produtos" value="${esc(estado.buscaProdutos)}" aria-label="Buscar produto"></div>
     <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro="${id}" aria-pressed="${id === estado.filtroProdutos}">${nome}<small>${catalogo.produtos.filter((p) => passa(p, id)).length}</small></button>`).join('')}</div>
     <div class="filtros subfiltros" id="subfiltros" hidden></div>
+    <a class="filtro editar-cats" href="#/ordem" style="display:inline-flex;margin:0 0 12px">↕ Ordem na loja</a>
     <div id="lista-produtos"></div>
   </div>`;
   desenharLista();
@@ -2927,6 +3022,7 @@ function rotear() {
   if (!partes.length) return telaInicio();
   if (partes[0] === 'pedidos') return partes[1] ? telaPedido(partes[1]) : telaPedidos(parametros);
   if (partes[0] === 'produtos') return partes[1] ? telaProduto(partes[1], parametros) : telaProdutos();
+  if (partes[0] === 'ordem') { $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === 'produtos' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); return telaOrdem(); }
   if (partes[0] === 'categorias') { $$('a[data-aba]', $abas).forEach((a) => (a.dataset.aba === 'produtos' ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))); return telaCategorias(); }
   if (partes[0] === 'inscritos') return telaInscritos();
   if (partes[0] === 'clientes') return telaClientes();
