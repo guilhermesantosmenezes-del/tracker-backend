@@ -829,7 +829,7 @@ function paginaProduto(id) {
       <div class="tamanhos" role="group" aria-labelledby="rotulo-gramatura">
         ${GRAMATURAS.map((g) => `<button type="button" data-gramatura="${g}" data-som="tecla" aria-pressed="${gramatura === g}">${g.replace('g', ' g')}</button>`).join('')}
       </div>
-      <p class="nota nota-gramatura">170 g: mais leve e fresca. 240 g: mais grossa e encorpada. Mesmo preço.</p>` : '');
+      <p class="nota nota-gramatura">170 g: mais leve e fresca. 240 g: mais grossa e encorpada.</p>` : '');
   const desenharOpcoes = () => {
     const iTam = ordem.find((i) => /tamanho/i.test(p.opcoes[i].nome));
     document.getElementById('opcoes').innerHTML = ordem.map((i) => {
