@@ -716,3 +716,8 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 .botao-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 400px; min-height: 48px; padding: 0 18px; border: 0; background: #fff; color: #1f1f1f; font: 600 15px var(--texto); cursor: pointer; }
 .botao-google:hover { background: #f1f1f1; }
 .nota-gramatura { margin: 8px 0 0; }
+
+/* Promoção e Em breve (chaves por produto no app) */
+.preco-antigo { color: var(--cinza); font-weight: 400; text-decoration-thickness: 1px; margin-right: .25em; font-size: .78em; }
+.selo-produto { display: inline-block; margin: 10px 0 2px; font: 700 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--preto); background: var(--destaque); padding: 7px 12px 6px; }
+.carrinho-linha s { color: var(--cinza); font-weight: 400; margin-right: .25em; }

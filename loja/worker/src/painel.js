@@ -227,6 +227,9 @@ function normalizarProduto(id, p) {
     ...(p.url_nuvemshop ? { url_nuvemshop: texto(p.url_nuvemshop, 300) } : {}),
     ...(p.oculto ? { oculto: true } : {}),
     ...(p.esgotado ? { esgotado: true } : {}),
+    // Em breve: aparece na loja com a tag, sem venda. Promoção: tag e, com percentual, preço riscado.
+    ...(p.em_breve ? { em_breve: true } : {}),
+    ...(p.promocao ? { promocao: { percentual: Math.round(numero(p.promocao.percentual, 1, 90) || 0) } } : {}),
     // Oversized em 170 g e 240 g (o cliente escolhe; mesmo preço).
     ...(p.gramaturas && p.categoria === 'camiseta' ? { gramaturas: true } : {}),
     ...(p.categoria === 'acessorio' && slug(p.subcategoria) ? { subcategoria: slug(p.subcategoria) } : {}),

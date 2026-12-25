@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS } from './frete-calc.js';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
@@ -183,25 +183,37 @@ function partesDoNome(p) {
 
 // À venda: variação ligada, produto não marcado como esgotado e, se o app controla a quantidade, com estoque.
 function aVenda(p, v) {
-  return !!v && !!v.disponivel && !p.esgotado && (v.estoque == null || v.estoque > 0);
+  return !!v && !!v.disponivel && !p.esgotado && !p.em_breve && (v.estoque == null || v.estoque > 0);
 }
 
-function precoEuro(p, variante) {
+// Selo do card e da página: Em breve > Esgotado > Promoção > Brinde.
+function seloPromocao(p) {
+  const pct = percentualPromocao(p);
+  return pct ? `-${pct}%` : 'Promoção';
+}
+// Preço antigo (riscado) da variação mais barata entre as possíveis, quando há promoção com desconto.
+function precoAntigo(variantes, preco) {
+  const v = variantes.find((x) => x.preco === preco && x.preco_original != null);
+  return v ? v.preco_original : null;
+}
+const riscado = (valor, moeda = 'BRL') => (valor != null ? `<s class="preco-antigo">${dinheiro(valor, moeda)}</s> ` : '');
+
+function precoEuro(p, variante, original = false) {
   const v = variante || p.variantes.find((x) => aVenda(p, x)) || p.variantes[0];
-  return v.precos_exterior?.EUR;
+  return original ? v.precos_exterior_original?.EUR : v.precos_exterior?.EUR;
 }
 
-function blocoPreco(valor, grande, produto) {
+function blocoPreco(valor, grande, produto, antigo = null) {
   if (produto && ehEuropa(produto)) {
-    const eur = dinheiro(precoEuro(produto), 'EUR');
+    const eur = riscado(precoEuro(produto, null, true), 'EUR') + dinheiro(precoEuro(produto), 'EUR');
     return grande
       ? `<p class="preco">${eur}</p><p class="parcelas">Preço em euro, com envio de dentro da Europa</p>`
       : `<p>${eur}</p><small>enviado da Europa</small>`;
   }
   const pix = pctPix() ? `<span class="preco-pix">${brl(precoPix(valor))} no Pix</span>` : '';
   return grande
-    ? `<p class="preco">${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou <b class="marca">${parcelas()}x de ${brl(valor / parcelas())}</b> sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
-    : `<p>${brl(valor)}</p><small>${pix || `ou <span class="marca">${parcelas()}x de ${brl(valor / parcelas())}</span>`}</small>`;
+    ? `<p class="preco">${riscado(antigo)}${brl(valor)}</p>${pix ? `<p class="preco-pix-grande">${brl(precoPix(valor))} <span>no Pix (${pctPix()}% off)</span></p>` : ''}<p class="parcelas">ou <b class="marca">${parcelas()}x de ${brl(valor / parcelas())}</b> sem juros, ou até ${estado.regras.parcelas_max || 12}x no cartão</p>`
+    : `<p>${riscado(antigo)}${brl(valor)}</p><small>${pix || `ou <span class="marca">${parcelas()}x de ${brl(valor / parcelas())}</span>`}</small>`;
 }
 
 function itensDoCarrinho() {
@@ -223,7 +235,7 @@ function card(p) {
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
-        ${ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
+        ${p.em_breve ? '<span class="card-selo destaque">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque">${seloPromocao(p)}</span>` : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
     </a>
@@ -236,7 +248,7 @@ function card(p) {
 function precoDoCard(p, variantes) {
   const precos = [...new Set(variantes.map((v) => v.preco))].sort((a, b) => a - b);
   const preco = precos[0] ?? p.preco;
-  return `${precos.length > 1 && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}${blocoPreco(preco, false, p)}`;
+  return `${precos.length > 1 && !ehEuropa(p) ? '<small class="a-partir">a partir de</small>' : ''}${blocoPreco(preco, false, p, precoAntigo(variantes, preco))}`;
 }
 
 // Adicionar ao carrinho direto da vitrine: no computador aparece ao passar o mouse na foto,
@@ -768,7 +780,7 @@ function paginaProduto(id) {
     const v = varianteBase();
     return v && pedeGramatura() && gramatura ? acharVariante(p, `${v.id}~${gramatura}`) : v;
   };
-  const temEstoque = (i, valor) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
+  const temEstoque = (i, valor) => p.variantes.some((v) => (p.em_breve ? aVenda({ ...p, em_breve: false }, v) : aVenda(p, v)) && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
 
   const { tipo, nome } = partesDoNome(p);
   const europa = ehEuropa(p);
@@ -783,7 +795,8 @@ function paginaProduto(id) {
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
-        <div id="bloco-preco">${blocoPreco(p.preco, true, p)}</div>
+        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : ''}
+        <div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div>
         <div id="opcoes"></div>
         <div id="aviso-estoque"></div>
         <p class="erro" id="erro-escolha" hidden></p>
@@ -859,7 +872,7 @@ function paginaProduto(id) {
     // Preço das variações que combinam com o que já foi escolhido (o modelo muda o preço).
     const candidatas = p.variantes.filter((v) => v.valores.every((val, i) => !escolha[i] || val === escolha[i]));
     const preco = candidatas.length ? Math.min(...candidatas.map((v) => v.preco)) : p.preco;
-    document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p);
+    document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p, precoAntigo(candidatas, preco));
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
     const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
     desenharDestaques(p, iModelo >= 0 ? escolha[iModelo] : '');
@@ -991,7 +1004,8 @@ async function paginaCarrinho() {
   const precoLinha = (l) => linhaDaConta(l).preco * l.item.qtd;
   const valorLinha = (l) => {
     const c = linhaDaConta(l);
-    if (c.precoBrinde == null) return dinheiro(precoLinha(l), moeda);
+    const antigo = moeda === 'EUR' ? l.v.precos_exterior_original?.EUR : l.v.preco_original;
+    if (c.precoBrinde == null) return `${antigo != null ? `<s>${dinheiro(antigo * l.item.qtd, moeda)}</s> ` : ''}${dinheiro(precoLinha(l), moeda)}`;
     const comBrinde = c.precoBrinde + c.preco * (l.item.qtd - 1);
     return `<s>${dinheiro(precoLinha(l), moeda)}</s> ${comBrinde > 0 ? dinheiro(comBrinde, moeda) : 'Grátis'}<small class="selo-brinde">Brinde</small>`;
   };
@@ -1388,18 +1402,22 @@ function desenharAvisoEstoque(p, v) {
   if (!alvo) return;
   const tudoEsgotado = !p.variantes.some((x) => aVenda(p, x));
   const esgotado = tudoEsgotado || (v && !aVenda(p, v));
+  const breve = !!p.em_breve;
   document.getElementById('comprar').disabled = !!esgotado;
-  document.getElementById('comprar').textContent = esgotado ? 'Esgotado' : 'Adicionar ao carrinho';
+  document.getElementById('comprar').textContent = breve ? 'Em breve' : esgotado ? 'Esgotado' : 'Adicionar ao carrinho';
   const barra = document.getElementById('comprar-barra');
-  if (barra) { barra.disabled = !!esgotado; barra.textContent = esgotado ? 'Esgotado' : 'Comprar'; }
+  if (barra) { barra.disabled = !!esgotado; barra.textContent = breve ? 'Em breve' : esgotado ? 'Esgotado' : 'Comprar'; }
+  // Em breve: o aviso aparece mesmo antes de escolher tamanho e cor (vale a primeira opção).
+  if (breve && !v) v = p.variantes.find((x) => x.disponivel) || p.variantes[0];
   if (!esgotado || !v) { alvo.innerHTML = ''; return; }
   if (alvo.dataset.variante === v.id && alvo.innerHTML) return;
   alvo.dataset.variante = v.id;
+  const oQue = breve ? 'esta peça' : esc(bonito(v.valores.join(', ')));
   alvo.innerHTML = `
     <form class="aviso-estoque" novalidate>
-      <p><strong>${esc(bonito(v.valores.join(', ')))} esgotou.</strong> Deixe seu e-mail e avisamos quando voltar.</p>
+      <p>${breve ? '<strong>Chega em breve.</strong> Deixe seu e-mail e avisamos no lançamento.' : `<strong>${esc(bonito(v.valores.join(', ')))} esgotou.</strong> Deixe seu e-mail e avisamos quando voltar.`}</p>
       <label><span class="sr">E-mail</span><input class="campo" type="email" name="email" placeholder="seu@email.com" autocomplete="email" required value="${esc(contaSalva()?.email || '')}"></label>
-      <label class="aceite"><input type="checkbox" name="aceite"> <span>${CONSENTIMENTO_ESTOQUE}</span></label>
+      <label class="aceite"><input type="checkbox" name="aceite"> <span>${breve ? 'Aceito receber um e-mail da PARANOIA quando esta peça for lançada.' : CONSENTIMENTO_ESTOQUE}</span></label>
       <p class="erro" hidden></p>
       <button class="botao">Me avise</button>
     </form>`;
@@ -1415,7 +1433,7 @@ function desenharAvisoEstoque(p, v) {
     botao.disabled = true;
     try {
       if (!MODO_DEMO) await chamarApi('/api/aviso-estoque', { email, produto: p.id, variante: v.id, consentimento: true });
-      alvo.innerHTML = `<p class="aviso-estoque ok">Pronto. Quando ${esc(bonito(v.valores.join(', ')))} voltar, mandamos um e-mail para ${esc(email)}.</p>`;
+      alvo.innerHTML = `<p class="aviso-estoque ok">Pronto. Quando ${oQue} ${breve ? 'chegar' : 'voltar'}, mandamos um e-mail para ${esc(email)}.</p>`;
     } catch (e) {
       erro.textContent = e.message; erro.hidden = false; botao.disabled = false;
     }
@@ -1974,7 +1992,7 @@ async function iniciar() {
   const lerCatalogo = () => (MODO_DEMO ? Promise.reject() : fetch(`${API}/api/catalogo`).then((r) => (r.ok ? r.json() : Promise.reject())))
     .catch(() => fetch('produtos.json').then((r) => r.json()));
   const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
-  estado.produtos = catalogo.produtos;
+  estado.produtos = catalogo.produtos.map(comPromocao); // promoção ligada no app: preço com desconto + preco_original
   estado.regras = catalogo.regras;
   estado.layout = catalogo.layout || null; // capa editada no app (banners, texto, cores)
   aplicarMarca();

@@ -11,7 +11,7 @@ import { ErroCliente, json } from './comum.js';
 import { catalogoAtual } from './painel.js';
 import { enviarEmail, CNPJ, ENDERECO, LOGO_EMAIL } from './emails.js';
 import { avisarCarrinhosParados } from './notificacoes.js';
-import { precoVariante, acharVariante } from '../../site/js/frete-calc.js';
+import { precoVariante, acharVariante, comPromocao } from '../../site/js/frete-calc.js';
 
 const ESPERA_MS = 3 * 60 * 60 * 1000; // lembrete 3 h depois da última mexida
 const VALIDADE_S = 14 * 24 * 60 * 60;
@@ -70,7 +70,7 @@ async function guardar(corpo, env) {
   const moeda = europa ? 'EUR' : 'BRL';
   const preco = (v) => { try { return precoVariante(v, moeda); } catch { return v.preco; } };
   const itens = (Array.isArray(corpo.itens) ? corpo.itens : []).slice(0, 30).map((i) => {
-    const p = catalogo.produtos.find((x) => x.id === i.id);
+    const p = comPromocao(catalogo.produtos.find((x) => x.id === i.id));
     const v = acharVariante(p, i.variante);
     if (!p || !v) return null;
     const qtd = Math.max(1, Math.min(20, Math.trunc(Number(i.qtd) || 1)));

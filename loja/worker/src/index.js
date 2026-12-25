@@ -18,7 +18,7 @@ import { avisarCliente, enviarEmail, LOGO_EMAIL, CNPJ, ENDERECO } from './emails
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar, comRetirada,
-  calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante, temGramatura,
+  calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante, temGramatura, comPromocao,
   ehDaEuropa, freteEuropaTabela, somarEnvioDoBrasil,
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
@@ -38,7 +38,7 @@ let PRODUTOS = new Map();
 let REGRAS = {};
 async function usarCatalogo(env) {
   const catalogo = await catalogoAtual(env);
-  PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, p]));
+  PRODUTOS = new Map(catalogo.produtos.map((p) => [p.id, comPromocao(p)]));
   REGRAS = catalogo.regras;
 }
 
@@ -598,6 +598,7 @@ function validarItens(itens) {
     if (!produto || produto.oculto) throw new ErroCliente('Produto não encontrado.');
     const variante = acharVariante(produto, item.variante);
     if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
+    if (produto.em_breve) throw new ErroCliente(`${produto.nome} ainda não foi lançado. Chega em breve.`);
     if (produto.esgotado) throw new ErroCliente(`${produto.nome} esgotou.`);
     if (!String(item.variante).includes('~') && temGramatura(produto, variante.valores)) throw new ErroCliente(`Escolha a gramatura de ${produto.nome} (170 g ou 240 g).`);
     if (!variante.disponivel || variante.estoque === 0) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);

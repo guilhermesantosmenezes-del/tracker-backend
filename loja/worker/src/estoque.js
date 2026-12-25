@@ -36,7 +36,8 @@ async function entrarNaFila(env, corpo) {
   const produto = catalogo.produtos.find((p) => p.id === corpo.produto && !p.oculto);
   const variante = produto?.variantes.find((v) => v.id === String(corpo.variante).split('~')[0]);
   if (!variante) throw new ErroCliente('Peça não encontrada.');
-  if (variante.disponivel) throw new ErroCliente('Essa opção já está disponível. É só comprar.');
+  // Em breve: a fila é de quem quer saber do lançamento, mesmo com a opção ligada.
+  if (variante.disponivel && !produto.esgotado && !produto.em_breve) throw new ErroCliente('Essa opção já está disponível. É só comprar.');
   const chave = chaveFila(produto.id, variante.id);
   const fila = (await env.PEDIDOS.get(chave, 'json')) || [];
   if (fila.some((f) => f.email === email)) return { ok: true, jaNaFila: true };
@@ -48,17 +49,20 @@ async function entrarNaFila(env, corpo) {
 
 // Chamado pelo painel depois de salvar um produto: avisa quem esperava pelas variações que voltaram.
 export async function avisarQuemEspera(env, antes, depois) {
-  if (!env.PEDIDOS || !depois || depois.oculto) return { avisados: 0, pendentes: 0 };
+  if (!env.PEDIDOS || !depois || depois.oculto || depois.em_breve || depois.esgotado) return { avisados: 0, pendentes: 0 };
+  // Saiu do "Em breve" (ou deixou de estar esgotado/escondido): todas as opções ligadas valem como "voltou".
+  const lancou = !!antes?.em_breve;
+  const liberou = lancou || !!antes?.esgotado || !!antes?.oculto;
   let avisados = 0;
   let pendentes = 0;
   for (const v of depois.variantes) {
     const velha = antes?.variantes.find((x) => x.id === v.id);
-    const voltou = v.disponivel && (!velha || !velha.disponivel || antes?.oculto);
+    const voltou = v.disponivel && (!velha || !velha.disponivel || liberou);
     if (!voltou) continue;
     const chave = chaveFila(depois.id, v.id);
     const fila = await env.PEDIDOS.get(chave, 'json');
     if (!fila?.length) continue;
-    const conteudo = emailDeEstoque(depois, v, env);
+    const conteudo = emailDeEstoque(depois, v, env, lancou);
     const falharam = [];
     for (const f of fila) {
       const r = await enviarEmail(env, { para: f.email, ...conteudo });
@@ -73,12 +77,13 @@ export async function avisarQuemEspera(env, antes, depois) {
   return { avisados, pendentes };
 }
 
-function emailDeEstoque(produto, variante, env) {
+function emailDeEstoque(produto, variante, env, lancou = false) {
   const nome = `${produto.nome}${variante.valores?.length ? ` (${variante.valores.join(', ')})` : ''}`;
   const link = `${env.SITE_URL || ''}/#/p/${produto.id}`;
   const foto = produto.miniatura || produto.imagens?.[0] || '';
   const fotoUrl = foto.startsWith('/') ? `${env.API_URL || ''}${foto}` : foto;
   if (produto.colecao === 'europa') return emailDeEstoqueEmIngles(nome, link, fotoUrl);
+  if (lancou) return emailDeLancamento(nome, link, fotoUrl);
   const texto = [
     'Oi!', '',
     `Voltou ao estoque: ${nome}.`,
@@ -97,6 +102,23 @@ function emailDeEstoque(produto, variante, env) {
   <p style="margin:28px 0 0;font-size:12px;color:#9b9890">Você recebeu este e-mail porque pediu o aviso na página da peça. É um aviso só.</p>
 </div></body></html>`;
   return { assunto: `Voltou ao estoque: ${nome}`, texto, html };
+}
+
+// "Em breve" desligado no app: avisa quem pediu na página da peça.
+function emailDeLancamento(nome, link, fotoUrl) {
+  const texto = ['Oi!', '', `Chegou: ${nome}.`, 'Você pediu para saber quando lançasse. Já dá para comprar.', '',
+    `Comprar: ${link}`, '', 'Você recebeu este e-mail porque pediu o aviso na página da peça. É um aviso só.'].join('\n');
+  const html = `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#222222;color:#ebe5d6;font-family:Arial,Helvetica,sans-serif">
+<div style="max-width:560px;margin:0 auto;padding:32px 24px">
+  ${LOGO_EMAIL}
+  <h1 style="font-size:26px;margin:0 0 16px;color:#ffffff">Chegou</h1>
+  ${fotoUrl ? `<img src="${esc(fotoUrl)}" width="512" alt="" style="display:block;width:100%;max-width:512px;height:auto;margin:0 0 16px;background:#2c2c2c">` : ''}
+  <p style="font-size:17px;line-height:1.5;margin:0 0 8px;color:#ffffff"><b>${esc(nome)}</b></p>
+  <p style="font-size:15px;line-height:1.5;margin:0 0 20px">Você pediu para saber quando lançasse. Já dá para comprar.</p>
+  <p style="margin:0"><a href="${esc(link)}" style="display:inline-block;background:#e8c547;color:#1b1b1b;text-decoration:none;font-weight:700;padding:12px 20px">Comprar agora</a></p>
+  <p style="margin:28px 0 0;font-size:12px;color:#9b9890">Você recebeu este e-mail porque pediu o aviso na página da peça. É um aviso só.</p>
+</div></body></html>`;
+  return { assunto: `Chegou: ${nome}`, texto, html };
 }
 
 function emailDeEstoqueEmIngles(nome, link, fotoUrl) {

@@ -57,6 +57,39 @@ export function textoComGramaturas(produto, texto) {
   return String(texto).replace(/(^|[^\d])240 ?g(?!\w)/g, (_, antes) => `${antes}170 g ou 240 g`);
 }
 
+// Promoção: Guilherme liga por produto no app (produto.promocao = { percentual }).
+// Com percentual, todas as variações saem com esse desconto e o preço antigo fica em preco_original
+// (a loja mostra riscado). Sem percentual, vale a tag e o "De (riscado)" do app. Vale para a loja e para o servidor.
+export function percentualPromocao(produto) {
+  const n = Number(produto?.promocao?.percentual);
+  return produto?.promocao && Number.isFinite(n) && n >= 1 && n <= 90 ? Math.round(n) : 0;
+}
+export function comPromocao(produto) {
+  if (!produto?.promocao || produto.variantes?.some((v) => v.preco_original != null)) return produto;
+  const pct = percentualPromocao(produto);
+  // Sem percentual: o preço fica igual e o riscado vem do "De (riscado)" do app, se ele preencheu.
+  if (!pct) {
+    if (!produto.variantes.some((v) => v.preco_de > v.preco)) return produto;
+    const variantes = produto.variantes.map((v) => (v.preco_de > v.preco ? { ...v, preco_original: v.preco_de } : v));
+    return { ...produto, variantes };
+  }
+  // Preço final termina em ,90 (arredonda para baixo: o cliente sempre ganha pelo menos o desconto).
+  const corta = (x) => (typeof x === 'number' ? Math.max(0.9, arredondar(Math.floor(x * (100 - pct) / 100 - 0.9 + 1e-9) + 0.9)) : x);
+  const variantes = produto.variantes.map((v) => ({
+    ...v,
+    preco_original: v.preco,
+    preco: corta(v.preco),
+    ...(v.precos_exterior ? {
+      precos_exterior_original: v.precos_exterior,
+      precos_exterior: Object.fromEntries(Object.entries(v.precos_exterior).map(([m, x]) => [m, corta(x)])),
+    } : {}),
+  }));
+  return { ...produto, preco_original: produto.preco, preco: Math.min(...variantes.map((v) => v.preco)), variantes };
+}
+
+// Em breve: o produto aparece na loja com a tag, mas ninguém compra até ele desligar a chave no app.
+export const emBreve = (produto) => !!produto?.em_breve;
+
 export function precoVariante(variante, moeda = 'BRL') {
   if (moeda === 'BRL') return variante.preco;
   const valor = variante.precos_exterior?.[moeda];
