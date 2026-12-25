@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao } from './frete-calc.js?v=1798237195';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, fotoDaVariacao } from './frete-calc.js?v=1798237195';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798237195';
@@ -761,6 +761,22 @@ function completeOLook(p) {
   return lista.slice(0, 4);
 }
 
+// Tabela de medidas: última foto de toda camiseta da loja Brasil (Guilherme, 25/12).
+// Com Modelo escolhido, só a tabela daquele modelo; sem modelo, as duas.
+const TABELA_MEDIDAS = { oversized: 'img/medidas/oversized.webp', basica: 'img/medidas/basica.webp' };
+const tipoDeModelo = (t) => {
+  const s = String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return /oversized/.test(s) ? 'oversized' : /basica/.test(s) ? 'basica' : '';
+};
+function fotosDeMedidas(p, modeloEscolhido) {
+  if (p.categoria !== 'camiseta' || ehEuropa(p)) return [];
+  const iMod = p.opcoes.findIndex((o) => o.nome === 'Modelo');
+  let tipos;
+  if (iMod >= 0) tipos = (modeloEscolhido ? [modeloEscolhido] : p.opcoes[iMod].valores).map(tipoDeModelo);
+  else tipos = tipoDeModelo(p.nome_completo || p.nome) === 'oversized' || tipoDeModelo(p.id) === 'oversized' ? ['oversized'] : ['oversized', 'basica'];
+  return [...new Set(tipos.filter(Boolean))].map((t) => ({ src: TABELA_MEDIDAS[t], alt: `Tabela de medidas da ${t === 'oversized' ? 'Oversized' : 'Básica'}` }));
+}
+
 function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
@@ -787,11 +803,33 @@ function paginaProduto(id) {
   const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
   const relacionados = completeOLook(p);
   registrarVisto(p.id);
+  // Fotos: a da variação escolhida (definida no app) vem primeiro; a tabela de medidas fica por último.
+  const iModFoto = p.opcoes.findIndex((o) => o.nome === 'Modelo');
+  const listaFotos = () => {
+    const daVariacao = fotoDaVariacao(p, escolha);
+    const fotos = (daVariacao ? [daVariacao, ...p.imagens.filter((src) => src !== daVariacao)] : p.imagens)
+      .map((src, i) => ({ src, alt: `${nome}, foto ${i + 1}` }));
+    return [...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
+  };
+  const htmlFotos = (fotos) => fotos.map((f, i) => `<img src="${esc(f.src)}" srcset="${esc(pequena(f.src))} 480w, ${esc(f.src)} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(f.alt)}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('');
+  let fotosAtuais = listaFotos().map((f) => f.src).join(' ');
+  const atualizarFotos = () => {
+    const fotos = listaFotos();
+    const assinatura = fotos.map((f) => f.src).join(' ');
+    if (assinatura === fotosAtuais) return;
+    const primeiraMudou = fotos[0]?.src !== fotosAtuais.split(' ')[0];
+    fotosAtuais = assinatura;
+    const caixa = document.getElementById('produto-fotos');
+    caixa.innerHTML = htmlFotos(fotos);
+    if (!primeiraMudou) return;
+    // Mostra a foto nova: no celular volta o carrossel para o início; no PC sobe até a foto se ela estiver fora da tela.
+    caixa.scrollTo({ left: 0, behavior: 'smooth' });
+    if (caixa.getBoundingClientRect().top < 0 && window.matchMedia('(min-width: 861px)').matches) caixa.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    caixa.firstElementChild?.animate?.([{ opacity: 0.35 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  };
   $conteudo.innerHTML = `
     <section class="produto">
-      <div class="produto-fotos">
-        ${p.imagens.map((src, i) => `<img src="${src}" srcset="${pequena(src)} 480w, ${src} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(nome)}, foto ${i + 1}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('')}
-      </div>
+      <div class="produto-fotos" id="produto-fotos">${htmlFotos(listaFotos())}</div>
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
@@ -876,6 +914,7 @@ function paginaProduto(id) {
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
     const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
     desenharDestaques(p, iModelo >= 0 ? escolha[iModelo] : '');
+    atualizarFotos();
     document.getElementById('pix-barra').textContent = !europa && pctPix() ? `${brl(precoPix(preco))} no Pix` : '';
     desenharAvisoEstoque(p, p.opcoes.some((o, i) => !escolha[i]) ? null : varianteEscolhida());
   };
@@ -1022,7 +1061,7 @@ async function paginaCarrinho() {
       ${temEuropa ? '' : dicaBrinde(conta)}
       ${linhas.map((l) => `
         <div class="carrinho-linha">
-          <a href="#/p/${l.p.id}"><img src="${esc(pequena(l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
+          <a href="#/p/${l.p.id}"><img src="${esc(pequena(fotoDaVariacao(l.p, l.v.valores) || l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
           <div>
             <h3>${esc(partesDoNome(l.p).nome)}</h3>
             <p>${esc(bonito([partesDoNome(l.p).tipo, ...l.v.valores].filter(Boolean).join(', ')))}</p>

@@ -37,6 +37,18 @@ export function acharVariante(produto, idVariante) {
   return { ...v, id: `${base}~${gramatura}`, valores: [...v.valores, gramatura.replace('g', ' g')] };
 }
 
+// Foto de cada variação (Guilherme escolhe no app): produto.foto_variacao = { chave: url }.
+// A chave junta as opções que não são tamanho, como "Cor=Preta|Modelo=Oversized".
+export function chaveFotoVariacao(opcoes = [], valores = []) {
+  return opcoes.map((o, i) => (/tamanho/i.test(o.nome) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
+}
+export function fotoDaVariacao(produto, valores = []) {
+  const mapa = produto?.foto_variacao;
+  if (!mapa) return '';
+  const url = mapa[chaveFotoVariacao(produto.opcoes, valores)];
+  return url && produto.imagens?.includes(url) ? url : '';
+}
+
 // Gramatura: Guilherme liga por produto no app (produto.gramaturas). Vale só na Oversized e só nas
 // cores que o fornecedor tem nas duas malhas (off white, marrom e preta). O preço é o mesmo.
 export const GRAMATURAS = ['170g', '240g'];

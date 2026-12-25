@@ -35,6 +35,7 @@ import { avisarQuemEspera, esperas } from './estoque.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
+import { chaveFotoVariacao } from '../../site/js/frete-calc.js';
 import { calcularWidget, janelas, novoTokenDoWidget, tokensIguais } from './widget.js';
 import { rotaNotificacoes, avisarVisitaNova, lerAjustes } from './notificacoes.js';
 
@@ -237,6 +238,7 @@ function normalizarProduto(id, p) {
     ...(p.categoria === 'acessorio' && slug(p.subcategoria) ? { subcategoria: slug(p.subcategoria) } : {}),
     ...(destaquesDe(p.destaques).length ? { destaques: destaquesDe(p.destaques) } : {}),
     ...(destaquesPorModeloDe(p, opcoes) ? { destaques_por_modelo: destaquesPorModeloDe(p, opcoes) } : {}),
+    ...(fotoVariacaoDe(p, opcoes, variantes, imagens) ? { foto_variacao: fotoVariacaoDe(p, opcoes, variantes, imagens) } : {}),
     ...(p.categoria === 'acessorio' && brindeDe(p.brinde) ? { brinde: brindeDe(p.brinde) } : {}),
   };
 }
@@ -262,6 +264,20 @@ function destaquesPorModeloDe(p, opcoes) {
   if (!modelos.length || !fonte || typeof fonte !== 'object') return null;
   const saida = {};
   for (const m of modelos) if (Array.isArray(fonte[m])) saida[m] = destaquesDe(fonte[m]);
+  return Object.keys(saida).length ? saida : null;
+}
+
+// Foto de cada variação: { "Cor=Preta|Modelo=Oversized": url }, só com fotos do próprio produto
+// e combinações que existem nas variações.
+function fotoVariacaoDe(p, opcoes, variantes, imagens) {
+  const fonte = p.foto_variacao;
+  if (!fonte || typeof fonte !== 'object') return null;
+  const validas = new Set(variantes.map((v) => chaveFotoVariacao(opcoes, v.valores)).filter(Boolean));
+  const saida = {};
+  for (const [chave, url] of Object.entries(fonte)) {
+    const u = urlFoto(url);
+    if (validas.has(chave) && u && imagens.includes(u)) saida[chave] = u;
+  }
   return Object.keys(saida).length ? saida : null;
 }
 

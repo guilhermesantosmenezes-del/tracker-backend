@@ -2216,6 +2216,32 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     if (!p.destaques_por_modelo[modelo]) p.destaques_por_modelo[modelo] = destaquesPadraoDoModelo(p, modelo);
     return p.destaques_por_modelo[modelo];
   };
+  // Foto de cada variação: o cliente escolhe cor/modelo e a loja mostra esta foto primeiro.
+  const chaveFoto = (valores) => p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
+  const combinacoesFoto = () => {
+    const vistas = new Map();
+    for (const v of p.variantes) {
+      const chave = chaveFoto(v.valores);
+      if (chave && !vistas.has(chave)) vistas.set(chave, p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) ? '' : v.valores[i])).filter(Boolean).join(' · '));
+    }
+    return [...vistas];
+  };
+  const secaoFotoVariacao = () => {
+    const fotos = p.imagens.filter((src) => !src.startsWith('enviando:'));
+    const combos = combinacoesFoto();
+    if (!combos.length || fotos.length < 2) return '';
+    const mapa = p.foto_variacao || {};
+    return `<section class="secao">
+      <div class="titulo-secao"><h2>Foto de cada variação</h2></div>
+      <div class="cartao">
+        <p class="nota" style="margin:0 0 4px">Toque na foto que aparece primeiro quando o cliente escolhe cada opção. Toque de novo para tirar. Sem escolha, fica a ordem normal das fotos.</p>
+        ${combos.map(([chave, rotulo]) => `<div class="foto-variacao">
+          <b>${esc(rotulo)}</b>
+          <div class="fotos-mini" role="group" aria-label="Foto de ${esc(rotulo)}">${fotos.map((src, i) => `<button type="button" data-foto-var="${esc(chave)}" data-src="${esc(src)}" aria-pressed="${mapa[chave] === src}" aria-label="Foto ${i + 1}"><img src="${esc(foto(src))}" alt="" loading="lazy"></button>`).join('')}</div>
+        </div>`).join('')}
+      </div>
+    </section>`;
+  };
   const etiquetaEstoque = () => (p.esgotado ? 'produto esgotado' : `${p.variantes.filter((v) => !varianteEsgotada(p, v)).length} de ${p.variantes.length} à venda`);
   const desenhar = () => {
     if (!viva()) return;
@@ -2230,6 +2256,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         <button type="button" class="foto-nova" id="add-foto"><b>+</b>Adicionar foto</button>
       </div>
       <p class="nota" style="margin:2px 2px 0">A primeira foto é a capa. Toque na ★ para trocar.</p>
+      ${secaoFotoVariacao()}
 
       <div class="cartao secao">
         <label class="campo" style="margin-top:0"><span>Nome</span><input class="entrada" data-campo="nome" value="${esc(p.nome)}" placeholder="Ex.: Reign in Hell" required></label>
@@ -2534,6 +2561,14 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         desenhar();
       }
     });
+    $$('[data-foto-var]').forEach((b) => b.addEventListener('click', () => {
+      const { fotoVar: chave, src } = b.dataset;
+      p.foto_variacao = { ...(p.foto_variacao || {}) };
+      if (p.foto_variacao[chave] === src) delete p.foto_variacao[chave]; else p.foto_variacao[chave] = src;
+      $$('[data-foto-var]').forEach((x) => { if (x.dataset.fotoVar === chave) x.setAttribute('aria-pressed', String(p.foto_variacao[chave] === x.dataset.src)); });
+      mudou = true;
+      vibrar();
+    }));
     $$('[data-tirar]').forEach((b) => b.addEventListener('click', () => {
       p.imagens.splice(Number(b.dataset.tirar), 1);
       p.miniatura = p.imagens[0] || '';
@@ -2574,6 +2609,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       if (!envio.brinde || envio.variantes.length < 2) envio.variantes.forEach((v) => { v.brinde = undefined; });
       delete envio.precosPorModelo;
       if (!envio.miniatura || !envio.imagens.includes(envio.miniatura)) envio.miniatura = envio.imagens[0] || '';
+      if (envio.foto_variacao) {
+        const validas = new Set(envio.variantes.map((v) => chaveFoto(v.valores)));
+        envio.foto_variacao = Object.fromEntries(Object.entries(envio.foto_variacao).filter(([k, src]) => validas.has(k) && envio.imagens.includes(src)));
+      }
       if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
       const base = slug(envio.nome);
       const idFinal = ehNovo ? (base.startsWith(envio.categoria) ? base : `${envio.categoria}-${base}`) : p.id;
