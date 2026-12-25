@@ -721,3 +721,14 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 .preco-antigo { color: var(--cinza); font-weight: 400; text-decoration-thickness: 1px; margin-right: .25em; font-size: .78em; }
 .selo-produto { display: inline-block; margin: 10px 0 2px; font: 700 12px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--preto); background: var(--destaque); padding: 7px 12px 6px; }
 .carrinho-linha s { color: var(--cinza); font-weight: 400; margin-right: .25em; }
+
+/* Conteúdo que o servidor já manda no HTML (para o Google). Fica na tela só até a loja carregar. */
+.seo-pagina, .seo-peca { max-width: 1100px; margin: 0 auto; padding: calc(var(--altura-topo, 120px) + 24px) 20px 48px; }
+.seo-peca img { display: block; width: 100%; max-width: 520px; height: auto; margin: 16px 0; }
+.seo-peca img + img { display: none; }
+.seo-nav { font-size: .85rem; opacity: .75; margin-bottom: 12px; }
+.seo-nav a { color: inherit; }
+.seo-preco { color: var(--destaque, #e8c547); font-size: 1.3rem; }
+.seo-lista { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+.seo-lista a { color: inherit; text-decoration: none; display: block; }
+.seo-lista img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; }

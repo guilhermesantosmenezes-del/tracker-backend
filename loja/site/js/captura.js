@@ -16,7 +16,8 @@ const OFERTA = {
 
 const jaViu = () => { try { return !!localStorage.getItem(CHAVE); } catch { return true; } };
 const marcar = (estado) => { try { localStorage.setItem(CHAVE, JSON.stringify({ estado, em: new Date().toISOString() })); } catch { /* modo privado */ } };
-const rotaBloqueada = () => /^#\/(carrinho|checkout|obrigado|admin|eu-collection)/.test(location.hash)
+const rotaDaPagina = () => location.hash || `#${location.pathname}`; // /p/<id> sem # também é página de peça
+const rotaBloqueada = () => /^#\/(carrinho|checkout|obrigado|admin|eu-collection)/.test(rotaDaPagina())
   || document.querySelector('meta[name="robots"][content*="noindex"]')
   || new URLSearchParams(location.search).has('previa');
 const ehCelular = () => matchMedia('(max-width: 860px), (pointer: coarse)').matches;
@@ -59,7 +60,7 @@ function montar(html, classe) {
   // Foi para o carrinho ou checkout: sai da frente. Na página do produto (barra de compra) a barrinha se esconde.
   caixa._rota = () => {
     if (rotaBloqueada()) { caixa.remove(); document.body.classList.remove('com-barra'); return; }
-    const naBarraDeCompra = classe === 'captura-barra' && location.hash.startsWith('#/p/');
+    const naBarraDeCompra = classe === 'captura-barra' && rotaDaPagina().startsWith('#/p/');
     caixa.hidden = naBarraDeCompra;
     document.body.classList.toggle('com-barra', classe === 'captura-barra' && !naBarraDeCompra);
   };
@@ -99,7 +100,7 @@ export function iniciarCaptura() {
   if (jaViu()) return;
   if (ehCelular()) {
     const aoRolar = () => {
-      if (window.scrollY < ROLAGEM_CELULAR || rotaBloqueada() || location.hash.startsWith('#/p/')) return;
+      if (window.scrollY < ROLAGEM_CELULAR || rotaBloqueada() || rotaDaPagina().startsWith('#/p/')) return;
       window.removeEventListener('scroll', aoRolar);
       mostrarBarra();
     };

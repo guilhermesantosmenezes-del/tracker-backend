@@ -4,10 +4,10 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#222222">
-  <title>PARANOIA — Bad Vibes</title>
+  <title>PARANOIA: camisetas streetwear com estampas autorais</title>
   <meta name="description" content="PARANOIA. bad days, todos os dias. Camisetas com estampas autorais, básicas e oversized. Envio para todo o Brasil.">
   <meta property="og:title" content="PARANOIA — Bad Vibes">
-  <meta property="og:image" content="img/capa/capa-computador.webp">
+  <meta property="og:image" content="https://suaparanoia.com.br/img/capa/capa-computador.webp">
   <link rel="icon" href="img/logo.png">
   <link rel="preload" href="fonts/manufacturing-consent-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,7 +20,7 @@
   <script>
     // Carrega já a foto principal da página aberta, sem esperar o catálogo.
     (function () {
-      var h = location.hash, m = h.match(/^#\/p\/([a-z0-9-]+)/), src = '', srcset = '', sizes = '';
+      var h = location.hash || (/^\/(p|c)\//.test(location.pathname) ? '#' + location.pathname : ''), m = h.match(/^#\/p\/([a-z0-9-]+)/), src = '', srcset = '', sizes = '';
       if (!h || h === '#/' || h === '#') { if (matchMedia('(min-width: 861px)').matches) src = 'img/capa/capa-computador.webp'; else { src = 'img/capa/capa-celular.webp'; srcset = 'img/capa/capa-celular-480.webp 480w, ' + src + ' 720w'; sizes = '100vw'; } }
       else if (m) { src = 'img/produtos/' + m[1] + '-1.webp'; srcset = 'img/produtos/' + m[1] + '-1-p.webp 480w, ' + src + ' 960w'; sizes = '(max-width: 860px) 100vw, 50vw'; }
       if (!src) return;
@@ -62,10 +62,10 @@
   <nav class="gaveta" id="gaveta" aria-label="Menu" hidden>
     <button type="button" class="gaveta-fechar" id="gaveta-fechar" aria-label="Fechar menu">✕</button>
     <a href="#/">Início</a>
-    <a href="#/c/camiseta">Camisetas</a>
-    <a href="#/c/moletom">Moletons</a>
-    <a href="#/c/manga-longa">Manga longa</a>
-    <a href="#/c/acessorio">Acessórios</a>
+    <a href="/c/camiseta">Camisetas</a>
+    <a href="/c/moletom">Moletons</a>
+    <a href="/c/manga-longa">Manga longa</a>
+    <a href="/c/acessorio">Acessórios</a>
     <a href="#/conta" id="gaveta-conta">Entrar</a>
     <a href="#/carrinho">Carrinho</a>
     <a href="#/sobre">Sobre</a>
