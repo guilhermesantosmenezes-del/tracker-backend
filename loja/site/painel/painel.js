@@ -2238,7 +2238,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     const vistas = new Map();
     for (const v of p.variantes) {
       const chave = chaveFoto(v.valores);
-      if (chave && !vistas.has(chave)) vistas.set(chave, p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) ? '' : v.valores[i])).filter(Boolean).join(' · '));
+      if (chave && !vistas.has(chave)) vistas.set(chave, p.opcoes.map((o, i) => (/tamanho/i.test(o.nome) ? '' : v.valores[i])).filter(Boolean).join(' · ').replace(/\s*\/\s*/g, ' / '));
     }
     return [...vistas];
   };
