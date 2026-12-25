@@ -715,3 +715,4 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 .parcela-mais { display: grid; gap: 6px; font-size: 13px; color: var(--cinza); }
 .botao-google { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 400px; min-height: 48px; padding: 0 18px; border: 0; background: #fff; color: #1f1f1f; font: 600 15px var(--texto); cursor: pointer; }
 .botao-google:hover { background: #f1f1f1; }
+.nota-gramatura { margin: 8px 0 0; }

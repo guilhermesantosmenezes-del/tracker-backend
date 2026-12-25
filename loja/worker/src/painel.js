@@ -227,6 +227,8 @@ function normalizarProduto(id, p) {
     ...(p.url_nuvemshop ? { url_nuvemshop: texto(p.url_nuvemshop, 300) } : {}),
     ...(p.oculto ? { oculto: true } : {}),
     ...(p.esgotado ? { esgotado: true } : {}),
+    // Oversized em 170 g e 240 g (o cliente escolhe; mesmo preço).
+    ...(p.gramaturas && p.categoria === 'camiseta' ? { gramaturas: true } : {}),
     ...(p.categoria === 'acessorio' && slug(p.subcategoria) ? { subcategoria: slug(p.subcategoria) } : {}),
     ...(destaquesDe(p.destaques).length ? { destaques: destaquesDe(p.destaques) } : {}),
     ...(destaquesPorModeloDe(p, opcoes) ? { destaques_por_modelo: destaquesPorModeloDe(p, opcoes) } : {}),
@@ -297,7 +299,7 @@ export async function baixarEstoque(env, itens) {
   let mudou = false;
   for (const item of itens) {
     const produto = atual.produtos.find((p) => p.id === item.id);
-    const variante = produto?.variantes.find((v) => v.id === item.variante);
+    const variante = produto?.variantes.find((v) => v.id === String(item.variante).split('~')[0]);
     if (!variante || typeof variante.estoque !== 'number') continue;
     variante.estoque = Math.max(0, variante.estoque - (Number(item.qtd) || 1));
     mudou = true;

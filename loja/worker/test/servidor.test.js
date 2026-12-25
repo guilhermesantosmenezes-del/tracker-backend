@@ -386,3 +386,20 @@ test('frete: só os serviços de FRETE_SERVICOS aparecem', async () => {
   const { opcoes } = await (await chamar('/api/frete', { itens, destino: { pais: 'BR', cep: '01310100' } }, env)).json();
   assert.deepEqual(opcoes.map((o) => o.id), ['me-3']);
 });
+
+test('gramatura ligada: Oversized preta sem 170 g / 240 g é recusada; com a escolha passa e vai para o nome', async () => {
+  const kv = kvFalso();
+  const cat = structuredClone(catalogo);
+  const rih = cat.produtos.find((p) => p.id === 'camiseta-reign-in-hell');
+  rih.gramaturas = true;
+  await kv.put('catalogo', JSON.stringify(cat));
+  const v = rih.variantes.find((x) => x.valores.includes('M') && x.valores.includes('Oversized')).id;
+  const sem = await chamar('/api/frete', { itens: [{ id: rih.id, variante: v, qtd: 1 }], destino: { cep: '30140071' } }, { PEDIDOS: kv });
+  assert.equal(sem.status, 400);
+  assert.match((await sem.json()).erro, /gramatura/);
+  const com = await chamar('/api/frete', { itens: [{ id: rih.id, variante: `${v}~170g`, qtd: 1 }], destino: { cep: '30140071' } }, { PEDIDOS: kv });
+  assert.equal(com.status, 200);
+  const basica = rih.variantes.find((x) => x.valores.includes('M') && x.valores.includes('Básica')).id;
+  const b = await chamar('/api/frete', { itens: [{ id: rih.id, variante: basica, qtd: 1 }], destino: { cep: '30140071' } }, { PEDIDOS: kv });
+  assert.equal(b.status, 200);
+});

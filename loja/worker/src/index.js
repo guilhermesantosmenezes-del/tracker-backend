@@ -18,7 +18,7 @@ import { avisarCliente, enviarEmail, LOGO_EMAIL, CNPJ, ENDERECO } from './emails
 import tabelaFrete from '../../site/frete-tabela.json' with { type: 'json' };
 import {
   limparCep, freteBrasilTabela, freteInternacionalTabela, arredondar, comRetirada,
-  calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante,
+  calcularCarrinho, aplicarFreteGratis, moedaDoPais, acharVariante, temGramatura,
   ehDaEuropa, freteEuropaTabela, somarEnvioDoBrasil,
 } from '../../site/js/frete-calc.js';
 import { ErroCliente, json } from './comum.js';
@@ -599,6 +599,7 @@ function validarItens(itens) {
     const variante = acharVariante(produto, item.variante);
     if (!variante) throw new ErroCliente(`Escolha tamanho, cor e modelo de ${produto.nome}.`);
     if (produto.esgotado) throw new ErroCliente(`${produto.nome} esgotou.`);
+    if (!String(item.variante).includes('~') && temGramatura(produto, variante.valores)) throw new ErroCliente(`Escolha a gramatura de ${produto.nome} (170 g ou 240 g).`);
     if (!variante.disponivel || variante.estoque === 0) throw new ErroCliente(`${produto.nome} (${variante.valores.join(', ')}) esgotou.`);
     const qtd = Math.trunc(Number(item.qtd));
     if (!(qtd >= 1 && qtd <= 10)) throw new ErroCliente('Quantidade inválida.');

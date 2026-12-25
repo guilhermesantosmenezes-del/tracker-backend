@@ -2174,6 +2174,13 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         </div>
       </section>
 
+      ${p.categoria === 'camiseta' && (idxModelo >= 0 ? p.opcoes[idxModelo].valores.some((m) => /oversized/i.test(m)) : /oversized/i.test(p.nome_completo || p.nome || '')) ? `<section class="secao">
+        <div class="titulo-secao"><h2>Gramatura</h2></div>
+        <div class="cartao">
+          <label class="chave" style="padding:2px 0"><span class="rotulo"><b>Oversized em 170 g e 240 g</b><small>O cliente escolhe a gramatura na Oversized off white, marrom e preta, com o mesmo preço. A escolha aparece no pedido.</small></span><input type="checkbox" id="gramaturas" ${p.gramaturas ? 'checked' : ''}></label>
+        </div>
+      </section>` : ''}
+
       <section class="secao">
         <div class="titulo-secao"><h2>Estoque</h2><span class="etiqueta" id="etiqueta-estoque">${etiquetaEstoque()}</span></div>
         <div class="cartao">
@@ -2284,6 +2291,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       $(`[data-zerou="${el.dataset.qtd}"]`).hidden = v.estoque !== 0;
       recontar();
     }));
+    $('#gramaturas')?.addEventListener('change', (e) => {
+      if (e.target.checked) p.gramaturas = true; else delete p.gramaturas;
+      vibrar();
+    });
     $('#esgotado').addEventListener('change', (e) => {
       if (e.target.checked) p.esgotado = true; else delete p.esgotado;
       $('#lista-estoque').classList.toggle('apagado', !!p.esgotado);

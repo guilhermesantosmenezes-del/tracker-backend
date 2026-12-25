@@ -3,7 +3,7 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde } from './frete-calc.js';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS } from './frete-calc.js';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js';
@@ -292,6 +292,8 @@ function ligarEscolhaRapida(raiz) {
       const v = p.opcoes.length ? p.variantes.find((x) => x.valores.every((val, i) => val === escolha[i])) : p.variantes[0];
       if (!v || !aVenda(p, v)) { erro.textContent = 'Essa combinação esgotou.'; erro.hidden = false; return; }
       if (conflitoDeLoja(p)) { erro.textContent = conflitoDeLoja(p); erro.hidden = false; return; }
+      // 170 g ou 240 g: a escolha fica na página da peça.
+      if (temGramatura(p, escolha)) { location.hash = `#/p/${p.id}`; avisar('Escolha a gramatura: 170 g ou 240 g.'); return; }
       adicionarItem(p, v);
       b.textContent = 'Adicionado';
       setTimeout(() => { b.textContent = 'Adicionar ao carrinho'; }, 1600);
@@ -439,7 +441,7 @@ function paginaInicial() {
     modelos: (s) => `<section class="secao modelos" data-secao="modelos">
       <div class="secao-titulo"><h2>${esc(s.titulo)}</h2></div>
       <div class="modelos-grade">
-        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.malha.Oversized || '').replace(' ', ' ')}</p><p>Mais encorpada, corte largo, gola canelada de 2,7 cm.</p></div>
+        <div><h3>Oversized</h3><p class="modelos-malha">Malha ${esc(estado.produtos.some((x) => x.gramaturas && !x.oculto) ? '170 g ou 240 g' : estado.malha.Oversized || '').replace(/ g/g, ' g')}</p><p>Mais encorpada, corte largo, gola canelada de 2,7 cm.</p></div>
         <div><h3>Básica</h3><p class="modelos-malha">Malha ${esc(estado.malha['Básica'] || '').replace(' ', ' ')}</p><p>Mais leve, corte tradicional.</p></div>
         <ul class="qualidade">${estado.qualidade.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d)}</li>`).join('')}</ul>
       </div>
@@ -706,13 +708,13 @@ function desenharDestaques(p, modelo) {
   const $d = document.getElementById('destaques');
   if ($d) {
     $d.hidden = !boxes.length;
-    $d.innerHTML = boxes.map(([t, d]) => `<li><strong>${esc(t)}</strong>${esc(d || '')}</li>`).join('');
+    $d.innerHTML = boxes.map(([t, d]) => `<li><strong>${esc(textoComGramaturas(p, t))}</strong>${esc(textoComGramaturas(p, d || ''))}</li>`).join('');
   }
   const ficha = [...(p.ficha_tecnica || []), ...(camiseta ? estado.fichaPorModelo[modelo] || [] : [])];
   const $f = document.getElementById('ficha');
   if ($f) {
     $f.hidden = !ficha.length;
-    document.getElementById('ficha-lista').innerHTML = ficha.map((t) => `<li>${esc(t)}</li>`).join('');
+    document.getElementById('ficha-lista').innerHTML = ficha.map((t) => `<li>${esc(textoComGramaturas(p, t))}</li>`).join('');
   }
 }
 
@@ -758,7 +760,14 @@ function paginaProduto(id) {
     if (/tamanho/i.test(o.nome)) return '';
     return o.valores.find((val) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === val)) || '';
   });
-  const varianteEscolhida = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
+  const varianteBase = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
+  // Oversized com 170 g / 240 g ligado no app: o cliente escolhe (sem opção pré-marcada).
+  let gramatura = '';
+  const pedeGramatura = () => temGramatura(p, escolha);
+  const varianteEscolhida = () => {
+    const v = varianteBase();
+    return v && pedeGramatura() && gramatura ? acharVariante(p, `${v.id}~${gramatura}`) : v;
+  };
   const temEstoque = (i, valor) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === valor && v.valores.every((val, j) => j === i || !escolha[j] || /tamanho/i.test(p.opcoes[j].nome) || val === escolha[j]));
 
   const { tipo, nome } = partesDoNome(p);
@@ -796,7 +805,7 @@ function paginaProduto(id) {
           <div id="resultado-frete"></div>
           <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
         </div>`}
-        ${p.descricao ? `<p class="descricao">${esc(p.descricao).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
+        ${p.descricao ? `<p class="descricao">${esc(textoComGramaturas(p, p.descricao)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')}</p>` : ''}
         <details class="ficha" id="ficha" hidden><summary>Ficha técnica</summary><ul id="ficha-lista"></ul></details>
       </div>
     </section>
@@ -815,20 +824,33 @@ function paginaProduto(id) {
     });
   };
   ajustarAoModelo();
+  const blocoGramatura = () => (pedeGramatura() ? `
+      <div class="linha-rotulo"><span class="rotulo" id="rotulo-gramatura">Gramatura${gramatura ? `: <b>${gramatura.replace('g', ' g')}</b>` : ''}</span></div>
+      <div class="tamanhos" role="group" aria-labelledby="rotulo-gramatura">
+        ${GRAMATURAS.map((g) => `<button type="button" data-gramatura="${g}" data-som="tecla" aria-pressed="${gramatura === g}">${g.replace('g', ' g')}</button>`).join('')}
+      </div>
+      <p class="nota nota-gramatura">170 g: mais leve e fresca. 240 g: mais grossa e encorpada. Mesmo preço.</p>` : '');
   const desenharOpcoes = () => {
+    const iTam = ordem.find((i) => /tamanho/i.test(p.opcoes[i].nome));
     document.getElementById('opcoes').innerHTML = ordem.map((i) => {
       const o = p.opcoes[i];
       const tamanho = /tamanho/i.test(o.nome);
       const doModelo = iMod >= 0 && i !== iMod && !tamanho && escolha[iMod] ? ` da ${esc(bonito(escolha[iMod]))}` : '';
       const valores = o.valores.filter((val) => tamanho || existe(i, val));
-      return `
+      return `${i === iTam ? blocoGramatura() : ''}
       <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${doModelo}${escolha[i] && valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
 </div>
       <div class="tamanhos" role="group" aria-labelledby="rotulo-op-${i}">
         ${valores.map((val) => `<button type="button" data-op="${i}" data-valor="${esc(val)}" data-som="tecla" aria-pressed="${escolha[i] === val}" ${temEstoque(i, val) ? '' : `class="esgotado" aria-label="${esc(bonito(val))}, esgotado"`}>${esc(bonito(val))}</button>`).join('')}
       </div>`;
-    }).join('');
+    }).join('') + (iTam === undefined ? blocoGramatura() : '');
     document.querySelectorAll('#opcoes button').forEach((b) => b.addEventListener('click', () => {
+      if (b.dataset.gramatura) {
+        gramatura = b.dataset.gramatura;
+        document.getElementById('erro-escolha').hidden = true;
+        desenharOpcoes();
+        return;
+      }
       escolha[Number(b.dataset.op)] = b.dataset.valor;
       if (Number(b.dataset.op) === iMod) ajustarAoModelo();
       document.getElementById('erro-escolha').hidden = true;
@@ -846,7 +868,7 @@ function paginaProduto(id) {
   };
   desenharOpcoes();
 
-  const faltando = () => p.opcoes.find((o, i) => !escolha[i]);
+  const faltando = () => p.opcoes.find((o, i) => !escolha[i]) || (pedeGramatura() && !gramatura ? { nome: 'a gramatura (170 g ou 240 g)' } : null);
   const adicionar = () => {
     const falta = faltando();
     const erro = document.getElementById('erro-escolha');

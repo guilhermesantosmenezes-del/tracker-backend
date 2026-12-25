@@ -34,7 +34,7 @@ async function entrarNaFila(env, corpo) {
   if (corpo.consentimento !== true) throw new ErroCliente('Marque que aceita receber o aviso por e-mail.');
   const catalogo = await catalogoAtual(env);
   const produto = catalogo.produtos.find((p) => p.id === corpo.produto && !p.oculto);
-  const variante = produto?.variantes.find((v) => v.id === corpo.variante);
+  const variante = produto?.variantes.find((v) => v.id === String(corpo.variante).split('~')[0]);
   if (!variante) throw new ErroCliente('Peça não encontrada.');
   if (variante.disponivel) throw new ErroCliente('Essa opção já está disponível. É só comprar.');
   const chave = chaveFila(produto.id, variante.id);

@@ -28,8 +28,33 @@ function zonaDoPais(tabela, codigo) {
 }
 
 // Acha a variação (tamanho / cor / modelo) de um produto pelo id.
+// Gramatura 170 g / 240 g na Oversized fica no fim do id: "<variante>~170g".
 export function acharVariante(produto, idVariante) {
-  return produto?.variantes.find((v) => v.id === String(idVariante));
+  const [base, gramatura] = String(idVariante ?? '').split('~');
+  const v = produto?.variantes.find((x) => x.id === base);
+  if (!v || gramatura === undefined) return v;
+  if (!GRAMATURAS.includes(gramatura) || !temGramatura(produto, v.valores)) return undefined;
+  return { ...v, id: `${base}~${gramatura}`, valores: [...v.valores, gramatura.replace('g', ' g')] };
+}
+
+// Gramatura: Guilherme liga por produto no app (produto.gramaturas). Vale só na Oversized e só nas
+// cores que o fornecedor tem nas duas malhas (off white, marrom e preta). O preço é o mesmo.
+export const GRAMATURAS = ['170g', '240g'];
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+export function temGramatura(produto, valores = []) {
+  if (!produto?.gramaturas) return false;
+  const nomes = produto.opcoes.map((o) => semAcento(o.nome));
+  const iMod = nomes.indexOf('modelo');
+  const iCor = nomes.findIndex((n) => n.startsWith('cor'));
+  const modelo = iMod >= 0 ? valores[iMod] : produto.nome_completo || produto.nome;
+  if (!/oversized/.test(semAcento(modelo))) return false;
+  return iCor < 0 || /^(off|pret|marrom)/.test(semAcento(valores[iCor]));
+}
+
+// Textos do produto com a gramatura ligada: "240 g" vira "170 g ou 240 g".
+export function textoComGramaturas(produto, texto) {
+  if (!produto?.gramaturas || !texto) return texto;
+  return String(texto).replace(/(^|[^\d])240 ?g(?!\w)/g, (_, antes) => `${antes}170 g ou 240 g`);
 }
 
 export function precoVariante(variante, moeda = 'BRL') {
