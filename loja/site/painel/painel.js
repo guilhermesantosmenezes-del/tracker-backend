@@ -2241,8 +2241,7 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
         <label class="chave" style="margin-top:6px"><span class="rotulo">Mostrar na loja<small>Desligado, o produto fica escondido e ninguém compra.</small></span><input type="checkbox" data-campo="visivel" ${p.oculto ? '' : 'checked'}></label>
         <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Em breve</b><small>Aparece na loja com a tag “Em breve”, mas ninguém compra. Quem deixar o e-mail recebe aviso quando você desligar.</small></span><input type="checkbox" id="em-breve" ${p.em_breve ? 'checked' : ''}></label>
         <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Novidade</b><small>Mostra a tag “Novidade” na loja. Não muda preço nem venda.</small></span><input type="checkbox" id="novidade" ${p.novidade ? 'checked' : ''}></label>
-        <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Promoção</b><small>Mostra a tag na loja. Com desconto, o preço antigo aparece riscado e o carrinho cobra o novo.</small></span><input type="checkbox" id="promocao" ${p.promocao ? 'checked' : ''}></label>
-        <label class="campo" id="campo-promocao" ${p.promocao ? '' : 'hidden'}><span>Desconto da promoção (%) · em branco = usa o “De (riscado)” do preço</span><div class="prefixo"><i>%</i><input class="entrada" inputmode="numeric" id="promocao-pct" value="${p.promocao?.percentual || ''}" placeholder="Ex.: 20"></div></label>
+        <label class="chave" style="margin-top:6px"><span class="rotulo"><b>Promoção</b><small>Mostra a tag na loja. Se o preço tiver o “De (riscado)” preenchido, ele aparece riscado ao lado do preço.</small></span><input type="checkbox" id="promocao" ${p.promocao ? 'checked' : ''}></label>
       </div>
 
       <section class="secao">
@@ -2399,14 +2398,8 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       vibrar();
     });
     $('#promocao').addEventListener('change', (e) => {
-      if (e.target.checked) p.promocao = { percentual: Number($('#promocao-pct').value) || 0 }; else delete p.promocao;
-      $('#campo-promocao').hidden = !e.target.checked;
+      if (e.target.checked) p.promocao = { percentual: 0 }; else delete p.promocao;
       vibrar();
-    });
-    $('#promocao-pct').addEventListener('input', (e) => {
-      const limpo = e.target.value.replace(/\D/g, '').slice(0, 2);
-      if (limpo !== e.target.value) e.target.value = limpo;
-      if (p.promocao) p.promocao = { percentual: Number(limpo) || 0 };
     });
     $('#gramaturas')?.addEventListener('change', (e) => {
       if (e.target.checked) p.gramaturas = true; else delete p.gramaturas;
