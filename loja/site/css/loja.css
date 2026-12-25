@@ -732,3 +732,21 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .capa:first-child { 
 .seo-lista { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
 .seo-lista a { color: inherit; text-decoration: none; display: block; }
 .seo-lista img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; }
+/* Foto ampliada do produto */
+.produto-fotos img { cursor: zoom-in; }
+html.visor-aberto, html.visor-aberto body { overflow: hidden; }
+.visor { position: fixed; inset: 0; z-index: 1000; background: rgba(18, 18, 18, .97); animation: visor-entra .2s ease-out; }
+.visor.saindo { opacity: 0; transition: opacity .18s ease-in; }
+@keyframes visor-entra { from { opacity: 0; } to { opacity: 1; } }
+.visor-trilho { display: flex; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+.visor-trilho::-webkit-scrollbar { display: none; }
+.visor-trilho figure { flex: 0 0 100%; height: 100%; margin: 0; display: flex; align-items: center; justify-content: center; scroll-snap-align: center; padding: 56px 12px; box-sizing: border-box; }
+.visor-trilho img { max-width: 100%; max-height: 100%; object-fit: contain; touch-action: pinch-zoom pan-x pan-y; }
+.visor-fechar { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--preto-2); color: var(--branco); font-size: 30px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+.visor-fechar:hover, .visor-seta:hover { background: var(--destaque); color: var(--preto); }
+.visor-contador { position: fixed; top: max(24px, calc(env(safe-area-inset-top) + 12px)); left: 50%; transform: translateX(-50%); font: 700 13px/1 var(--mono); letter-spacing: .12em; color: var(--branco); }
+.visor-seta { position: fixed; top: 50%; transform: translateY(-50%); width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--preto-2); color: var(--branco); font-size: 34px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding-bottom: 4px; }
+.visor-seta.ant { left: 16px; }
+.visor-seta.prox { right: 16px; }
+@media (max-width: 860px) { .visor-seta { display: none; } .visor-trilho figure { padding: 64px 0; } }
+@media (prefers-reduced-motion: reduce) { .visor { animation: none; } }

@@ -273,7 +273,7 @@ function destaquesPorModeloDe(p, opcoes) {
 function fotoVariacaoDe(p, opcoes, variantes, imagens) {
   const fonte = p.foto_variacao;
   if (!fonte || typeof fonte !== 'object') return null;
-  const validas = new Set(variantes.map((v) => chaveFotoVariacao(opcoes, v.valores)).filter(Boolean));
+  const validas = new Set(variantes.flatMap((v) => [chaveFotoVariacao(opcoes, v.valores), chaveFotoVariacao(opcoes, v.valores, true)]).filter(Boolean));
   const saida = {};
   for (const [chave, url] of Object.entries(fonte)) {
     const u = urlFoto(url);

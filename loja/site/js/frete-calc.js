@@ -38,14 +38,15 @@ export function acharVariante(produto, idVariante) {
 }
 
 // Foto de cada variação (Guilherme escolhe no app): produto.foto_variacao = { chave: url }.
-// A chave junta as opções que não são tamanho, como "Cor=Preta|Modelo=Oversized".
-export function chaveFotoVariacao(opcoes = [], valores = []) {
-  return opcoes.map((o, i) => (/tamanho/i.test(o.nome) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
+// A chave junta as opções que não são tamanho nem modelo, como "Cor=Preta": a mesma foto vale
+// para a Básica e a Oversized (escolha dele, 25/12). Chaves antigas com "|Modelo=..." ainda valem.
+export function chaveFotoVariacao(opcoes = [], valores = [], comModelo = false) {
+  return opcoes.map((o, i) => (/tamanho/i.test(o.nome) || (!comModelo && /^modelo$/i.test(o.nome)) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
 }
 export function fotoDaVariacao(produto, valores = []) {
   const mapa = produto?.foto_variacao;
   if (!mapa) return '';
-  const url = mapa[chaveFotoVariacao(produto.opcoes, valores)];
+  const url = mapa[chaveFotoVariacao(produto.opcoes, valores)] || mapa[chaveFotoVariacao(produto.opcoes, valores, true)];
   return url && produto.imagens?.includes(url) ? url : '';
 }
 
