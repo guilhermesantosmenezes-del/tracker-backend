@@ -1,4 +1,4 @@
-import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798238100';
+import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798238500';
 // Conversa com o servidor da loja. Sem servidor configurado, usa uma loja de demonstração
 // guardada só neste aparelho, para dar para testar o app antes de publicar.
 

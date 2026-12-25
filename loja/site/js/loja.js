@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao } from './frete-calc.js?v=1798238100';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao } from './frete-calc.js?v=1798238500';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798238100';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798238500';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -2031,6 +2031,55 @@ const TERMOS = `
   <p><strong>Conta.</strong> Você é responsável pelos dados que informa e pela sua senha. Seus dados são tratados como na <a href="#/privacidade">Política de privacidade</a>.</p>
   <p><strong>Contato.</strong> Qualquer problema, fale com a gente pelo e-mail ou WhatsApp acima antes de tudo.</p>
   <p class="nota">Atualizados em 13/12/2026.</p>`;
+
+// Foto ampliada (Guilherme, 25/12): tocar numa foto do produto abre ela por cima da página, com X para fechar.
+// Arrastar ou setas passam as fotos; Esc, X ou tocar fora fecham.
+function abrirVisor(fotos, inicio) {
+  const visor = document.createElement('div');
+  visor.className = 'visor';
+  visor.setAttribute('role', 'dialog');
+  visor.setAttribute('aria-modal', 'true');
+  visor.setAttribute('aria-label', 'Fotos do produto');
+  visor.innerHTML = `
+    <div class="visor-trilho">${fotos.map((f) => `<figure><img src="${esc(f.src)}" alt="${esc(f.alt)}" decoding="async"></figure>`).join('')}</div>
+    <span class="visor-contador" aria-live="polite"></span>
+    <button type="button" class="visor-fechar" aria-label="Fechar">&times;</button>
+    ${fotos.length > 1 ? '<button type="button" class="visor-seta ant" aria-label="Foto anterior">&#8249;</button><button type="button" class="visor-seta prox" aria-label="Próxima foto">&#8250;</button>' : ''}`;
+  document.body.appendChild(visor);
+  document.documentElement.classList.add('visor-aberto');
+  const trilho = visor.querySelector('.visor-trilho');
+  const contador = visor.querySelector('.visor-contador');
+  const atual = () => Math.round(trilho.scrollLeft / trilho.clientWidth);
+  const marcar = () => { contador.textContent = fotos.length > 1 ? `${atual() + 1} / ${fotos.length}` : ''; };
+  const ir = (i, suave = true) => trilho.scrollTo({ left: Math.max(0, Math.min(fotos.length - 1, i)) * trilho.clientWidth, behavior: suave ? 'smooth' : 'instant' });
+  const fechar = () => {
+    document.removeEventListener('keydown', teclas);
+    window.removeEventListener('hashchange', fechar);
+    document.documentElement.classList.remove('visor-aberto');
+    visor.classList.add('saindo');
+    setTimeout(() => visor.remove(), 180);
+  };
+  const teclas = (e) => {
+    if (e.key === 'Escape') fechar();
+    else if (e.key === 'ArrowRight') ir(atual() + 1);
+    else if (e.key === 'ArrowLeft') ir(atual() - 1);
+  };
+  document.addEventListener('keydown', teclas);
+  window.addEventListener('hashchange', fechar);
+  trilho.addEventListener('scroll', marcar, { passive: true });
+  visor.querySelector('.visor-fechar').addEventListener('click', fechar);
+  visor.querySelector('.ant')?.addEventListener('click', () => ir(atual() - 1));
+  visor.querySelector('.prox')?.addEventListener('click', () => ir(atual() + 1));
+  // Tocar no fundo (fora da foto) fecha.
+  trilho.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') fechar(); });
+  requestAnimationFrame(() => { ir(inicio, false); marcar(); visor.querySelector('.visor-fechar').focus({ preventScroll: true }); });
+}
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('#produto-fotos img');
+  if (!img) return;
+  const todas = [...document.querySelectorAll('#produto-fotos img')];
+  abrirVisor(todas.map((i) => ({ src: i.getAttribute('src'), alt: i.alt })), todas.indexOf(img));
+});
 
 async function iniciar() {
   try {
