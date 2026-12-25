@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao } from './frete-calc.js?v=1798237195';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro } from './frete-calc.js?v=1798237693';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798237195';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798237693';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -476,6 +476,7 @@ function paginaInicial() {
   const vitrine = document.getElementById('vitrine-roupas');
   const mostrar = (cat, pagina, rolar) => {
     const { lista, atual, itens } = gradeDaPagina(cat, pagina);
+    try { sessionStorage.setItem('paranoia-vitrine', JSON.stringify({ cat, pagina: atual })); } catch { /* sem sessionStorage */ }
     vitrine.innerHTML = `${abasEstilo(cat, (c) => `#/c/${c}`, true)}
       <div class="grade paginada">${itens.map(card).join('')}</div>
       ${paginacao(lista.length, atual, (n) => `#/c/${cat}${n > 1 ? `?pagina=${n}` : ''}`)}`;
@@ -488,7 +489,12 @@ function paginaInicial() {
       else if (pag) { ev.preventDefault(); mostrar(cat, Number(pag.dataset.pagina), true); }
     };
   };
-  if (vitrine) mostrar(roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria, 1, false);
+  // Volta no estilo e na página em que a pessoa estava (ex.: saiu da página 2 para ver uma peça).
+  let salva = null;
+  try { salva = JSON.parse(sessionStorage.getItem('paranoia-vitrine') || 'null'); } catch { /* sem sessionStorage */ }
+  const padrao = roupas.some((p) => p.categoria === 'camiseta') ? 'camiseta' : roupas[0]?.categoria;
+  const valida = salva && roupas.some((p) => p.categoria === salva.cat);
+  if (vitrine) mostrar(valida ? salva.cat : padrao, valida ? Number(salva.pagina) || 1 : 1, false);
   ligarEscolhaRapida($conteudo.querySelector('#acessorios') || document.createElement('div'));
   ligarCapa();
   ligarContagem();
@@ -1647,7 +1653,13 @@ function paginaDaEuropa(caminho) {
 quandoTrocarIdioma(() => rotear());
 window.paranoiaSemTraducao = textosSemTraducao;
 
+// Altura da rolagem de cada lista (início e estilos), para voltar no mesmo lugar ao sair de uma peça.
+const alturas = new Map();
+let rotaAnterior = location.hash;
 function rotear() {
+  const deOnde = rotaAnterior;
+  rotaAnterior = location.hash;
+  if (!/^#\/p\//.test(deOnde)) alturas.set(deOnde || '#/', window.scrollY);
   // Guarda a página aberta: se a página recarregar sem o endereço (#), a pessoa volta para onde estava.
   try { if (location.hash && location.hash !== '#/') sessionStorage.setItem('paranoia-rota', location.hash); else sessionStorage.removeItem('paranoia-rota'); } catch { /* sem sessionStorage */ }
   const [caminho] = location.hash.replace(/^#/, '').split('?');
@@ -1683,6 +1695,8 @@ function rotear() {
   else paginaNaoEncontrada();
   registrar('pagina', caminho || '/');
   ligarEscolhaRapida($conteudo);
+  const altura = /^#\/p\//.test(deOnde) && alturas.get(location.hash || '#/');
+  if (altura) requestAnimationFrame(() => window.scrollTo({ top: altura, behavior: 'instant' }));
   aplicarIdioma(paginaDaEuropa(caminho));
   // Menu: marca onde a pessoa está.
   document.querySelectorAll('#gaveta a, .topo-menu a').forEach((l) => {
@@ -1992,8 +2006,9 @@ async function iniciar() {
   const lerCatalogo = () => (MODO_DEMO ? Promise.reject() : fetch(`${API}/api/catalogo`).then((r) => (r.ok ? r.json() : Promise.reject())))
     .catch(() => fetch('produtos.json').then((r) => r.json()));
   const [catalogo, tabela] = await Promise.all([lerCatalogo(), fetch('frete-tabela.json').then((r) => r.json())]);
-  // Promoção ligada no app: preço com desconto + preco_original. Ordem: a do app, com as Novidades primeiro.
-  estado.produtos = catalogo.produtos.map(comPromocao).map((p, i) => [p, i]).sort((a, b) => (b[0].novidade ? 1 : 0) - (a[0].novidade ? 1 : 0) || a[1] - b[1]).map(([p]) => p);
+  // Promoção ligada no app: preço com desconto + preco_original. Ordem: cadastro mais novo primeiro
+  // (ou a ordem salva à mão no app), sempre com as Novidades na frente.
+  estado.produtos = (catalogo.ordem_manual ? catalogo.produtos : ordenarPorCadastro(catalogo.produtos)).map(comPromocao).map((p, i) => [p, i]).sort((a, b) => (b[0].novidade ? 1 : 0) - (a[0].novidade ? 1 : 0) || a[1] - b[1]).map(([p]) => p);
   estado.regras = catalogo.regras;
   estado.layout = catalogo.layout || null; // capa editada no app (banners, texto, cores)
   aplicarMarca();

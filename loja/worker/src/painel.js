@@ -32,6 +32,7 @@ import { listaDeInscritos, marcarCupomUsado } from './inscricoes.js';
 import { listaDeClientes } from './clientes.js';
 import { lerCupons, salvarCupom, apagarCupom } from './cupons.js';
 import { avisarQuemEspera, esperas } from './estoque.js';
+import { ordenarPorCadastro } from '../../site/js/frete-calc.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
@@ -284,11 +285,18 @@ export function categoriasDeAcessorio(catalogo) {
 export async function salvarOrdem(env, corpo) {
   const ids = (Array.isArray(corpo?.ids) ? corpo.ids : []).map(String).slice(0, 2000);
   const atual = structuredClone(await catalogoAtual(env));
+  // "Voltar para a ordem por cadastro": tira a ordem manual (a loja ordena do mais novo para o mais antigo).
+  if (corpo?.porCadastro) {
+    delete atual.ordem_manual;
+    await gravarCatalogo(env, atual);
+    return { ids: ordenarPorCadastro(atual.produtos).map((p) => p.id), ordem_manual: false };
+  }
+  atual.ordem_manual = true;
   const pos = new Map(ids.map((id, i) => [id, i]));
   const antes = new Map(atual.produtos.map((p, i) => [p.id, i]));
   atual.produtos.sort((a, b) => (pos.get(a.id) ?? 1e6 + antes.get(a.id)) - (pos.get(b.id) ?? 1e6 + antes.get(b.id)));
   await gravarCatalogo(env, atual);
-  return { ids: atual.produtos.map((p) => p.id) };
+  return { ids: atual.produtos.map((p) => p.id), ordem_manual: true };
 }
 
 async function salvarCategorias(env, corpo) {

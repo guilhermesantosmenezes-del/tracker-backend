@@ -1,3 +1,4 @@
+import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798237693';
 // Conversa com o servidor da loja. Sem servidor configurado, usa uma loja de demonstração
 // guardada só neste aparelho, para dar para testar o app antes de publicar.
 
@@ -51,7 +52,7 @@ const real = {
   emailTeste: async (para) => chamar('/api/painel/email-teste', { metodo: 'POST', corpo: { para } }),
   salvarRegras: async (regras) => (await chamar('/api/painel/regras', { metodo: 'PUT', corpo: regras })).regras,
   salvarLayout: async (layout) => (await chamar('/api/painel/layout', { metodo: 'PUT', corpo: layout })).layout,
-  salvarOrdem: async (ids) => (await chamar('/api/painel/ordem', { metodo: 'PUT', corpo: { ids } })).ids,
+  salvarOrdem: async (ids, porCadastro = false) => (await chamar('/api/painel/ordem', { metodo: 'PUT', corpo: { ids, porCadastro } })).ids,
   salvarCategorias: async (categorias) => (await chamar('/api/painel/categorias', { metodo: 'PUT', corpo: { categorias } })).categorias,
   enviarImagem: async (blob) => (await chamar('/api/painel/imagens', { metodo: 'POST', corpo: blob, tipo: blob.type })).url,
   // Versão pequena (vitrine e carrinho) da foto que acabou de subir: fica em <url>-p.
@@ -278,8 +279,10 @@ const demonstracao = {
     d.catalogo.produtos = d.catalogo.produtos.filter((x) => x.id !== id);
     guardarDemo(); await espera();
   },
-  async salvarOrdem(ids) {
+  async salvarOrdem(ids, porCadastro = false) {
     const d = await estadoDemo();
+    if (porCadastro) { delete d.catalogo.ordem_manual; guardarDemo(); await espera(); return ordenarPorCadastro(d.catalogo.produtos).map((p) => p.id); }
+    d.catalogo.ordem_manual = true;
     const pos = new Map(ids.map((id, i) => [id, i]));
     const antes = new Map(d.catalogo.produtos.map((p, i) => [p.id, i]));
     d.catalogo.produtos.sort((a, b) => (pos.get(a.id) ?? 1e6 + antes.get(a.id)) - (pos.get(b.id) ?? 1e6 + antes.get(b.id)));
