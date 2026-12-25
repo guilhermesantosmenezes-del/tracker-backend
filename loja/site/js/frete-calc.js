@@ -99,6 +99,18 @@ export function comPromocao(produto) {
   return { ...produto, preco_original: produto.preco, preco: Math.min(...variantes.map((v) => v.preco)), variantes };
 }
 
+// Ordem padrão da loja: do cadastro mais novo para o mais antigo (pedido do Guilherme, 2026-12-25).
+// Produto criado no app entra no topo do catálogo (id de variação gerado no app, sem número); os importados
+// da Nuvemshop seguem o id numérico da variação, que cresce com a data de cadastro. Com ordem salva à mão
+// no app (catalogo.ordem_manual), vale a ordem do catálogo.
+const idCadastro = (p) => {
+  const nums = (p.variantes || []).map((v) => Number(String(v.id).split('~')[0])).filter((n) => Number.isFinite(n) && n > 0);
+  return nums.length ? Math.min(...nums) : Infinity;
+};
+export function ordenarPorCadastro(produtos) {
+  return produtos.map((p, i) => [p, i, idCadastro(p)]).sort((a, b) => (b[2] === a[2] ? a[1] - b[1] : b[2] - a[2])).map(([p]) => p);
+}
+
 // Em breve: o produto aparece na loja com a tag, mas ninguém compra até ele desligar a chave no app.
 export const emBreve = (produto) => !!produto?.em_breve;
 

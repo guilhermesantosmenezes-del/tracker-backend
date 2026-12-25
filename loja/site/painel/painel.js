@@ -1,7 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798237195';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798238100';
+import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798238100';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
@@ -1757,7 +1758,8 @@ async function telaOrdem() {
   $app.innerHTML = cabecalho('Ordem na loja', { voltar: '#/produtos' }) + carregando(6);
   const catalogo = await tentar(() => garantirCatalogo(true));
   if (!catalogo || !viva()) return;
-  let ids = catalogo.produtos.map((p) => p.id);
+  let manual = !!catalogo.ordem_manual;
+  let ids = (manual ? catalogo.produtos : ordenarPorCadastro(catalogo.produtos)).map((p) => p.id);
   const porId = new Map(catalogo.produtos.map((p) => [p.id, p]));
   let filtro = estado.filtroOrdem || 'camiseta';
   let mudou = false;
@@ -1776,6 +1778,7 @@ async function telaOrdem() {
     $app.innerHTML = `${cabecalho('Ordem na loja', { voltar: '#/produtos' })}
     <div class="tela">
       <p class="nota" style="margin:0 2px 12px">Arraste pelo <span class="ed-ic">${ICONE_ARRASTAR}</span> para mudar a ordem em que os produtos aparecem na loja. Os que têm a tag <b>Novidade</b> sempre vêm primeiro.</p>
+      <p class="nota" style="margin:0 2px 12px">${manual ? 'Ordem escolhida por você.' : 'Agora: do cadastro mais novo para o mais antigo.'}</p>
       <div class="filtros">${filtros.map(([id, nome]) => `<button class="filtro" data-filtro="${id}" aria-pressed="${id === filtro}">${nome}</button>`).join('')}</div>
       <ol class="lista-secoes" id="lista-ordem">${lista.map((id, i) => {
         const p = porId.get(id);
@@ -1788,6 +1791,7 @@ async function telaOrdem() {
       </li>`;
       }).join('')}</ol>
       <button type="button" class="botao largo" id="salvar-ordem" style="margin-top:16px" ${mudou ? '' : 'disabled'}>Salvar ordem</button>
+      ${manual || mudou ? '<button type="button" class="botao claro largo" id="ordem-cadastro" style="margin-top:10px">Voltar para a ordem por cadastro</button>' : ''}
     </div>`;
     $$('[data-filtro]').forEach((b) => b.addEventListener('click', () => { filtro = b.dataset.filtro; estado.filtroOrdem = filtro; vibrar(); desenhar(); }));
     $$('[data-topo]').forEach((b) => b.addEventListener('click', () => {
@@ -1801,9 +1805,21 @@ async function telaOrdem() {
         ids = await api.salvarOrdem(ids);
         estado.catalogo = null;
         mudou = false;
+        manual = true;
         avisar('Ordem salva. A loja atualiza em até 1 minuto.');
         desenhar();
       } catch (erro) { avisar(erro.message); botao.disabled = false; botao.textContent = 'Salvar ordem'; }
+    });
+    $('#ordem-cadastro')?.addEventListener('click', async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        ids = await api.salvarOrdem([], true);
+        estado.catalogo = null;
+        mudou = false;
+        manual = false;
+        avisar('Pronto: do cadastro mais novo para o mais antigo.');
+        desenhar();
+      } catch (erro) { avisar(erro.message); e.currentTarget.disabled = false; }
     });
     ligarArrastar();
   };
