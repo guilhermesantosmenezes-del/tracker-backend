@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao } from './frete-calc.js?v=1798240300';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca } from './frete-calc.js?v=1798241900';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798240300';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798241900';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -336,8 +336,8 @@ function adicionarItem(p, v) {
 
 // Vitrine por estilo, com páginas numeradas (sem rolagem infinita).
 const POR_PAGINA = 12;
-const ESTILOS = [['camiseta', 'Camisetas'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios']];
-const produtosDoEstilo = (cat) => estado.produtos.filter((p) => !ehEuropa(p) && p.categoria === cat);
+const ESTILOS = [['camiseta', 'Camisetas'], ['oversized', 'Oversized'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios']];
+const produtosDoEstilo = (cat) => estado.produtos.filter((p) => !ehEuropa(p) && (cat === 'oversized' ? temOversized(p) : p.categoria === cat));
 
 function paginacao(total, atual, link) {
   const paginas = Math.ceil(total / POR_PAGINA);
@@ -374,7 +374,7 @@ function paginaEstilo(cat) {
   if (!nomeEstilo || !produtosDoEstilo(cat).length) return paginaNaoEncontrada();
   const sub = cat === 'acessorio' ? categoriasAcessorio().find((c) => c.id === parametrosDaUrl().get('sub')) : null;
   const { lista, atual, itens } = gradeDaPagina(cat, Number(parametrosDaUrl().get('pagina')) || 1, sub?.id);
-  document.title = `${sub ? sub.nome : nomeEstilo} | PARANOIA`;
+  if (sub || !['camiseta', 'oversized'].includes(cat)) document.title = `${sub ? sub.nome : nomeEstilo} | PARANOIA`;
   $conteudo.innerHTML = `
     <section class="secao pagina-estilo">
       <div class="secao-titulo"><h1>${esc(nomeEstilo)}</h1><span>${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div>
@@ -786,7 +786,7 @@ function fotosDeMedidas(p, modeloEscolhido) {
 function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
-  marcarSeo(`${partesDoNome(p).tipo ? `${partesDoNome(p).tipo} ${partesDoNome(p).nome}` : p.nome} | PARANOIA`, resumoSeo(textoComGramaturas(p, p.descricao)), `/p/${p.id}`);
+  marcarSeo(`${tituloParaBusca(p)} | PARANOIA`, resumoSeo(textoComGramaturas(p, p.descricao) || descricaoAutomatica(p)), `/p/${p.id}`);
   // Escolha atual de cada opção (tamanho, cor, modelo). Opção com um valor só já vem marcada;
   // as outras, menos tamanho, começam no primeiro valor que tem estoque.
   const escolha = p.opcoes.map((o, i) => {
@@ -814,7 +814,7 @@ function paginaProduto(id) {
   const listaFotos = () => {
     const daVariacao = fotoDaVariacao(p, escolha);
     const fotos = (daVariacao ? [daVariacao, ...p.imagens.filter((src) => src !== daVariacao)] : p.imagens)
-      .map((src, i) => ({ src, alt: `${nome}, foto ${i + 1}` }));
+      .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
     return [...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
   };
   const htmlFotos = (fotos) => fotos.map((f, i) => `<img src="${esc(f.src)}" srcset="${esc(pequena(f.src))} 480w, ${esc(f.src)} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(f.alt)}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('');
@@ -1732,8 +1732,8 @@ function rotear() {
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.getElementById('aviso').classList.remove('visivel');
   document.title = 'PARANOIA: bad days, todos os dias';
-  if (!caminho || caminho === '/') marcarSeo('PARANOIA: camisetas streetwear com estampas autorais', '', '/');
-  else if (caminho.startsWith('/c/')) marcarSeo(`${{ camiseta: 'Camisetas', moletom: 'Moletons', 'manga-longa': 'Manga longa', acessorio: 'Acessórios' }[caminho.slice(3)] || 'Loja'} | PARANOIA`, '', caminho);
+  if (!caminho || caminho === '/') marcarSeo('PARANOIA: camisetas oversized com estampas autorais', '', '/');
+  else if (caminho.startsWith('/c/')) marcarSeo(`${{ camiseta: 'Camisetas oversized e básicas', oversized: 'Camisetas oversized', moletom: 'Moletons', 'manga-longa': 'Manga longa', acessorio: 'Acessórios' }[caminho.slice(3)] || 'Loja'} | PARANOIA`, '', caminho);
   else if (!caminho.startsWith('/p/')) marcarSeo(document.title, '', '/');
   marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];

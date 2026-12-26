@@ -317,3 +317,52 @@ export function destaquesFrete(todas) {
   if (rapida && rapida.id !== barata.id) marcas[rapida.id] = 'Mais rápido';
   return marcas;
 }
+
+// Nome para o Google e para as fotos: "Camiseta • Reign in Hell" vira "Camiseta Reign in Hell"
+// (sem repetir: "Camiseta • Camiseta Oversized Remains" vira "Camiseta Oversized Remains").
+export function nomeParaBusca(produto) {
+  const [a, b] = String(produto?.nome_completo || produto?.nome || '').split(/\s+[•-]\s+/);
+  if (!b) return (a || '').trim();
+  return semAcento(b).startsWith(semAcento(a)) ? b.trim() : `${a.trim()} ${b.trim()}`;
+}
+
+// Descrição de cada foto (texto alternativo, lido pelo Google Imagens e por leitores de tela).
+// Vale o texto escrito para a foto (produto.fotos_alt = { url: texto }); sem ele, monta sozinho com
+// o nome da peça, a variação da foto (se ela foi escolhida no app para uma cor/estampa) e o número.
+export function textoDaFoto(produto, src, i = 0) {
+  const escrito = produto?.fotos_alt?.[src];
+  if (escrito) return `${nomeParaBusca(produto)}: ${escrito}`;
+  const chave = Object.entries(produto?.foto_variacao || {}).find(([, url]) => url === src)?.[0] || '';
+  const variacao = chave.split('|').map((par) => par.split('=')[1]).filter(Boolean).join(', ');
+  return `${nomeParaBusca(produto)} PARANOIA${variacao ? `, ${variacao}` : ''}, foto ${i + 1}`;
+}
+
+// Descrição para o Google quando a peça não tem texto no app: nome, modelos, cores/estampas e ficha.
+export function descricaoAutomatica(produto) {
+  if (!produto) return '';
+  const partes = [`${nomeParaBusca(produto)}, da PARANOIA.`];
+  for (const o of produto.opcoes || []) {
+    if (/tamanho/i.test(o.nome) || !o.valores?.length) continue;
+    partes.push(`${o.nome}: ${o.valores.join(', ')}.`);
+  }
+  const tamanhos = (produto.opcoes || []).find((o) => /tamanho/i.test(o.nome))?.valores;
+  if (tamanhos?.length) partes.push(`Tamanhos ${tamanhos.join(', ')}.`);
+  const ficha = (produto.ficha_tecnica || []).filter((l) => !/gramatura/i.test(l) || produto.categoria !== 'acessorio');
+  if (ficha.length) partes.push(`${ficha.join('. ')}.`);
+  partes.push('Feita em Minas, com envio para todo o Brasil.');
+  return textoComGramaturas(produto, partes.join(' '));
+}
+
+// Camiseta que tem o modelo Oversized (opção Modelo ou o próprio nome). Usado na página /c/oversized e nos títulos.
+export function temOversized(produto) {
+  if (produto?.categoria !== 'camiseta') return false;
+  const modelo = (produto.opcoes || []).find((o) => semAcento(o.nome) === 'modelo');
+  return (modelo?.valores || []).some((v) => /oversized/.test(semAcento(v))) || /oversized/.test(semAcento(`${produto.nome_completo} ${produto.id}`));
+}
+
+// Título para o Google: "Camiseta Oversized Reign in Hell" quando a peça tem Oversized (busca mais procurada).
+export function tituloParaBusca(produto) {
+  const nome = nomeParaBusca(produto);
+  if (!temOversized(produto) || /oversized/i.test(nome)) return nome;
+  return /^camiseta\s/i.test(nome) ? nome.replace(/^camiseta\s/i, 'Camiseta Oversized ') : `Camiseta Oversized ${nome}`;
+}

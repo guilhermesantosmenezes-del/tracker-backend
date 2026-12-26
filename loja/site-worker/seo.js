@@ -7,20 +7,21 @@
 //   /sitemap.xml e /robots.txt
 // O HTML é o mesmo index.html da loja, com o <head> e o <main> preenchidos. Quando o JavaScript carrega,
 // a loja desenha a página por cima, como sempre. Produto novo cadastrado no app entra sozinho.
-import { comPromocao, textoComGramaturas } from '../site/js/frete-calc.js';
+import { comPromocao, textoComGramaturas, nomeParaBusca, textoDaFoto, descricaoAutomatica, temOversized, tituloParaBusca } from '../site/js/frete-calc.js';
 
 export const SITE = 'https://suaparanoia.com.br';
 const MARCA = 'PARANOIA';
 const INSTAGRAM = 'https://www.instagram.com/sua.paranoia/';
 
 export const CATEGORIAS = {
-  camiseta: { nome: 'Camisetas', titulo: 'Camisetas streetwear com estampas autorais', texto: 'Camisetas básicas e oversized com estampas autorais, em algodão fio penteado. Feitas em Minas, com envio para todo o Brasil.' },
-  moletom: { nome: 'Moletons', titulo: 'Moletons oversized com estampas autorais', texto: 'Moletons oversized com estampas autorais. Feitos em Minas, com envio para todo o Brasil.' },
-  'manga-longa': { nome: 'Manga longa', titulo: 'Camisetas manga longa com estampas autorais', texto: 'Camisetas de manga longa com estampas autorais. Feitas em Minas, com envio para todo o Brasil.' },
-  acessorio: { nome: 'Acessórios', titulo: 'Acessórios: bolsas, ecobags, copos, garrafas e cinzeiros', texto: 'Acessórios PARANOIA: bolsas de crochê, ecobags, copos, garrafas de vidro e cinzeiros. Envio para todo o Brasil.' },
+  camiseta: { nome: 'Camisetas', titulo: 'Camisetas oversized e básicas com estampas autorais', texto: 'Camisetas oversized e básicas com estampas autorais, em 100% algodão fio penteado: oversized em malha 240 g, básica em 180 g. Streetwear com raiz no skate e no hardcore, feito em Minas, com envio para todo o Brasil.' },
+  oversized: { nome: 'Camisetas oversized', titulo: 'Camisetas oversized com estampas autorais', texto: 'Camisetas oversized PARANOIA: corte largo, malha 240 g de 100% algodão fio penteado e gola canelada em ribana, com estampas grandes nas costas. Streetwear com raiz no skate e no hardcore, feito em Minas, com envio para todo o Brasil.', filtro: temOversized },
+  moletom: { nome: 'Moletons', titulo: 'Moletons oversized com estampas autorais', texto: 'Moletons oversized de algodão flanelado, com estampas autorais nas costas e nas mangas. Feitos em Minas, com envio para todo o Brasil.' },
+  'manga-longa': { nome: 'Manga longa', titulo: 'Camisetas manga longa com estampas autorais', texto: 'Camisetas de manga longa com estampas autorais, em 100% algodão fio penteado. Feitas em Minas, com envio para todo o Brasil.' },
+  acessorio: { nome: 'Acessórios', titulo: 'Acessórios: bolsas, ecobags, copos, garrafas e cinzeiros', texto: 'Acessórios PARANOIA: bolsas de crochê, ecobags, copos, garrafas de vidro, cinzeiros, isqueiros, palhetas e chaveiros. Envio para todo o Brasil.' },
 };
-const TITULO_HOME = 'PARANOIA: camisetas streetwear com estampas autorais';
-const DESCRICAO_HOME = 'PARANOIA. bad days, todos os dias. Camisetas básicas e oversized, moletons e acessórios com estampas autorais, feitos em Minas. Envio para todo o Brasil.';
+const TITULO_HOME = 'PARANOIA: camisetas oversized com estampas autorais';
+const DESCRICAO_HOME = 'PARANOIA. bad days, todos os dias. Camisetas oversized e básicas, moletons e acessórios com estampas autorais, de skate e hardcore, feitos em Minas. Envio para todo o Brasil.';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const textoLimpo = (t) => String(t ?? '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -40,10 +41,7 @@ export const ehEuropa = (p) => p?.colecao === 'europa';
 export const indexavel = (p) => p && !ehEuropa(p) && !p.oculto;
 
 const aVenda = (p, v) => !!v && !!v.disponivel && !p.esgotado && !p.em_breve && (v.estoque == null || v.estoque > 0);
-function nomeDaPeca(p) {
-  const [a, b] = String(p.nome_completo || p.nome).split(/\s+[•-]\s+/);
-  return b ? `${a.trim()} ${b.trim()}` : a.trim();
-}
+const nomeDaPeca = nomeParaBusca;
 
 let catalogoGuardado = null;
 export async function lerCatalogo(api) {
@@ -88,7 +86,7 @@ function dadosDaPeca(p) {
   const todos = (p.variantes || []).map((v) => Number(v.preco)).filter((n) => n > 0);
   const preco = precos.length ? Math.min(...precos) : todos.length ? Math.min(...todos) : Number(p.preco) || 0;
   const disponibilidade = p.em_breve ? 'https://schema.org/PreOrder' : precos.length ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock';
-  const descricao = textoLimpo(textoComGramaturas(p, p.descricao)) || `${nomeDaPeca(p)}, da ${MARCA}.`;
+  const descricao = textoLimpo(textoComGramaturas(p, p.descricao)) || textoLimpo(descricaoAutomatica(p));
   const categoria = CATEGORIAS[p.categoria];
   const cores = (p.opcoes || []).find((o) => /^cor/i.test(o.nome))?.valores || [];
   const tamanhos = (p.opcoes || []).find((o) => /tamanho/i.test(o.nome))?.valores || [];
@@ -157,7 +155,7 @@ export function paginaSeo(caminho, catalogo) {
     const { url, preco, descricao, produto } = dadosDaPeca(p);
     const nome = nomeDaPeca(p);
     const cat = CATEGORIAS[p.categoria];
-    const titulo = `${nome} | ${MARCA}`;
+    const titulo = `${tituloParaBusca(p)} | ${MARCA}`;
     const desc = resumo(`${descricao}${preco ? ` ${real(preco)}.` : ''}`);
     const imagem = absoluta(p.imagens?.[0] || p.miniatura);
     const head = `<title>${esc(titulo)}</title>
@@ -175,12 +173,12 @@ ${ehEuropa(p) ? '' : jsonLd(migalhas([['Início', `${SITE}/`], ...(cat ? [[cat.n
     const corpo = `<article class="seo-peca">
 <nav class="seo-nav" aria-label="Você está em"><a href="/">Início</a>${cat ? ` › <a href="/c/${esc(p.categoria)}">${esc(cat.nome)}</a>` : ''}</nav>
 <h1>${esc(nome)}</h1>
-${p.imagens?.[0] ? `<img src="${esc(p.imagens[0])}" alt="${esc(nome)}" width="960" height="1200" fetchpriority="high">` : ''}
+${p.imagens?.[0] ? `<img src="${esc(p.imagens[0])}" alt="${esc(textoDaFoto(p, p.imagens[0], 0))}" width="960" height="1200" fetchpriority="high">` : ''}
 ${preco ? `<p class="seo-preco">${esc(real(preco))}</p>` : ''}
 <p>${esc(descricao)}</p>
 ${destaques.length ? `<ul>${destaques.map(([t, x]) => `<li><strong>${esc(textoComGramaturas(p, t))}</strong>${x ? `: ${esc(textoComGramaturas(p, x))}` : ''}</li>`).join('')}</ul>` : ''}
 ${(p.ficha_tecnica || []).length ? `<ul>${p.ficha_tecnica.map((l) => `<li>${esc(textoComGramaturas(p, l))}</li>`).join('')}</ul>` : ''}
-${(p.imagens || []).slice(1, 6).map((src, i) => `<img src="${esc(src)}" alt="${esc(`${nome}, foto ${i + 2}`)}" width="960" height="1200" loading="lazy">`).join('')}
+${(p.imagens || []).slice(1, 12).map((src, i) => `<img src="${esc(src)}" alt="${esc(textoDaFoto(p, src, i + 1))}" width="960" height="1200" loading="lazy">`).join('')}
 </article>`;
     return { status: 200, head, corpo };
   }
@@ -190,7 +188,7 @@ ${(p.imagens || []).slice(1, 6).map((src, i) => `<img src="${esc(src)}" alt="${e
     const id = estilo[1].toLowerCase();
     const cat = CATEGORIAS[id];
     if (!cat) return { status: 404, head: `<title>Página não encontrada | ${MARCA}</title><meta name="robots" content="noindex">`, corpo: '' };
-    const daqui = lista.filter((p) => p.categoria === id);
+    const daqui = lista.filter((p) => (cat.filtro ? cat.filtro(p) : p.categoria === id));
     const url = `${SITE}/c/${id}`;
     const titulo = `${cat.titulo} | ${MARCA}`;
     const head = `<title>${esc(titulo)}</title>
@@ -226,7 +224,7 @@ ${jsonLd({
       { '@type': 'WebSite', '@id': `${SITE}/#site`, name: MARCA, url: `${SITE}/`, inLanguage: 'pt-BR', publisher: { '@id': `${SITE}/#loja` } },
     ],
   })}`;
-    const corpo = `<section class="seo-pagina"><h1>${MARCA}: camisetas, moletons e acessórios com estampas autorais</h1><p>${esc(DESCRICAO_HOME)}</p>${navCategorias()}${cardsHtml(lista)}</section>`;
+    const corpo = `<section class="seo-pagina"><h1>${MARCA}: camisetas oversized, moletons e acessórios com estampas autorais</h1><p>${esc(DESCRICAO_HOME)}</p>${navCategorias()}${cardsHtml(lista)}</section>`;
     return { status: 200, head, corpo };
   }
   return null;
@@ -251,8 +249,8 @@ export function sitemap(catalogo) {
   const lastmod = data ? `<lastmod>${data}</lastmod>` : '';
   const urls = [
     `<url><loc>${SITE}/</loc>${lastmod}</url>`,
-    ...Object.keys(CATEGORIAS).filter((c) => lista.some((p) => p.categoria === c)).map((c) => `<url><loc>${SITE}/c/${c}</loc>${lastmod}</url>`),
-    ...lista.map((p) => `<url><loc>${SITE}/p/${esc(p.id)}</loc>${lastmod}${(p.imagens || []).slice(0, 6).map((src) => `<image:image><image:loc>${esc(absoluta(src))}</image:loc></image:image>`).join('')}</url>`),
+    ...Object.entries(CATEGORIAS).filter(([c, cat]) => lista.some((p) => (cat.filtro ? cat.filtro(p) : p.categoria === c))).map(([c]) => c).map((c) => `<url><loc>${SITE}/c/${c}</loc>${lastmod}</url>`),
+    ...lista.map((p) => `<url><loc>${SITE}/p/${esc(p.id)}</loc>${lastmod}${(p.imagens || []).slice(0, 12).map((src) => `<image:image><image:loc>${esc(absoluta(src))}</image:loc></image:image>`).join('')}</url>`),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
 }
