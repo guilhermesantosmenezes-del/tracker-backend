@@ -750,3 +750,46 @@ html.visor-aberto, html.visor-aberto body { overflow: hidden; }
 .visor-seta.prox { right: 16px; }
 @media (max-width: 860px) { .visor-seta { display: none; } .visor-trilho figure { padding: 64px 0; } }
 @media (prefers-reduced-motion: reduce) { .visor { animation: none; } }
+
+/* ===== Tintas das estampas (2026-12-26) =====
+   Cores tiradas das artes da Paranoia, clareadas para ler bem no #222222.
+   O amarelo segue como destaque principal (preços, botões); as outras tintas marcam estilos, selos e o letreiro. */
+:root {
+  --tinta-amarelo: var(--destaque);
+  --tinta-verde: #b8e04a;    /* Bad to my World, The Weight of Lies, Doomed */
+  --tinta-rosa: #f0609a;     /* Negative Mental Attitude, Love to Burn, Death Blossom */
+  --tinta-roxo: #b27ae8;     /* Unholy Doomed, Doomsday, Cold Alone Alive */
+  --tinta-ciano: #5cc8ea;    /* V O I D, Guilty Conscience, No Gods No Masters */
+  --tinta-laranja: #f08a3c;  /* Thirsty and Miserable */
+  --tinta-vermelho: #f25a6e; /* Bad Vibeeees */
+}
+
+/* letreiro: fundo escuro, cada estampa na cor da própria tinta */
+.letreiro { background: #1a1a1a; color: var(--branco); border-top: 1px solid var(--linha); }
+.letreiro span { color: var(--tinta, var(--branco)); }
+.letreiro span::after { color: var(--cinza); }
+
+/* abas de estilo: cada uma com a sua tinta */
+.filtros a[data-estilo] { --tinta: var(--tinta-amarelo); }
+.filtros a[data-estilo="oversized"] { --tinta: var(--tinta-verde); }
+.filtros a[data-estilo="moletom"] { --tinta: var(--tinta-roxo); }
+.filtros a[data-estilo="manga-longa"] { --tinta: var(--tinta-rosa); }
+.filtros a[data-estilo="acessorio"] { --tinta: var(--tinta-ciano); }
+.filtros.sub a { --tinta: var(--tinta-ciano); }
+.filtros.sub a:nth-child(5n+2) { --tinta: var(--tinta-laranja); }
+.filtros.sub a:nth-child(5n+3) { --tinta: var(--tinta-rosa); }
+.filtros.sub a:nth-child(5n+4) { --tinta: var(--tinta-verde); }
+.filtros.sub a:nth-child(5n+5) { --tinta: var(--tinta-roxo); }
+.filtros a[data-estilo]:not([aria-current]):hover, .filtros.sub a:not([aria-current]):hover { color: var(--tinta); border-color: var(--tinta); }
+.filtros a[data-estilo][aria-current="page"], .filtros.sub a[aria-current="page"] { background: var(--tinta); border-color: var(--tinta); color: var(--preto); }
+
+/* selos: Novidade verde, Promoção vermelho, Em breve roxo, Brinde ciano */
+.card-selo.tinta-verde, .selo-produto.tinta-verde { background: var(--tinta-verde); border-color: var(--tinta-verde); color: var(--preto); }
+.card-selo.tinta-vermelho, .selo-produto.tinta-vermelho { background: var(--tinta-vermelho); border-color: var(--tinta-vermelho); color: var(--preto); }
+.card-selo.tinta-roxo, .selo-produto.tinta-roxo { background: var(--tinta-roxo); border-color: var(--tinta-roxo); color: var(--preto); }
+.card-selo.tinta-ciano, .selo-produto.tinta-ciano { background: var(--tinta-ciano); border-color: var(--tinta-ciano); color: var(--preto); }
+
+/* cartela de tintas: faixa fina no topo do rodapé, como o teste de cores da serigrafia */
+.cartela-tintas { height: 6px; background: linear-gradient(90deg,
+  var(--tinta-amarelo) 0 14.28%, var(--tinta-verde) 0 28.57%, var(--tinta-rosa) 0 42.85%, var(--tinta-roxo) 0 57.14%,
+  var(--tinta-ciano) 0 71.42%, var(--tinta-laranja) 0 85.71%, var(--tinta-vermelho) 0 100%); }
