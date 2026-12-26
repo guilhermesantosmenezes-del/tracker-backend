@@ -337,7 +337,7 @@ export function nomeParaBusca(produto) {
 export function textoDaFoto(produto, src, i = 0) {
   const escrito = produto?.fotos_alt?.[src];
   if (escrito) return `${nomeParaBusca(produto)}: ${escrito}`;
-  const chave = Object.entries(produto?.foto_variacao || {}).find(([, url]) => url === src)?.[0] || '';
+  const chave = Object.entries(produto?.foto_variacao || {}).find(([, url]) => (Array.isArray(url) ? url.includes(src) : url === src))?.[0] || '';
   const variacao = chave.split('|').map((par) => par.split('=')[1]).filter(Boolean).join(', ');
   return `${nomeParaBusca(produto)} PARANOIA${variacao ? `, ${variacao}` : ''}, foto ${i + 1}`;
 }
