@@ -43,11 +43,16 @@ export function acharVariante(produto, idVariante) {
 export function chaveFotoVariacao(opcoes = [], valores = [], comModelo = false) {
   return opcoes.map((o, i) => (/tamanho/i.test(o.nome) || (!comModelo && /^modelo$/i.test(o.nome)) || !valores[i] ? '' : `${o.nome}=${valores[i]}`)).filter(Boolean).join('|');
 }
-export function fotoDaVariacao(produto, valores = []) {
+// Cada variação tem até 3 fotos (lista na ordem que ele tocou); valor antigo de 1 foto (texto) ainda vale.
+export const MAX_FOTOS_VARIACAO = 3;
+export function fotosDaVariacao(produto, valores = []) {
   const mapa = produto?.foto_variacao;
-  if (!mapa) return '';
-  const url = mapa[chaveFotoVariacao(produto.opcoes, valores)] || mapa[chaveFotoVariacao(produto.opcoes, valores, true)];
-  return url && produto.imagens?.includes(url) ? url : '';
+  if (!mapa) return [];
+  const valor = mapa[chaveFotoVariacao(produto.opcoes, valores)] || mapa[chaveFotoVariacao(produto.opcoes, valores, true)];
+  return (Array.isArray(valor) ? valor : [valor]).filter((url) => url && produto.imagens?.includes(url)).slice(0, MAX_FOTOS_VARIACAO);
+}
+export function fotoDaVariacao(produto, valores = []) {
+  return fotosDaVariacao(produto, valores)[0] || '';
 }
 
 // Gramatura: Guilherme liga por produto no app (produto.gramaturas). Vale só na Oversized e só nas

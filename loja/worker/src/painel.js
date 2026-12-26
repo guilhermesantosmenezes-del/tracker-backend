@@ -36,7 +36,7 @@ import { ordenarPorCadastro } from '../../site/js/frete-calc.js';
 import catalogoPadrao from '../../site/produtos.json' with { type: 'json' };
 import { ErroCliente, json } from './comum.js';
 import { enviarParaPrintful } from './printful.js';
-import { chaveFotoVariacao } from '../../site/js/frete-calc.js';
+import { chaveFotoVariacao, MAX_FOTOS_VARIACAO } from '../../site/js/frete-calc.js';
 import { calcularWidget, janelas, novoTokenDoWidget, tokensIguais } from './widget.js';
 import { rotaNotificacoes, avisarVisitaNova, lerAjustes } from './notificacoes.js';
 
@@ -275,9 +275,10 @@ function fotoVariacaoDe(p, opcoes, variantes, imagens) {
   if (!fonte || typeof fonte !== 'object') return null;
   const validas = new Set(variantes.flatMap((v) => [chaveFotoVariacao(opcoes, v.valores), chaveFotoVariacao(opcoes, v.valores, true)]).filter(Boolean));
   const saida = {};
-  for (const [chave, url] of Object.entries(fonte)) {
-    const u = urlFoto(url);
-    if (validas.has(chave) && u && imagens.includes(u)) saida[chave] = u;
+  for (const [chave, valor] of Object.entries(fonte)) {
+    if (!validas.has(chave)) continue;
+    const urls = [...new Set((Array.isArray(valor) ? valor : [valor]).map(urlFoto).filter((u) => u && imagens.includes(u)))].slice(0, MAX_FOTOS_VARIACAO);
+    if (urls.length) saida[chave] = urls;
   }
   return Object.keys(saida).length ? saida : null;
 }

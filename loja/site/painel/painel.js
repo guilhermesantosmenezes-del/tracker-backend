@@ -1,8 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798241900';
-import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798241900';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798242200';
+import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798242200';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
@@ -2239,9 +2239,9 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
   // Escolhas antigas (uma por modelo) viram uma por cor, sem perder nada.
   if (p.foto_variacao) {
     const novo = {};
-    for (const [k, src] of Object.entries(p.foto_variacao)) {
+    for (const [k, valor] of Object.entries(p.foto_variacao)) {
       const chave = k.split('|').filter((par) => !/^modelo=/i.test(par)).join('|');
-      if (chave && !novo[chave]) novo[chave] = src;
+      if (chave && !novo[chave]) novo[chave] = (Array.isArray(valor) ? valor : [valor]).filter(Boolean).slice(0, 3);
     }
     p.foto_variacao = novo;
   }
@@ -2261,10 +2261,10 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     return `<section class="secao">
       <div class="titulo-secao"><h2>Foto de cada variação</h2></div>
       <div class="cartao">
-        <p class="nota" style="margin:0 0 4px">Toque na foto que aparece primeiro quando o cliente escolhe cada opção. Vale para a Básica e a Oversized. Toque de novo para tirar. Sem escolha, fica a ordem normal das fotos.</p>
+        <p class="nota" style="margin:0 0 4px">Escolha até 3 fotos para cada opção, na ordem em que devem aparecer. Quando o cliente escolhe a opção, a loja mostra só essas fotos (mais a tabela de medidas). Vale para a Básica e a Oversized. Toque de novo para tirar. Sem escolha, aparecem todas as fotos.</p>
         ${combos.map(([chave, rotulo]) => `<div class="foto-variacao">
           <b>${esc(rotulo)}</b>
-          <div class="fotos-mini" role="group" aria-label="Foto de ${esc(rotulo)}">${fotos.map((src, i) => `<button type="button" data-foto-var="${esc(chave)}" data-src="${esc(src)}" aria-pressed="${mapa[chave] === src}" aria-label="Foto ${i + 1}"><img src="${esc(foto(src))}" alt="" loading="lazy"></button>`).join('')}</div>
+          <div class="fotos-mini" role="group" aria-label="Foto de ${esc(rotulo)}">${fotos.map((src, i) => `<button type="button" data-foto-var="${esc(chave)}" data-src="${esc(src)}" aria-pressed="${(mapa[chave] || []).includes(src)}" aria-label="Foto ${i + 1}"><img src="${esc(foto(src))}" alt="" loading="lazy"><i class="ordem-foto">${(mapa[chave] || []).indexOf(src) + 1 || ''}</i></button>`).join('')}</div>
         </div>`).join('')}
       </div>
     </section>`;
@@ -2591,8 +2591,17 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
     $$('[data-foto-var]').forEach((b) => b.addEventListener('click', () => {
       const { fotoVar: chave, src } = b.dataset;
       p.foto_variacao = { ...(p.foto_variacao || {}) };
-      if (p.foto_variacao[chave] === src) delete p.foto_variacao[chave]; else p.foto_variacao[chave] = src;
-      $$('[data-foto-var]').forEach((x) => { if (x.dataset.fotoVar === chave) x.setAttribute('aria-pressed', String(p.foto_variacao[chave] === x.dataset.src)); });
+      const lista = [...(p.foto_variacao[chave] || [])];
+      if (lista.includes(src)) lista.splice(lista.indexOf(src), 1);
+      else if (lista.length >= 3) { avisar('Até 3 fotos por opção. Toque numa marcada para tirar.', true); return; }
+      else lista.push(src);
+      if (lista.length) p.foto_variacao[chave] = lista; else delete p.foto_variacao[chave];
+      $$('[data-foto-var]').forEach((x) => {
+        if (x.dataset.fotoVar !== chave) return;
+        const n = lista.indexOf(x.dataset.src) + 1;
+        x.setAttribute('aria-pressed', String(n > 0));
+        x.querySelector('.ordem-foto').textContent = n || '';
+      });
       mudou = true;
       vibrar();
     }));
@@ -2638,7 +2647,9 @@ async function telaProduto(id, parametros = new URLSearchParams()) {
       if (!envio.miniatura || !envio.imagens.includes(envio.miniatura)) envio.miniatura = envio.imagens[0] || '';
       if (envio.foto_variacao) {
         const validas = new Set(envio.variantes.map((v) => chaveFoto(v.valores)));
-        envio.foto_variacao = Object.fromEntries(Object.entries(envio.foto_variacao).filter(([k, src]) => validas.has(k) && envio.imagens.includes(src)));
+        envio.foto_variacao = Object.fromEntries(Object.entries(envio.foto_variacao)
+          .map(([k, lista]) => [k, (Array.isArray(lista) ? lista : [lista]).filter((src) => envio.imagens.includes(src))])
+          .filter(([k, lista]) => validas.has(k) && lista.length));
       }
       if (ehNovo && !envio.nome_completo) envio.nome_completo = `${NOMES_CATEGORIA[envio.categoria]} • ${envio.nome.trim()}`;
       const base = slug(envio.nome);

@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca } from './frete-calc.js?v=1798241900';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca } from './frete-calc.js?v=1798242200';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798241900';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798242200';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -788,10 +788,11 @@ function paginaProduto(id) {
   if (!p) return paginaNaoEncontrada();
   marcarSeo(`${tituloParaBusca(p)} | PARANOIA`, resumoSeo(textoComGramaturas(p, p.descricao) || descricaoAutomatica(p)), `/p/${p.id}`);
   // Escolha atual de cada opção (tamanho, cor, modelo). Opção com um valor só já vem marcada;
-  // as outras, menos tamanho, começam no primeiro valor que tem estoque.
+  // o Modelo começa no primeiro com estoque (ele define o preço). Cor/estampa e tamanho começam
+  // sem marcação: sem cor marcada aparecem todas as fotos; marcada, só as dela (Guilherme, 26/12).
   const escolha = p.opcoes.map((o, i) => {
     if (o.valores.length === 1) return o.valores[0];
-    if (/tamanho/i.test(o.nome)) return '';
+    if (o.nome !== 'Modelo') return '';
     return o.valores.find((val) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === val)) || '';
   });
   const varianteBase = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
@@ -809,11 +810,12 @@ function paginaProduto(id) {
   const roupa = ['camiseta', 'manga-longa', 'moletom'].includes(p.categoria);
   const relacionados = completeOLook(p);
   registrarVisto(p.id);
-  // Fotos: a da variação escolhida (definida no app) vem primeiro; a tabela de medidas fica por último.
+  // Fotos: com fotos escolhidas no app para a variação (até 3), aparecem só elas, na ordem dele;
+  // sem escolha, todas. A tabela de medidas fica por último.
   const iModFoto = p.opcoes.findIndex((o) => o.nome === 'Modelo');
   const listaFotos = () => {
-    const daVariacao = fotoDaVariacao(p, escolha);
-    const fotos = (daVariacao ? [daVariacao, ...p.imagens.filter((src) => src !== daVariacao)] : p.imagens)
+    const daVariacao = fotosDaVariacao(p, escolha);
+    const fotos = (daVariacao.length ? daVariacao : p.imagens)
       .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
     return [...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
   };
@@ -908,7 +910,9 @@ function paginaProduto(id) {
         desenharOpcoes();
         return;
       }
-      escolha[Number(b.dataset.op)] = b.dataset.valor;
+      const op = Number(b.dataset.op);
+      // Tocar de novo na cor/estampa marcada desmarca (volta a mostrar todas as fotos). Modelo não desmarca.
+      escolha[op] = op !== iMod && escolha[op] === b.dataset.valor && p.opcoes[op].valores.length > 1 ? '' : b.dataset.valor;
       if (Number(b.dataset.op) === iMod) ajustarAoModelo();
       document.getElementById('erro-escolha').hidden = true;
       desenharOpcoes();
