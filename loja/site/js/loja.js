@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao } from './frete-calc.js?v=1798238700';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao } from './frete-calc.js?v=1798239500';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798238700';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798239500';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -233,7 +233,7 @@ function card(p) {
   const { nome } = partesDoNome(p);
   return `
     <div class="card-caixa" data-id="${esc(p.id)}">
-    <a class="card" href="#/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
+    <a class="card" href="/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
         ${p.em_breve ? '<span class="card-selo destaque">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque">${seloPromocao(p)}</span>` : p.novidade ? '<span class="card-selo destaque">Novidade</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
@@ -378,7 +378,7 @@ function paginaEstilo(cat) {
   $conteudo.innerHTML = `
     <section class="secao pagina-estilo">
       <div class="secao-titulo"><h1>${esc(nomeEstilo)}</h1><span>${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div>
-      ${abasEstilo(cat, (c) => `#/c/${c}`)}
+      ${abasEstilo(cat, (c) => `/c/${c}`)}
       ${cat === 'acessorio' ? abasAcessorio(sub?.id) : ''}
       <div class="grade paginada">${itens.map(card).join('')}</div>
       ${paginacao(lista.length, atual, (n) => `#/c/${cat}${sub || n > 1 ? '?' : ''}${sub ? `sub=${encodeURIComponent(sub.id)}` : ''}${sub && n > 1 ? '&' : ''}${n > 1 ? `pagina=${n}` : ''}`)}
@@ -477,7 +477,7 @@ function paginaInicial() {
   const mostrar = (cat, pagina, rolar) => {
     const { lista, atual, itens } = gradeDaPagina(cat, pagina);
     try { sessionStorage.setItem('paranoia-vitrine', JSON.stringify({ cat, pagina: atual })); } catch { /* sem sessionStorage */ }
-    vitrine.innerHTML = `${abasEstilo(cat, (c) => `#/c/${c}`, true)}
+    vitrine.innerHTML = `${abasEstilo(cat, (c) => `/c/${c}`, true)}
       <div class="grade paginada">${itens.map(card).join('')}</div>
       ${paginacao(lista.length, atual, (n) => `#/c/${cat}${n > 1 ? `?pagina=${n}` : ''}`)}`;
     ligarEscolhaRapida(vitrine);
@@ -619,7 +619,7 @@ function capaDaHome() {
     // b.pb (chave de cada banner no app): true = preto e branco, false = colorido; sem valor, vale a chave geral.
     const classe = `capa-slide${i === 0 ? ' ativo' : ''}${b.ajuste === 'inteira' ? ' capa-inteira' : ''}${b.pb === true ? ' slide-pb' : b.pb === false ? ' slide-cor' : ''}`;
     // --fundo: a mesma foto, desfocada, preenche as laterais em monitor largo (a foto aparece inteira, sem esticar).
-    const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, location.href).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
+    const fundo = ehVideo(escolhido) ? '' : ` style="--fundo:url('${esc(new URL(b.computador || b.celular, document.baseURI).href)}')"`; // endereço completo: url() em variável CSS resolve a partir da pasta css/
     const textos = ` data-titulo="${esc(b.titulo || layout.titulo || 'Bad Vibes')}" data-texto="${esc(b.texto || texto)}"`; // texto de cada banner, trocado junto com a foto
     return b.link ? `<a class="${classe}"${fundo}${textos} href="${esc(linkDoApp(b.link))}"${abreFora(b.link)} aria-label="${esc(b.alt || 'Ver mais')}">${picture}</a>` : `<div class="${classe}"${fundo}${textos}>${picture}</div>`;
   };
@@ -632,7 +632,7 @@ function capaDaHome() {
         <h1>${esc(banners[0].titulo || layout.titulo || 'Bad Vibes')}</h1>
         <p>${esc(banners[0].texto || texto)}</p>
         <nav class="capa-cor-atalhos" aria-label="Atalhos">
-          <a href="#/c/camiseta">Camisetas</a><a href="#/c/moletom">Moletons</a><a href="#/c/acessorio">Acessórios</a>
+          <a href="/c/camiseta">Camisetas</a><a href="/c/moletom">Moletons</a><a href="/c/acessorio">Acessórios</a>
         </nav>
       </div>
     </section>`;
@@ -786,7 +786,7 @@ function fotosDeMedidas(p, modeloEscolhido) {
 function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
-  document.title = `${p.nome} | PARANOIA`;
+  marcarSeo(`${partesDoNome(p).tipo ? `${partesDoNome(p).tipo} ${partesDoNome(p).nome}` : p.nome} | PARANOIA`, resumoSeo(textoComGramaturas(p, p.descricao)), `/p/${p.id}`);
   // Escolha atual de cada opção (tamanho, cor, modelo). Opção com um valor só já vem marcada;
   // as outras, menos tamanho, começam no primeiro valor que tem estoque.
   const escolha = p.opcoes.map((o, i) => {
@@ -1067,7 +1067,7 @@ async function paginaCarrinho() {
       ${temEuropa ? '' : dicaBrinde(conta)}
       ${linhas.map((l) => `
         <div class="carrinho-linha">
-          <a href="#/p/${l.p.id}"><img src="${esc(pequena(fotoDaVariacao(l.p, l.v.valores) || l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
+          <a href="/p/${l.p.id}"><img src="${esc(pequena(fotoDaVariacao(l.p, l.v.valores) || l.p.miniatura))}" alt="${esc(l.p.nome)}"></a>
           <div>
             <h3>${esc(partesDoNome(l.p).nome)}</h3>
             <p>${esc(bonito([partesDoNome(l.p).tipo, ...l.v.valores].filter(Boolean).join(', ')))}</p>
@@ -1705,18 +1705,36 @@ function paginaParaContar(caminho) {
 
 // Altura da rolagem de cada lista (início e estilos), para voltar no mesmo lugar ao sair de uma peça.
 const alturas = new Map();
-let rotaAnterior = location.hash;
+// Rota aberta: o # manda; sem #, vale o endereço de verdade que o Google conhece (/p/<id>, /c/<estilo>).
+function rotaAtual() {
+  if (location.hash) return location.hash;
+  return /^\/(p|c)\/[^/]+\/?$/.test(location.pathname) ? `#${location.pathname.replace(/\/+$/, '')}` : '';
+}
+let rotaAnterior = rotaAtual();
+// Título, descrição e endereço principal (canonical) da página aberta, iguais aos que o servidor manda ao Google.
+const SITE = 'https://suaparanoia.com.br';
+function marcarSeo(titulo, descricao, endereco) {
+  document.title = titulo;
+  const meta = (seletor, criar) => document.head.querySelector(seletor) || document.head.appendChild(criar());
+  if (descricao) meta('meta[name=description]', () => Object.assign(document.createElement('meta'), { name: 'description' })).content = descricao;
+  const link = meta('link[rel=canonical]', () => Object.assign(document.createElement('link'), { rel: 'canonical' }));
+  link.href = `${SITE}${endereco}`;
+}
+const resumoSeo = (t) => { const s = String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/\s+/g, ' ').trim(); return s.length > 158 ? `${s.slice(0, 157).replace(/\s+\S*$/, '')}…` : s; };
 function rotear() {
   const deOnde = rotaAnterior;
-  rotaAnterior = location.hash;
+  rotaAnterior = rotaAtual();
   if (!/^#\/p\//.test(deOnde)) alturas.set(deOnde || '#/', window.scrollY);
   // Guarda a página aberta: se a página recarregar sem o endereço (#), a pessoa volta para onde estava.
   try { if (location.hash && location.hash !== '#/') sessionStorage.setItem('paranoia-rota', location.hash); else sessionStorage.removeItem('paranoia-rota'); } catch { /* sem sessionStorage */ }
-  const [caminho] = location.hash.replace(/^#/, '').split('?');
+  const [caminho] = rotaAnterior.replace(/^#/, '').split('?');
   if (caminho === 'colecao') return; // âncora da página inicial
   window.scrollTo({ top: 0, behavior: 'instant' });
   document.getElementById('aviso').classList.remove('visivel');
   document.title = 'PARANOIA: bad days, todos os dias';
+  if (!caminho || caminho === '/') marcarSeo('PARANOIA: camisetas streetwear com estampas autorais', '', '/');
+  else if (caminho.startsWith('/c/')) marcarSeo(`${{ camiseta: 'Camisetas', moletom: 'Moletons', 'manga-longa': 'Manga longa', acessorio: 'Acessórios' }[caminho.slice(3)] || 'Loja'} | PARANOIA`, '', caminho);
+  else if (!caminho.startsWith('/p/')) marcarSeo(document.title, '', '/');
   marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
   if (caminho.startsWith('/c/')) paginaEstilo(caminho.slice(3));
@@ -1745,7 +1763,7 @@ function rotear() {
   else paginaNaoEncontrada();
   registrar('pagina', paginaParaContar(caminho));
   ligarEscolhaRapida($conteudo);
-  const altura = /^#\/p\//.test(deOnde) && alturas.get(location.hash || '#/');
+  const altura = /^#\/p\//.test(deOnde) && alturas.get(rotaAnterior || '#/');
   if (altura) requestAnimationFrame(() => window.scrollTo({ top: altura, behavior: 'instant' }));
   aplicarIdioma(paginaDaEuropa(caminho));
   // Menu: marca onde a pessoa está.
@@ -2095,7 +2113,7 @@ document.addEventListener('click', (e) => {
 async function iniciar() {
   try {
     const rota = sessionStorage.getItem('paranoia-rota');
-    if (!location.hash && rota && !rota.startsWith('#/obrigado')) history.replaceState(null, '', rota);
+    if (!location.hash && location.pathname === '/' && rota && !rota.startsWith('#/obrigado')) history.replaceState(null, '', rota);
   } catch { /* sem sessionStorage */ }
   if (/\/eu-collection\/?$/.test(location.pathname) && !location.hash) history.replaceState(null, '', `${location.pathname.replace(/eu-collection\/?$/, '')}#/eu-collection`);
   document.getElementById('ano').textContent = new Date().getFullYear();
@@ -2136,10 +2154,33 @@ async function iniciar() {
   window.addEventListener('scroll', marcarRolagem, { passive: true });
   marcarRolagem();
   document.getElementById('bandeiras-rodape').innerHTML = bandeiras(TODAS);
-  window.addEventListener('hashchange', rotear);
+  // hashchange e popstate podem vir juntos: só desenha de novo se a rota mudou.
+  const aoMudarRota = () => { if (rotaAtual() !== rotaAnterior) rotear(); };
+  window.addEventListener('hashchange', aoMudarRota);
+  window.addEventListener('popstate', aoMudarRota);
+  ligarLinksDeVerdade();
   rotear();
   if (PREVIA) return ligarPrevia();
   iniciarCaptura();
+}
+
+// Links /p/<id> e /c/<estilo> (que o Google segue) abrem dentro da loja, sem recarregar a página.
+// Fora da página inicial (ex.: entrou direto em /p/<id>), os links com # também trocam de página sem recarregar.
+function ligarLinksDeVerdade() {
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest?.('a[href]');
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+    const href = a.getAttribute('href');
+    let rota = '';
+    if (/^\/(p|c)\/[^/?#]+/.test(href)) rota = `#${href}`;
+    else if (href.startsWith('#/') && location.pathname !== '/') rota = href;
+    if (!rota) return;
+    e.preventDefault();
+    if (location.pathname === '/') { location.hash = rota; return; }
+    history.pushState(null, '', `/${rota}`);
+    rotear();
+  });
 }
 
 // Fontes que o app deixa escolher (css/fontes.css). A Lufga veio dos arquivos do Guilherme.
