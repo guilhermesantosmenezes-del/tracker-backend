@@ -235,7 +235,7 @@ function card(p) {
     <div class="card-caixa" data-id="${esc(p.id)}">
     <a class="card" href="/p/${p.id}" data-categoria="${esc(p.categoria)}" data-colecao="${esc(p.colecao || '')}">
       <div class="card-foto"><img ${paginaCarregada ? 'src' : 'data-card-src'}="${esc(pequena(p.miniatura))}" alt="${esc(p.nome_completo || p.nome)}" loading="lazy" width="480" height="600">${p.imagens[1] ? `<img data-hover="${esc(pequena(p.imagens[1]))}" alt="">` : ''}
-        ${p.em_breve ? '<span class="card-selo destaque tinta-roxo">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque tinta-vermelho">${seloPromocao(p)}</span>` : p.novidade ? '<span class="card-selo destaque tinta-verde">Novidade</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque tinta-ciano">Brinde com camiseta</span>' : ''}</div>
+        ${p.em_breve ? '<span class="card-selo destaque">Em breve</span>' : ehEuropa(p) ? '<span class="card-selo">Europe Collection</span>' : !p.variantes.some((v) => aVenda(p, v)) ? '<span class="card-selo">Esgotado</span>' : p.promocao ? `<span class="card-selo destaque">${seloPromocao(p)}</span>` : p.novidade ? '<span class="card-selo destaque">Novidade</span>' : precosDoBrinde(p) ? '<span class="card-selo destaque">Brinde com camiseta</span>' : ''}</div>
       <h3>${esc(ehEuropa(p) ? (p.nome_completo || nome).replace(' - ', ': ') : nome)}</h3>
       <div class="card-preco">${precoDoCard(p, p.variantes)}</div>
     </a>
@@ -336,19 +336,6 @@ function adicionarItem(p, v) {
 
 // Vitrine por estilo, com páginas numeradas (sem rolagem infinita).
 const POR_PAGINA = 12;
-// Tintas tiradas das próprias estampas (cores de serigrafia usadas nas artes).
-// Cada nome no letreiro sai na cor da tinta principal da estampa; as que não estão aqui revezam as cores.
-const TINTAS = ['amarelo', 'verde', 'rosa', 'roxo', 'ciano', 'laranja', 'vermelho'];
-const TINTA_DA_ESTAMPA = {
-  'reign in hell': 'amarelo', 'hellbound': 'amarelo', 'evil walks beside me': 'amarelo', 'blinding faith': 'amarelo',
-  'bad to my world': 'verde', 'the weight of lies': 'verde', 'doomed': 'verde',
-  'negative mental attitude': 'rosa', 'love & death': 'rosa', 'death blossom': 'rosa',
-  'cold, alone, alive': 'roxo', 'doomsday': 'roxo', 'doomed club': 'roxo',
-  'no gods, no masters': 'ciano', 'guilty conscience': 'ciano', 'v o i d': 'ciano', 'dead inside': 'ciano',
-  'thristy and miserable': 'laranja', 'bad vibeeees': 'vermelho',
-};
-const tintaDaEstampa = (nome, i = 0) => TINTA_DA_ESTAMPA[String(nome).toLowerCase().trim()] || TINTAS[i % TINTAS.length];
-
 const ESTILOS = [['camiseta', 'Camisetas'], ['oversized', 'Oversized'], ['moletom', 'Moletons'], ['manga-longa', 'Manga longa'], ['acessorio', 'Acessórios']];
 const produtosDoEstilo = (cat) => estado.produtos.filter((p) => !ehEuropa(p) && (cat === 'oversized' ? temOversized(p) : p.categoria === cat));
 
@@ -433,7 +420,7 @@ function paginaInicial() {
   const foraDoLetreiro = new Set(confLetreiro.desligadas || []);
   const estampas = confLetreiro.semNomes ? [] : [...new Set(roupas.filter((p) => !p.oculto).map((p) => partesDoNome(p).nome))].filter((n) => !foraDoLetreiro.has(n));
   // O ✶ entre os itens já é automático: tira o das pontas das frases.
-  const nomes = [...estampas, ...(confLetreiro.extrasAtivas ? confLetreiro.extras || [] : []).map((f) => f.replace(/^[\s✶*]+|[\s✶*]+$/g, '')).filter(Boolean)].map((n, i) => `<span style="--tinta: var(--tinta-${tintaDaEstampa(n, i)})">${esc(n)}</span>`).join('');
+  const nomes = [...estampas, ...(confLetreiro.extrasAtivas ? confLetreiro.extras || [] : []).map((f) => f.replace(/^[\s✶*]+|[\s✶*]+$/g, '')).filter(Boolean)].map((n) => `<span>${esc(n)}</span>`).join('');
   const tres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
   const blocos = {
     capa: () => capaDaHome(),
@@ -854,7 +841,7 @@ function paginaProduto(id) {
       <div class="produto-info">
         <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
         <h1>${esc(nome)}</h1>
-        ${p.em_breve ? '<span class="selo-produto tinta-roxo">Em breve</span>' : p.promocao ? `<span class="selo-produto tinta-vermelho">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto tinta-verde">Novidade</span>' : ''}
+        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto">Novidade</span>' : ''}
         <div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div>
         <div id="opcoes"></div>
         <div id="aviso-estoque"></div>
