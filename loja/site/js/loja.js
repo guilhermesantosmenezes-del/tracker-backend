@@ -1692,6 +1692,17 @@ function paginaDaEuropa(caminho) {
 quandoTrocarIdioma(() => rotear());
 window.paranoiaSemTraducao = textosSemTraducao;
 
+// O que vai para o contador de acessos: o caminho e, nas listas, a aba (?sub=) e a página (?pagina=),
+// para o app dizer "Acessórios · Copos · página 2" em vez de repetir só "/c/acessorio".
+function paginaParaContar(caminho) {
+  if (!caminho.startsWith('/c/')) return caminho || '/';
+  const p = parametrosDaUrl();
+  const extra = new URLSearchParams();
+  if (p.get('sub')) extra.set('sub', p.get('sub').slice(0, 40));
+  if (Number(p.get('pagina')) > 1) extra.set('pagina', String(Number(p.get('pagina'))));
+  return extra.toString() ? `${caminho}?${extra}` : caminho;
+}
+
 // Altura da rolagem de cada lista (início e estilos), para voltar no mesmo lugar ao sair de uma peça.
 const alturas = new Map();
 let rotaAnterior = location.hash;
@@ -1732,7 +1743,7 @@ function rotear() {
   }
   else if (caminho === '/admin') location.replace('painel/');
   else paginaNaoEncontrada();
-  registrar('pagina', caminho || '/');
+  registrar('pagina', paginaParaContar(caminho));
   ligarEscolhaRapida($conteudo);
   const altura = /^#\/p\//.test(deOnde) && alturas.get(location.hash || '#/');
   if (altura) requestAnimationFrame(() => window.scrollTo({ top: altura, behavior: 'instant' }));

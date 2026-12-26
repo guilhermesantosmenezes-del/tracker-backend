@@ -2689,8 +2689,23 @@ function nomeDaPagina(caminho) {
     const p = estado.catalogo?.produtos.find((x) => x.id === caminho.slice(3));
     return p ? p.nome : caminho.slice(3);
   }
+  if (caminho.startsWith('/c/')) return nomeDaLista(caminho);
   const fixas = { '/carrinho': 'Carrinho', '/checkout': 'Finalizar compra', '/obrigado': 'Compra concluída', '/eu-collection': 'Europe Collection', '/sobre': 'Sobre', '/trocas': 'Trocas e envio', '/privacidade': 'Privacidade', '/conta': 'Minha conta' };
   return fixas[caminho] || caminho;
+}
+
+// Listas da loja: "/c/acessorio?sub=copos&pagina=2" vira "Lista de acessórios · Copos · página 2".
+// Visitas antigas não guardavam a aba nem a página, então aparecem só como "Lista de acessórios".
+const LISTAS = { camiseta: 'camisetas', moletom: 'moletons', 'manga-longa': 'manga longa', acessorio: 'acessórios' };
+function nomeDaLista(caminho) {
+  const [base, query = ''] = caminho.split('?');
+  const cat = base.slice(3);
+  const params = new URLSearchParams(query);
+  const partes = [`Lista de ${LISTAS[cat] || cat}`];
+  const sub = params.get('sub');
+  if (sub) partes.push(categoriasAcessorio().find((c) => c.id === sub)?.nome || sub);
+  if (Number(params.get('pagina')) > 1) partes.push(`página ${Number(params.get('pagina'))}`);
+  return partes.join(' · ');
 }
 
 function ranking(lista, nome, valor = (x) => x.pessoas) {
@@ -2730,8 +2745,20 @@ function quemE(v) {
   return `Visitante ${numeroVisitante(v.numero)}${v.nome ? ` · ${esc(v.nome)}` : ''}`;
 }
 
+// Mesma página duas vezes seguidas (recarregou, trocou de idioma, ou visita antiga sem a aba
+// guardada) vira um passo só, somando o tempo.
+function juntarRepetidos(passos) {
+  return passos.reduce((lista, p) => {
+    const ultimo = lista[lista.length - 1];
+    if (ultimo && p.tipo === 'pagina' && ultimo.tipo === 'pagina' && ultimo.pagina === p.pagina) {
+      lista[lista.length - 1] = { ...ultimo, tempo: ultimo.tempo != null || p.tempo != null ? (ultimo.tempo || 0) + (p.tempo || 0) : null };
+    } else lista.push(p);
+    return lista;
+  }, []);
+}
+
 function linhaDoTempo(v) {
-  return `<ol class="linha-tempo">${v.passos.map((p) => `<li class="${p.tipo !== 'pagina' ? 'feito' : ''}">${esc(rotuloDoPasso(p))}<small>${horaCurta(p.quando)}${p.tempo != null ? ` · ficou ${duracao(p.tempo)}` : ''}</small></li>`).join('')}</ol>`;
+  return `<ol class="linha-tempo">${juntarRepetidos(v.passos).map((p) => `<li class="${p.tipo !== 'pagina' ? 'feito' : ''}">${esc(rotuloDoPasso(p))}<small>${horaCurta(p.quando)}${p.tempo != null ? ` · ficou ${duracao(p.tempo)}` : ''}</small></li>`).join('')}</ol>`;
 }
 
 function etapaDaVisita(v) {
@@ -2750,7 +2777,7 @@ function cartaoVisita(v, agora) {
       </div>
       ${online && v.paginaAtual ? `<div class="visita-agora">Vendo agora: <b>${esc(nomeDaPagina(v.paginaAtual))}</b></div>` : ''}
       <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · <span class="local${v.local ? '' : ' sem'}">📍 ${esc(textoDoLocal(v.local, v.pais))}</span> · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
-      <div class="trilha">${v.passos.slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
+      <div class="trilha">${juntarRepetidos(v.passos).slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
     </summary>
     ${linhaDoTempo(v)}
     ${v.numero ? `<a class="botao claro largo" href="#/acessos/visitante/${v.numero}">Ver todo o histórico${v.nome ? ` de ${esc(v.nome.split(' ')[0])}` : ''}</a>` : '<p class="nota">Esta pessoa não aceitou o contador fixo, então cada visita dela aparece separada.</p>'}
