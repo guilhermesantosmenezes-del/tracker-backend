@@ -400,7 +400,10 @@ const MEDIDAS_BANNER = {
 };
 const PESO_IDEAL_KB = 300;
 const CAPA_DO_SITE = { celular: 'img/capa/capa-celular.webp', computador: 'img/capa/capa-computador.webp', link: '', alt: 'Camiseta Negative Mental Attitude' };
-const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho'], ['#c9eb3f', 'Verde-lima'], ['#f57fb9', 'Rosa']];
+// Cores prontas: as de sempre e, depois, as tintas tiradas das estampas da Paranoia (clareadas para ler bem no fundo escuro).
+const CORES_PRONTAS = [['#e8c547', 'Amarelo'], ['#ebe5d6', 'Osso'], ['#ffffff', 'Branco'], ['#111111', 'Preto'], ['#c0392b', 'Vermelho'], ['#c9eb3f', 'Verde-lima'], ['#f57fb9', 'Rosa'],
+  ['#f0609a', 'Rosa (Negative Mental Attitude)'], ['#b27ae8', 'Roxo (Unholy Doomed)'], ['#5cc8ea', 'Ciano (V O I D)'],
+  ['#f08a3c', 'Laranja (Thirsty and Miserable)'], ['#f25a6e', 'Vermelho (Bad Vibeeees)'], ['#d7a31f', 'Ouro (Blinding Faith)']];
 const kb = (bytes) => (bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 // Banners também aceitam GIF e vídeo: esses vão como estão (o canvas perderia a animação). O servidor guarda até 25 MB.
 const ACEITA_BANNER = 'image/*,video/mp4,video/quicktime,video/webm,.mp4,.mov,.m4v,.webm';
@@ -502,7 +505,8 @@ const SECOES_HOME = [
 ];
 const LIMITES_SECAO = { titulo: 60, texto: 300, botao: 40, depois: 40 };
 const ROTULOS_SECAO = { titulo: 'Título', texto: 'Texto', botao: 'Texto do botão', data: 'Data e hora do lançamento (Brasília)', depois: 'O que aparece quando a contagem acaba' };
-const CORES_FUNDO = [['#222222', 'Cinza-escuro (atual)'], ['#111111', 'Preto'], ['#1b1d1a', 'Grafite'], ['#2a2522', 'Marrom-escuro']];
+const CORES_FUNDO = [['#222222', 'Cinza-escuro (atual)'], ['#111111', 'Preto'], ['#1b1d1a', 'Grafite'], ['#2a2522', 'Marrom-escuro'],
+  ['#231c2b', 'Roxo-escuro (Unholy Doomed)'], ['#1b2119', 'Verde-escuro (Bad to my World)'], ['#2a1a20', 'Vinho (Negative Mental Attitude)'], ['#172129', 'Azul-noite (V O I D)']];
 const ICONE_OLHO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
 const ICONE_OLHO_FECHADO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg>';
 const ICONE_ARRASTAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.4"/><circle cx="15" cy="6" r="1.4"/><circle cx="9" cy="12" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="9" cy="18" r="1.4"/><circle cx="15" cy="18" r="1.4"/></svg>';
