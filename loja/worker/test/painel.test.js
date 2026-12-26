@@ -282,7 +282,7 @@ test('inscrição na lista: exige consentimento, não duplica, cupom uma vez por
   assert.match(guardado.consentimentos[0].texto, /10% de desconto/);
   const lista = (await (await chamar(env, '/api/painel/inscritos', { token })).json()).inscritos;
   assert.equal(lista.length, 2);
-  assert.equal(await conferirCupom(env, 'bemvindo10', 'ana@exemplo.com'), 10);
+  assert.equal((await conferirCupom(env, 'bemvindo10', 'ana@exemplo.com')).percentual, 10);
   await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'bia@exemplo.com'));
   await marcarCupomUsado(env, 'ana@exemplo.com', 'PN1');
   await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'ana@exemplo.com'), /já usou/);

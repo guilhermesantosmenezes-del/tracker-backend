@@ -50,7 +50,7 @@ test('cupom de boas-vindas: confere o e-mail antes do checkout', async () => {
   await chamar(env, '/api/inscricao', { metodo: 'POST', corpo: { email: 'gente@exemplo.com', consentimento: true, oferta: 'primeira-compra', origem: 'popup' } });
   r = await chamar(env, '/api/cupom', { metodo: 'POST', corpo: { codigo: 'bemvindo10', email: 'Gente@Exemplo.com' } });
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { codigo: 'BEMVINDO10', percentual: 10 });
+  assert.deepEqual(await r.json(), { codigo: 'BEMVINDO10', tipo: 'percentual', percentual: 10, precoPeca: 0, categorias: ['camiseta', 'manga-longa', 'moletom', 'acessorio'] });
   r = await chamar(env, '/api/cupom', { metodo: 'POST', corpo: { codigo: 'OUTRO', email: 'gente@exemplo.com' } });
   assert.equal(r.status, 400);
 });

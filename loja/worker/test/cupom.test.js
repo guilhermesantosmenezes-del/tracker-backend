@@ -32,3 +32,34 @@ test('cupom não vale em euro', () => {
 test('cupom está nas regras do catálogo', () => {
   assert.deepEqual(regras.cupons.map((x) => x.codigo), ['BEMVINDO10']);
 });
+
+const moletom = produtos.find((p) => p.categoria === 'moletom' && !p.colecao);
+const acessorio = produtos.find((p) => p.categoria === 'acessorio' && !p.colecao && !p.brinde);
+
+test('cupom "cada peça sai a" só nas categorias ligadas', () => {
+  const cupom = { tipoDesconto: 'preco_peca', precoPeca: 50, categorias: ['camiseta'] };
+  const c = calcularCarrinho(regras, [item(camiseta, 2), item(moletom, 1)], { cupom });
+  const precoCamiseta = camiseta.variantes[0].preco;
+  assert.equal(c.descontoCupom, Math.round(2 * (precoCamiseta - 50) * 100) / 100);
+  assert.equal(c.tipoCupom, 'preco_peca');
+  assert.equal(c.precoPecaCupom, 50);
+});
+
+test('cupom em % só nas categorias ligadas', () => {
+  const cupom = { percentual: 10, categorias: ['moletom'] };
+  const c = calcularCarrinho(regras, [item(camiseta, 1), item(moletom, 1)], { cupom });
+  assert.equal(c.descontoCupom, Math.round(moletom.variantes[0].preco * 10) / 100);
+});
+
+test('cupom sem peça aceita no carrinho avisa e não desconta', () => {
+  const c = calcularCarrinho(regras, [item(acessorio, 1)], { cupom: { percentual: 10, categorias: ['camiseta'] } });
+  assert.equal(c.descontoCupom, 0);
+  assert.equal(c.cupomSemPecas, true);
+  assert.equal(c.cupomIgnorado, false);
+});
+
+test('peça que já custa menos que o preço do cupom não muda', () => {
+  const c = calcularCarrinho(regras, [item(camiseta, 1)], { cupom: { tipoDesconto: 'preco_peca', precoPeca: 9999 } });
+  assert.equal(c.descontoCupom, 0);
+  assert.equal(c.cupomIgnorado, false);
+});

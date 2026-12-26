@@ -140,7 +140,30 @@ export function precosDoBrinde(produto, variante) {
 
 // brinde: escolha do cliente no checkout. 'nenhum' = sem brinde (tudo a preço cheio);
 // 'idProduto|idVariante' = esse item é o brinde; vazio = vale o que dá o maior desconto.
-export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupomPercentual = 0, brinde = '' } = {}) {
+// Cupons (criados no app): cada um diz em quais tipos de peça vale e como desconta.
+//   tipo 'percentual' = X% de desconto em cada peça aceita;
+//   tipo 'preco_peca' = cada peça aceita sai a R$ X (peça que já custa menos não muda).
+// Cupom antigo, sem categorias, vale em todas (pedido do Guilherme, 2026-12-26).
+export const CATEGORIAS_CUPOM = [['camiseta', 'Camisetas'], ['manga-longa', 'Manga longa'], ['moletom', 'Moletons'], ['acessorio', 'Acessórios']];
+export function normalizarCupom(cupom) {
+  if (!cupom) return null;
+  const todas = CATEGORIAS_CUPOM.map(([id]) => id);
+  const categorias = Array.isArray(cupom.categorias) ? cupom.categorias.filter((c) => todas.includes(c)) : todas;
+  const precoPeca = arredondar(Number(cupom.precoPeca));
+  if (cupom.tipo === 'preco_peca' || cupom.tipoDesconto === 'preco_peca') {
+    return precoPeca > 0 ? { tipo: 'preco_peca', precoPeca, percentual: 0, categorias } : null;
+  }
+  const percentual = Number(cupom.percentual) || 0;
+  return percentual > 0 ? { tipo: 'percentual', percentual, precoPeca: 0, categorias } : null;
+}
+// Texto curto do desconto do cupom: "10%" ou "peça a R$ 79,90".
+export function textoCupom(cupom) {
+  const c = normalizarCupom(cupom);
+  if (!c) return '';
+  return c.tipo === 'preco_peca' ? `peça a R$ ${c.precoPeca.toFixed(2).replace('.', ',')}` : `${String(c.percentual).replace('.', ',')}%`;
+}
+
+export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cupom = null, cupomPercentual = 0, brinde = '' } = {}) {
   const linhas = itens.map(({ produto, variante, qtd }) => ({
     id: produto.id,
     variante: variante.id,
@@ -181,11 +204,22 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
   const baseElegivel = elegiveis.reduce((s, l) => s + l.preco * l.qtd, 0);
   let descontoQuantidade = faixa ? arredondar(baseElegivel * faixa.percentual / 100) : 0;
 
-  // Cupom (ex.: 10% na primeira compra): só em real, fora da Europe Collection,
+  // Cupom: só em real, fora da Europe Collection, só nas categorias marcadas no cupom,
   // e não soma com o desconto por quantidade. Vale o que for maior para o cliente.
-  const baseCupom = linhas.filter((l) => !l.colecao).reduce((s, l) => s + l.preco * l.qtd, 0) - descontoBrinde;
-  const pctCupom = moeda === 'BRL' ? cupomPercentual || 0 : 0;
-  let descontoCupom = arredondar(baseCupom * pctCupom / 100);
+  // A unidade que saiu como brinde entra com o preço de brinde.
+  const regraCupom = moeda === 'BRL' ? normalizarCupom(cupom || (cupomPercentual ? { percentual: cupomPercentual } : null)) : null;
+  let descontoCupom = 0;
+  let pecasCupom = 0;
+  if (regraCupom) {
+    const descontoDaPeca = (preco) => (regraCupom.tipo === 'preco_peca' ? Math.max(0, preco - regraCupom.precoPeca) : preco * regraCupom.percentual / 100);
+    for (const l of linhas) {
+      if (l.colecao || !regraCupom.categorias.includes(l.categoria)) continue;
+      pecasCupom += l.qtd;
+      const cheias = l.precoBrinde != null ? l.qtd - 1 : l.qtd;
+      descontoCupom += cheias * descontoDaPeca(l.preco) + (l.precoBrinde != null ? descontoDaPeca(l.precoBrinde) : 0);
+    }
+  }
+  descontoCupom = arredondar(descontoCupom);
   const cupomAplicado = descontoCupom > 0 && descontoCupom > descontoQuantidade;
   if (cupomAplicado) descontoQuantidade = 0; else descontoCupom = 0;
 
@@ -202,8 +236,13 @@ export function calcularCarrinho(regras, itens, { moeda = 'BRL', pix = false, cu
     descontoQuantidade,
     percentualQuantidade: faixa && !cupomAplicado ? faixa.percentual : 0,
     descontoCupom,
-    percentualCupom: cupomAplicado ? pctCupom : 0,
-    cupomIgnorado: pctCupom > 0 && !cupomAplicado,
+    percentualCupom: cupomAplicado ? regraCupom.percentual : 0,
+    tipoCupom: cupomAplicado ? regraCupom.tipo : '',
+    precoPecaCupom: cupomAplicado ? regraCupom.precoPeca : 0,
+    // Cupom válido, mas nenhuma peça do carrinho é de um tipo aceito por ele.
+    cupomSemPecas: !!regraCupom && pecasCupom === 0,
+    // Cupom vale nas peças, mas o desconto por quantidade ficou maior.
+    cupomIgnorado: !!regraCupom && pecasCupom > 0 && !cupomAplicado && descontoQuantidade > 0,
     descontoPix,
     descontoBrinde,
     camisetas,

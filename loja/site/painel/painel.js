@@ -1,8 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798242600';
-import { ordenarPorCadastro } from '../js/frete-calc.js?v=1798242600';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798260000';
+import { ordenarPorCadastro, CATEGORIAS_CUPOM, textoCupom } from '../js/frete-calc.js?v=1798260000';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
@@ -1225,8 +1225,12 @@ async function compartilharPeca(p) {
 // Criados aqui, conferidos pelo servidor no checkout. Valem só em reais e não somam com o desconto por quantidade.
 function formularioCupom(cupom) {
   const novo = !cupom;
-  const c = cupom || { codigo: '', percentual: 10, ativo: true, umaVezPorEmail: true, validoAte: '', descricao: '' };
+  const todas = CATEGORIAS_CUPOM.map(([id]) => id);
+  const c = { tipoDesconto: 'percentual', precoPeca: '', categorias: todas, ...(cupom || { codigo: '', percentual: 10, ativo: true, umaVezPorEmail: true, validoAte: '', descricao: '' }) };
+  if (!Array.isArray(c.categorias)) c.categorias = todas; // cupom antigo: vale em todas
   const especial = c.tipo === 'inscritos';
+  const porPeca = !especial && c.tipoDesconto === 'preco_peca';
+  const reais = (v) => (Number(v) > 0 ? Number(v).toFixed(2).replace('.', ',') : '');
   return new Promise((responder) => {
     const fundo = document.createElement('div');
     fundo.className = 'dialogo-fundo';
@@ -1234,7 +1238,14 @@ function formularioCupom(cupom) {
       <h2 id="cupom-titulo">${novo ? 'Novo cupom' : `Cupom ${esc(c.codigo)}`}</h2>
       ${especial ? '<p class="nota">Este é o cupom da lista de e-mails: só vale para quem se inscreveu no popup da loja, uma vez por e-mail.</p>' : ''}
       <label class="campo"><span>Código</span><input class="entrada" name="codigo" value="${esc(c.codigo)}" placeholder="EX: BLACK15" autocapitalize="characters" autocomplete="off" maxlength="30" ${especial ? 'readonly' : 'required'}></label>
-      <label class="campo"><span>Desconto</span><div class="prefixo sufixo"><input class="entrada" name="percentual" inputmode="decimal" value="${String(c.percentual).replace('.', ',')}" required><i>%</i></div></label>
+      ${especial ? '' : `<div class="campo"><span>Tipo de desconto</span><div class="tipo-cupom" role="group">
+        <button type="button" class="filtro" data-tipo="percentual" aria-pressed="${!porPeca}">Porcentagem</button>
+        <button type="button" class="filtro" data-tipo="preco_peca" aria-pressed="${porPeca}">Cada peça sai a</button>
+      </div></div>`}
+      <label class="campo" data-so="percentual" ${porPeca ? 'hidden' : ''}><span>Desconto</span><div class="prefixo sufixo"><input class="entrada" name="percentual" inputmode="decimal" value="${String(c.percentual || 10).replace('.', ',')}"><i>%</i></div></label>
+      <label class="campo" data-so="preco_peca" ${porPeca ? '' : 'hidden'}><span>Cada peça sai a</span><div class="prefixo"><i>R$</i><input class="entrada" name="precoPeca" inputmode="decimal" value="${reais(c.precoPeca)}" placeholder="79,90"></div><small class="nota">Peça que já custa menos que isso não muda.</small></label>
+      <div class="campo"><span>Vale em</span><small class="nota">Ligue os tipos de peça aceitos neste cupom. A Europe Collection nunca entra.</small></div>
+      ${CATEGORIAS_CUPOM.map(([id, nome]) => `<label class="chave"><span class="rotulo">${esc(nome)}</span><input type="checkbox" name="cat-${id}" ${c.categorias.includes(id) ? 'checked' : ''}></label>`).join('')}
       <label class="campo"><span>Vale até (opcional)</span><input class="entrada" type="date" name="validoAte" value="${esc(c.validoAte || '')}"></label>
       <label class="campo"><span>Anotação (só você vê)</span><input class="entrada" name="descricao" value="${esc(c.descricao || '')}" placeholder="Ex: parceria com fulano" maxlength="120"></label>
       ${especial ? '' : `<label class="chave" style="margin-top:12px"><span class="rotulo">Uma vez por e-mail<small>Cada cliente usa este cupom uma vez só.</small></span><input type="checkbox" name="umaVezPorEmail" ${c.umaVezPorEmail ? 'checked' : ''}></label>`}
@@ -1246,11 +1257,23 @@ function formularioCupom(cupom) {
     const form = fundo.querySelector('form');
     const fechar = (valor) => { fundo.classList.add('saindo'); setTimeout(() => fundo.parentNode?.removeChild(fundo), 160); responder(valor); };
     form.elements.codigo.addEventListener('input', (e) => { const p = e.target.selectionStart; e.target.value = e.target.value.toUpperCase().replace(/\s+/g, ''); e.target.setSelectionRange(p, p); });
+    let tipo = porPeca ? 'preco_peca' : 'percentual';
+    fundo.querySelectorAll('[data-tipo]').forEach((b) => b.addEventListener('click', () => {
+      tipo = b.dataset.tipo;
+      vibrar();
+      fundo.querySelectorAll('[data-tipo]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      fundo.querySelectorAll('[data-so]').forEach((x) => { x.hidden = x.dataset.so !== tipo; });
+      form.elements[tipo === 'preco_peca' ? 'precoPeca' : 'percentual'].focus();
+    }));
+    const numero = (v) => Number(String(v).trim().replace(/\./g, (m, i, t) => (t.includes(',') ? '' : m)).replace(',', '.'));
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       fechar({
         codigo: form.elements.codigo.value.trim().toUpperCase(),
-        percentual: Number(String(form.elements.percentual.value).replace(',', '.')),
+        tipoDesconto: tipo,
+        percentual: numero(form.elements.percentual.value),
+        precoPeca: numero(form.elements.precoPeca.value),
+        categorias: CATEGORIAS_CUPOM.map(([id]) => id).filter((id) => form.elements[`cat-${id}`].checked),
         validoAte: form.elements.validoAte.value,
         descricao: form.elements.descricao.value.trim(),
         umaVezPorEmail: especial ? true : form.elements.umaVezPorEmail.checked,
@@ -1271,15 +1294,16 @@ async function telaCupons() {
   if (!viva() || !r) return;
   let cupons = r.cupons;
   const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const valeEm = (c) => (!Array.isArray(c.categorias) || c.categorias.length === CATEGORIAS_CUPOM.length ? 'todas as peças' : CATEGORIAS_CUPOM.filter(([id]) => c.categorias.includes(id)).map(([, n]) => n.toLowerCase()).join(', '));
   const situacao = (c) => (!c.ativo ? ['desligado', ''] : c.validoAte && c.validoAte < hoje ? ['vencido', ''] : ['ligado', 'enviado']);
   const desenhar = () => {
     $('#lista-cupons').innerHTML = cupons.length ? `<div class="lista">${cupons.map((c) => {
       const [nome, classe] = situacao(c);
       return `<button type="button" class="item item-cupom" data-cupom="${esc(c.codigo)}">
-        <span class="cupom-pct">${String(c.percentual).replace('.', ',')}%</span>
+        <span class="cupom-pct${c.tipoDesconto === 'preco_peca' ? ' por-peca' : ''}">${c.tipoDesconto === 'preco_peca' ? `<small>R$</small>${Number(c.precoPeca).toFixed(2).replace('.', ',')}` : `${String(c.percentual).replace('.', ',')}%`}</span>
         <div class="meio">
           <div class="linha1"><span class="nome cupom-codigo">${esc(c.codigo)}</span><span class="pilula ${classe}">${nome}</span></div>
-          <div class="linha2"><span>${[c.tipo === 'inscritos' ? 'lista de e-mails' : c.umaVezPorEmail ? '1 vez por e-mail' : 'uso livre', c.validoAte ? `até ${c.validoAte.split('-').reverse().join('/')}` : '', `${c.usos || 0} ${c.usos === 1 ? 'uso' : 'usos'}`].filter(Boolean).join(' · ')}</span></div>
+          <div class="linha2"><span>${[valeEm(c), c.tipo === 'inscritos' ? 'lista de e-mails' : c.umaVezPorEmail ? '1 vez por e-mail' : 'uso livre', c.validoAte ? `até ${c.validoAte.split('-').reverse().join('/')}` : '', `${c.usos || 0} ${c.usos === 1 ? 'uso' : 'usos'}`].filter(Boolean).join(' · ')}</span></div>
         </div>
       </button>`;
     }).join('')}</div>` : '<div class="cartao vazio"><strong>Nenhum cupom</strong>Crie o primeiro no botão acima.</div>';
@@ -1288,7 +1312,7 @@ async function telaCupons() {
   <div class="tela">
     <button class="botao largo" id="novo-cupom">+ Novo cupom</button>
     <div id="lista-cupons" class="secao"></div>
-    <p class="nota" style="margin-top:14px">O cliente digita o código no checkout. Cupom vale só em compras no Brasil (R$) e não soma com o desconto por quantidade: vale o maior dos dois. O uso conta quando o pedido é pago.</p>
+    <p class="nota" style="margin-top:14px">O cliente digita o código no checkout. Cada cupom pode ser em porcentagem ou “cada peça sai a R$ X”, e vale só nos tipos de peça que você ligar nele. Vale só em compras no Brasil (R$) e não soma com o desconto por quantidade: vale o maior dos dois. O uso conta quando o pedido é pago.</p>
   </div>`;
   desenhar();
   const editar = async (cupom) => {
@@ -1299,7 +1323,10 @@ async function telaCupons() {
       const feito = await tentar(() => api.apagarCupom(cupom.codigo));
       if (feito) { cupons = feito.cupons; avisar('Cupom apagado.'); }
     } else {
-      if (!(dados.percentual >= 1 && dados.percentual <= 90)) { avisar('O desconto precisa ser de 1% a 90%.', true); return editar(cupom ? { ...cupom, ...dados } : null); }
+      const volta = () => editar({ ...(cupom || { usos: 0, tipo: 'livre', ativo: true }), ...dados });
+      if (dados.tipoDesconto === 'percentual' && !(dados.percentual >= 1 && dados.percentual <= 90)) { avisar('O desconto precisa ser de 1% a 90%.', true); return volta(); }
+      if (dados.tipoDesconto === 'preco_peca' && !(dados.precoPeca >= 1)) { avisar('Digite quanto cada peça vai sair (em R$).', true); return volta(); }
+      if (!dados.categorias.length) { avisar('Ligue pelo menos um tipo de peça.', true); return volta(); }
       const feito = await tentar(() => api.salvarCupom(cupom?.codigo || dados.codigo, dados));
       if (!feito) return;
       cupons = feito.cupons;
@@ -1647,7 +1674,7 @@ async function telaPedido(numero) {
       <div class="cartao" style="margin-top:10px">
         <div class="linha-info"><span>Produtos</span><strong>${dinheiro(p.subtotal, p.moeda)}</strong></div>
         ${p.descontos ? `<div class="linha-info"><span>Descontos</span><strong>− ${dinheiro(p.descontos, p.moeda)}</strong></div>` : ''}
-        ${p.cupom ? `<div class="linha-info"><span>Cupom ${esc(p.cupom.codigo)} (${p.cupom.percentual}%)</span><strong>− ${dinheiro(p.cupom.desconto, p.moeda)}</strong></div>` : ''}
+        ${p.cupom ? `<div class="linha-info"><span>Cupom ${esc(p.cupom.codigo)} (${esc(textoCupom(p.cupom.tipo === 'preco_peca' ? p.cupom : { percentual: p.cupom.percentual }))})</span><strong>− ${dinheiro(p.cupom.desconto, p.moeda)}</strong></div>` : ''}
         <div class="linha-info"><span>${esc(p.frete?.nome || 'Frete')}</span><strong>${p.frete?.preco ? dinheiro(p.frete.preco, p.moeda) : 'grátis'}</strong></div>
         <div class="linha-info"><span>Total</span><strong>${dinheiro(p.total, p.moeda)}</strong></div>
       </div>

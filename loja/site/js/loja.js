@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca } from './frete-calc.js?v=1798242600';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798260000';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798242600';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -1331,7 +1331,7 @@ function paginaCheckout() {
     else if (MODO_DEMO) {
       const cupom = (estado.regras.cupons || []).find((c) => c.codigo === codigo);
       if (!cupom) msg.textContent = 'Cupom não encontrado. Confira as letras e os números.';
-      else { estado.cupom = cupom; msg.textContent = `Cupom ${cupom.codigo} aplicado: ${cupom.percentual}% de desconto. Ele não soma com o desconto por quantidade.`; }
+      else { estado.cupom = { codigo: cupom.codigo, ...normalizarCupom(cupom) }; msg.textContent = mensagemCupom(estado.cupom); }
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.elements.email.value.trim())) {
       msg.textContent = 'Digite seu e-mail no passo 1 para usar o cupom.';
     } else {
@@ -1339,8 +1339,8 @@ function paginaCheckout() {
       let r;
       try { r = await chamarApi('/api/cupom', { codigo, email: form.elements.email.value }); } catch (erro) { msg.textContent = erro.message; return resumoCheckout(); }
       if ($cupom.value.trim().toUpperCase() !== codigo) return undefined; // o cliente trocou o cupom enquanto conferia
-      estado.cupom = { codigo: r.codigo, percentual: r.percentual };
-      msg.textContent = `Cupom ${r.codigo} aplicado: ${String(r.percentual).replace('.', ',')}% de desconto. Ele não soma com o desconto por quantidade.`;
+      estado.cupom = { codigo: r.codigo, ...normalizarCupom(r) };
+      msg.textContent = mensagemCupom(estado.cupom);
     }
     return resumoCheckout();
   };
@@ -1508,9 +1508,21 @@ function validarFormulario(d) {
   return '';
 }
 
+// "Cupom X aplicado: cada camiseta sai a R$ 79,90." — diz em quais peças ele vale.
+const UMA_PECA = { camiseta: 'camiseta', 'manga-longa': 'manga longa', moletom: 'moletom', acessorio: 'acessório' };
+function mensagemCupom(c) {
+  const juntar = (lista, e) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} ${e} ${lista.at(-1)}` : lista[0]);
+  const todas = c.categorias.length === CATEGORIAS_CUPOM.length;
+  const plural = Object.fromEntries(CATEGORIAS_CUPOM);
+  const quanto = c.tipo === 'preco_peca'
+    ? `cada ${todas ? 'peça' : juntar(c.categorias.map((id) => UMA_PECA[id]), 'ou')} sai a ${brl(c.precoPeca)}`
+    : `${String(c.percentual).replace('.', ',')}% de desconto${todas ? '' : ` em ${juntar(c.categorias.map((id) => plural[id].toLowerCase()), 'e')}`}`;
+  return `Cupom ${c.codigo} aplicado: ${quanto}. Ele não soma com o desconto por quantidade.`;
+}
+
 function pedidoDemonstracao(dados) {
   const moeda = moedaDoPais(estado.tabelaFrete, dados.pais);
-  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix: dados.pagamento === 'pix', cupomPercentual: moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0, brinde: estado.brinde });
+  const conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix: dados.pagamento === 'pix', cupom: moeda === 'BRL' ? estado.cupom : null, brinde: estado.brinde });
   return { numero: `DEMO-${Date.now().toString(36).toUpperCase()}`, demonstracao: true, moeda, total: Math.round((conta.totalProdutos + (estado.freteCheckout?.preco || 0)) * 100) / 100 };
 }
 
@@ -1520,17 +1532,17 @@ function resumoCheckout() {
   const pais = document.getElementById('pais')?.value || 'BR';
   const moeda = moedaDoPais(estado.tabelaFrete, pais);
   const pix = document.querySelector('[name=pagamento]:checked')?.value === 'pix';
-  const cupomPercentual = moeda === 'BRL' ? estado.cupom?.percentual || 0 : 0;
+  const cupom = moeda === 'BRL' ? estado.cupom : null;
   let conta;
   try {
-    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix, cupomPercentual, brinde: estado.brinde });
+    conta = calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { moeda, pix, cupom, brinde: estado.brinde });
   } catch (erro) {
     el.innerHTML = `<h2>Seu pedido</h2><p class="erro">${esc(erro.message)}</p>`;
     return;
   }
   const frete = estado.freteCheckout?.preco;
   const valorPix = document.getElementById('valor-pix');
-  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupomPercentual, brinde: estado.brinde }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
+  if (valorPix) valorPix.textContent = brl(calcularCarrinho(estado.regras, itensComProduto(itensDoCarrinho()), { pix: true, cupom, brinde: estado.brinde }).totalProdutos + (pais === 'BR' ? frete || 0 : 0));
   el.innerHTML = `
     <h2>Seu pedido</h2>
     ${conta.linhas.map((l) => `<div class="mini-item"><span>${l.qtd}× ${esc(l.nome)}${l.detalhe ? ` (${esc(bonito(l.detalhe))})` : ''}${l.precoBrinde != null ? '<small class="selo-brinde">Brinde</small>' : ''}</span><span>${dinheiro(l.preco * l.qtd, moeda)}</span></div>`).join('')}
@@ -1538,7 +1550,8 @@ function resumoCheckout() {
       <div><span>Subtotal</span><span>${dinheiro(conta.subtotal, moeda)}</span></div>
       ${conta.descontoBrinde ? `<div class="desconto"><span>Brinde com camiseta</span><span>−${brl(conta.descontoBrinde)}</span></div>` : ''}
       ${conta.descontoQuantidade ? `<div class="desconto"><span>${conta.percentualQuantidade}% off por quantidade</span><span>−${dinheiro(conta.descontoQuantidade, moeda)}</span></div>` : ''}
-      ${conta.descontoCupom ? `<div class="desconto"><span>Cupom ${esc(estado.cupom.codigo)} (${conta.percentualCupom}%)</span><span>−${brl(conta.descontoCupom)}</span></div>` : ''}
+      ${conta.descontoCupom ? `<div class="desconto"><span>Cupom ${esc(estado.cupom.codigo)} (${esc(textoCupom(estado.cupom))})</span><span>−${brl(conta.descontoCupom)}</span></div>` : ''}
+      ${conta.cupomSemPecas ? `<p class="nota">O cupom ${esc(estado.cupom.codigo)} não vale para as peças deste carrinho.</p>` : ''}
       ${conta.cupomIgnorado ? '<p class="nota">O desconto por quantidade é maior que o do cupom, então ele foi usado no lugar.</p>' : ''}
       ${conta.descontoPix ? `<div class="desconto"><span>${pctPix()}% off no Pix</span><span>−${brl(conta.descontoPix)}</span></div>` : ''}
       <div><span>Frete</span><span>${frete == null ? '—' : frete === 0 ? 'grátis' : dinheiro(frete, moeda)}</span></div>

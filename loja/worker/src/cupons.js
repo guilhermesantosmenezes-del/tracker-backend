@@ -1,12 +1,15 @@
 // Cupons de desconto, criados no app (aba Cupons). Ficam no KV PEDIDOS, chave "cupons" (lista).
 //   GET  /api/painel/cupons          lista com quantas vezes cada um foi usado
-//   PUT  /api/painel/cupons/:codigo  cria ou altera { percentual, ativo, umaVezPorEmail, validoAte, descricao }
+//   PUT  /api/painel/cupons/:codigo  cria ou altera { tipoDesconto, percentual, precoPeca, categorias, ativo, umaVezPorEmail, validoAte, descricao }
+//     tipoDesconto 'percentual' (X% em cada peça) ou 'preco_peca' (cada peça sai a R$ X);
+//     categorias = tipos de peça aceitos (camiseta, manga-longa, moletom, acessorio). Sem a lista, vale em todos.
 //   DELETE /api/painel/cupons/:codigo
 // O checkout confere com conferirCupom(); o uso conta quando o pedido é pago (marcarCupomUsado).
 // BEMVINDO10 é o cupom da lista de e-mails: só vale para quem se inscreveu, uma vez por e-mail.
 // Cupons valem só em reais (Brasil) e não somam com o desconto por quantidade (regra do calcularCarrinho).
 
 import { ErroCliente } from './comum.js';
+import { CATEGORIAS_CUPOM, normalizarCupom } from '../../site/js/frete-calc.js';
 
 export const CODIGO_BOAS_VINDAS = 'BEMVINDO10';
 const PADRAO = [{ codigo: CODIGO_BOAS_VINDAS, percentual: 10, ativo: true, tipo: 'inscritos', umaVezPorEmail: true, validoAte: '', descricao: 'Cupom da lista de e-mails (popup da loja)', usos: 0, criadoEm: '2026-12-11T00:00:00.000Z' }];
@@ -29,8 +32,14 @@ export async function salvarCupom(env, codigo, corpo = {}) {
   if (!env.PEDIDOS) throw new ErroCliente('O armazenamento da loja (KV) ainda não foi criado no Cloudflare.');
   const novoCodigo = codigoLimpo(corpo.codigo || codigo);
   if (!/^[A-Z0-9_-]{3,30}$/.test(novoCodigo)) throw new ErroCliente('O código precisa ter de 3 a 30 letras ou números, sem espaço.');
+  const tipoDesconto = corpo.tipoDesconto === 'preco_peca' ? 'preco_peca' : 'percentual';
   const percentual = Math.round(Number(corpo.percentual) * 10) / 10;
-  if (!(percentual >= 1 && percentual <= 90)) throw new ErroCliente('O desconto precisa ser de 1% a 90%.');
+  const precoPeca = Math.round(Number(corpo.precoPeca) * 100) / 100;
+  if (tipoDesconto === 'percentual' && !(percentual >= 1 && percentual <= 90)) throw new ErroCliente('O desconto precisa ser de 1% a 90%.');
+  if (tipoDesconto === 'preco_peca' && !(precoPeca >= 1 && precoPeca <= 9999)) throw new ErroCliente('Digite quanto cada peça vai sair com o cupom (em R$).');
+  const ids = CATEGORIAS_CUPOM.map(([id]) => id);
+  const categorias = Array.isArray(corpo.categorias) ? ids.filter((id) => corpo.categorias.includes(id)) : ids;
+  if (!categorias.length) throw new ErroCliente('Ligue pelo menos um tipo de peça em que o cupom vale.');
   const validoAte = /^\d{4}-\d{2}-\d{2}$/.test(String(corpo.validoAte || '')) ? corpo.validoAte : '';
   const lista = await lerCupons(env);
   const antigo = codigoLimpo(codigo);
@@ -38,10 +47,15 @@ export async function salvarCupom(env, codigo, corpo = {}) {
   if (novoCodigo !== antigo && lista.some((c) => c.codigo === novoCodigo)) throw new ErroCliente('Já existe um cupom com esse código.');
   if (i >= 0 && lista[i].tipo === 'inscritos' && novoCodigo !== antigo) throw new ErroCliente('O código do cupom da lista de e-mails não pode mudar.');
   const base = i >= 0 ? lista[i] : { usos: 0, criadoEm: new Date().toISOString(), tipo: 'livre' };
+  // O cupom da lista de e-mails continua em % (o popup da loja anuncia a porcentagem).
+  if (base.tipo === 'inscritos' && tipoDesconto !== 'percentual') throw new ErroCliente('O cupom da lista de e-mails só pode ser em porcentagem.');
   const cupom = {
     ...base,
     codigo: novoCodigo,
-    percentual,
+    tipoDesconto,
+    percentual: tipoDesconto === 'percentual' ? percentual : (base.percentual || 0),
+    precoPeca: tipoDesconto === 'preco_peca' ? precoPeca : (base.precoPeca || 0),
+    categorias,
     ativo: corpo.ativo !== false,
     umaVezPorEmail: base.tipo === 'inscritos' ? true : corpo.umaVezPorEmail === true,
     validoAte,
@@ -60,7 +74,7 @@ export async function apagarCupom(env, codigo) {
   return { cupons: await gravar(env, lista.filter((c) => c !== alvo)) };
 }
 
-// Devolve o percentual, ou lança ErroCliente com o motivo.
+// Devolve a regra do cupom { tipo, percentual, precoPeca, categorias }, ou lança ErroCliente com o motivo.
 export async function conferirCupom(env, codigo, email) {
   const limpo = codigoLimpo(codigo);
   const cupom = (await lerCupons(env)).find((c) => c.codigo === limpo);
@@ -74,7 +88,7 @@ export async function conferirCupom(env, codigo, email) {
   } else if (cupom.umaVezPorEmail && env.PEDIDOS && (await env.PEDIDOS.get(`cupom-uso:${limpo}:${quem}`))) {
     throw new ErroCliente('Este e-mail já usou este cupom.');
   }
-  return cupom.percentual;
+  return normalizarCupom(cupom);
 }
 
 // Pedido com cupom foi pago: conta o uso (e marca o e-mail, quando o cupom vale uma vez por e-mail).

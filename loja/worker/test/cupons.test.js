@@ -34,10 +34,10 @@ test('app cria, desliga e apaga cupom; checkout confere', async () => {
   assert.equal(r.status, 200);
   assert.equal((await r.json()).cupom.codigo, 'BLACK15');
 
-  assert.equal(await conferirCupom(env, 'black15', 'a@b.com'), 15);
+  assert.equal((await conferirCupom(env, 'black15', 'a@b.com')).percentual, 15);
   await marcarCupomUsado(env, 'a@b.com', 'PN1', 'BLACK15');
   await assert.rejects(conferirCupom(env, 'BLACK15', 'a@b.com'), /já usou/);
-  assert.equal(await conferirCupom(env, 'BLACK15', 'c@d.com'), 15);
+  assert.equal((await conferirCupom(env, 'BLACK15', 'c@d.com')).percentual, 15);
   const lista = (await (await chamar(env, '/api/painel/cupons', { token })).json()).cupons;
   assert.equal(lista.find((c) => c.codigo === 'BLACK15').usos, 1);
 
@@ -50,4 +50,17 @@ test('app cria, desliga e apaga cupom; checkout confere', async () => {
   await assert.rejects(conferirCupom(env, 'BLACK15', 'c@d.com'), /inválido/);
   // BEMVINDO10 continua só para inscritos
   await assert.rejects(conferirCupom(env, 'BEMVINDO10', 'c@d.com'), /inscreveu/);
+});
+
+test('app salva cupom "cada peça sai a" com categorias', async () => {
+  const env = { PEDIDOS: kvFalso(), ADMIN_SENHA: 'senha-forte-de-teste' };
+  const { token } = await (await chamar(env, '/api/painel/entrar', { metodo: 'POST', corpo: { senha: env.ADMIN_SENHA } })).json();
+  assert.equal((await chamar(env, '/api/painel/cupons/PECA', { metodo: 'PUT', token, corpo: { tipoDesconto: 'preco_peca', precoPeca: 0 } })).status, 400);
+  assert.equal((await chamar(env, '/api/painel/cupons/PECA', { metodo: 'PUT', token, corpo: { tipoDesconto: 'preco_peca', precoPeca: 79.9, categorias: [] } })).status, 400);
+  const r = await chamar(env, '/api/painel/cupons/PECA', { metodo: 'PUT', token, corpo: { tipoDesconto: 'preco_peca', precoPeca: '79.9', categorias: ['camiseta', 'xyz'] } });
+  assert.equal(r.status, 200);
+  const regra = await conferirCupom(env, 'PECA', 'a@b.com');
+  assert.deepEqual(regra, { tipo: 'preco_peca', precoPeca: 79.9, percentual: 0, categorias: ['camiseta'] });
+  // o cupom da lista de e-mails continua em %
+  assert.equal((await chamar(env, '/api/painel/cupons/BEMVINDO10', { metodo: 'PUT', token, corpo: { tipoDesconto: 'preco_peca', precoPeca: 50 } })).status, 400);
 });

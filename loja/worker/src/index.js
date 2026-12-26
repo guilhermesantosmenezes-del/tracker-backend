@@ -214,7 +214,8 @@ const PAISES_EUROPA = ['DE', 'DK', 'ES', 'FR', 'GB', 'PT'];
 async function rotaCupom(corpo, env) {
   const email = String(corpo.email || '').trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new ErroCliente('Digite seu e-mail no passo 1 para usar o cupom.');
-  return { codigo: String(corpo.codigo || '').trim().toUpperCase(), percentual: await conferirCupom(env, corpo.codigo, email) };
+  const regra = await conferirCupom(env, corpo.codigo, email);
+  return { codigo: String(corpo.codigo || '').trim().toUpperCase(), ...regra };
 }
 
 async function rotaCheckout(corpo, env) {
@@ -241,8 +242,8 @@ async function rotaCheckout(corpo, env) {
 
   // Cupom de boas-vindas: confere aqui se o e-mail tem direito (um uso por e-mail).
   const codigoCupom = corpo.cupom ? String(corpo.cupom).trim().toUpperCase() : '';
-  const cupomPercentual = codigoCupom && moeda === 'BRL' ? await conferirCupom(env, codigoCupom, cliente.email) : 0;
-  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix', cupomPercentual, brinde: corpo.brinde }));
+  const regraCupom = codigoCupom && moeda === 'BRL' ? await conferirCupom(env, codigoCupom, cliente.email) : null;
+  const carrinho = comErroCliente(() => calcularCarrinho(REGRAS, itens, { moeda, pix: forma === 'pix', cupom: regraCupom, brinde: corpo.brinde }));
   const pedido = {
     numero: gerarNumeroPedido(),
     criadoEm: new Date().toISOString(),
@@ -261,7 +262,7 @@ async function rotaCheckout(corpo, env) {
     subtotal: carrinho.subtotal,
     descontos: arredondar(carrinho.descontoQuantidade + carrinho.descontoPix + (carrinho.descontoCupom || 0) + (carrinho.descontoBrinde || 0)),
     ...(carrinho.descontoBrinde ? { brinde: carrinho.descontoBrinde } : {}),
-    ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, desconto: carrinho.descontoCupom } } : {}),
+    ...(carrinho.descontoCupom ? { cupom: { codigo: codigoCupom, percentual: carrinho.percentualCupom, ...(carrinho.tipoCupom === 'preco_peca' ? { tipo: 'preco_peca', precoPeca: carrinho.precoPecaCupom } : {}), desconto: carrinho.descontoCupom } } : {}),
     frete: { id: frete.id, nome: frete.nome, preco: frete.preco, dias: frete.dias, prazo: frete.prazo },
     total: arredondar(carrinho.totalProdutos + frete.preco),
     totalProdutos: carrinho.totalProdutos,
