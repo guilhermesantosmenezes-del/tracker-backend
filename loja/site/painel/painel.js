@@ -1,8 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798260000';
-import { ordenarPorCadastro, CATEGORIAS_CUPOM, textoCupom } from '../js/frete-calc.js?v=1798260000';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798262000';
+import { ordenarPorCadastro, CATEGORIAS_CUPOM, textoCupom } from '../js/frete-calc.js?v=1798262000';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');
@@ -2818,7 +2818,7 @@ function cartaoVisita(v, agora) {
         <span class="visita-quando">${online ? 'na loja agora' : haQuanto(v.fim, agora)}</span>
       </div>
       ${online && v.paginaAtual ? `<div class="visita-agora">Vendo agora: <b>${esc(nomeDaPagina(v.paginaAtual))}</b></div>` : ''}
-      <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · <span class="local${v.local ? '' : ' sem'}">📍 ${esc(textoDoLocal(v.local, v.pais))}</span> · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
+      <div class="visita-meta">${esc(v.aparelho ? v.aparelho[0].toUpperCase() + v.aparelho.slice(1) : 'Aparelho')} · <span class="local${v.local ? '' : ' sem'}">📍 ${esc(textoDoLocal(v.local, v.pais))}</span> · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`}${v.voltas > 1 ? ` · ${v.voltas}ª visita` : ''} · ${duracao(Math.max(1000, v.fim - v.inicio))} ${etapaDaVisita(v)}</div>
       <div class="trilha">${juntarRepetidos(v.passos).slice(-6).map((p) => `<span class="${p.tipo !== 'pagina' ? `marco ${p.tipo}` : ''}">${esc(rotuloDoPasso(p))}</span>`).join('<b aria-hidden="true">→</b>')}</div>
     </summary>
     ${linhaDoTempo(v)}
@@ -2853,7 +2853,7 @@ async function telaVisitante(numero) {
     ${h.visitas.map((v, i) => `<details class="visita ${estaOnline(v, agora) ? 'online' : ''}" ${i === 0 ? 'open' : ''}>
       <summary>
         <div class="visita-topo"><span class="visita-quem">${estaOnline(v, agora) ? '<i class="ponto"></i>' : ''}${new Date(v.inicio).toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' })}, ${horaCurta(v.inicio)}</span><span class="visita-quando">${duracao(Math.max(1000, v.fim - v.inicio))}</span></div>
-        <div class="visita-meta">${esc(v.aparelho[0].toUpperCase() + v.aparelho.slice(1))} · ${esc(textoDoLocal(v.local, v.pais))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
+        <div class="visita-meta">${esc(v.aparelho ? v.aparelho[0].toUpperCase() + v.aparelho.slice(1) : 'Aparelho')} · ${esc(textoDoLocal(v.local, v.pais))} · veio ${v.origem === 'direto' ? 'direto' : `do ${esc(NOMES_ORIGEM[v.origem] || v.origem)}`} · ${v.passos.length} ${v.passos.length === 1 ? 'passo' : 'passos'} ${etapaDaVisita(v)}</div>
       </summary>
       ${linhaDoTempo(v)}
     </details>`).join('')}

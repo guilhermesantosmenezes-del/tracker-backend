@@ -732,6 +732,8 @@ export async function prepararBanco(env) {
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_dia ON visitas (dia)'),
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_visita ON visitas (visita, quando)'),
     env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_quando ON visitas (quando)'),
+    // Histórico e lista de visitantes procuram por visitante: sem este índice cada abertura lia ~1 milhão de linhas.
+    env.ACESSOS.prepare('CREATE INDEX IF NOT EXISTS visitas_visitante ON visitas (visitante, quando)'),
     // Número fixo de cada navegador que aceitou o aviso de privacidade (0001, 0002...).
     env.ACESSOS.prepare(`CREATE TABLE IF NOT EXISTS visitantes (
       id TEXT PRIMARY KEY, numero INTEGER UNIQUE NOT NULL, primeira INTEGER NOT NULL, ultima INTEGER NOT NULL,
@@ -970,7 +972,8 @@ async function caminhos(env, horas) {
   const agora = Date.now();
   const desde = agora - Math.min(Math.max(horas, 1), 72) * 3600000;
   const recentes = await env.ACESSOS.prepare(
-    'SELECT visita, MAX(COALESCE(ate, quando)) AS fim FROM visitas WHERE quando >= ? GROUP BY visita ORDER BY fim DESC LIMIT 40',
+    // Só visitas com alguma página no período: um "saiu" sozinho não tem aparelho nem origem.
+    "SELECT visita, MAX(COALESCE(ate, quando)) AS fim FROM visitas WHERE quando >= ? GROUP BY visita HAVING SUM(tipo != 'saiu') > 0 ORDER BY fim DESC LIMIT 40",
   ).bind(desde).all();
   const ids = recentes.results.map((r) => r.visita);
   if (!ids.length) return { ativo: true, agora, visitas: [] };
