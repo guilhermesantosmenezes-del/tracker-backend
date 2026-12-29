@@ -10,12 +10,12 @@
 <style>
 @font-face{font-family:'Manufacturing Consent';src:url('fonts/manufacturing-consent-latin.woff2') format('woff2');font-display:swap}
 @font-face{font-family:'Archivo';src:url('fonts/archivo-variable-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
-@property --cor{syntax:'<color>';inherits:true;initial-value:#e8c547}
+@property --cor{syntax:'<color>';inherits:true;initial-value:#c9eb3f}
 *{box-sizing:border-box;margin:0;padding:0}
 html{background:#222;scroll-behavior:smooth}
 body{min-height:100%;color:#f2efe8;font-family:'Archivo',system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
 .fundo{position:fixed;inset:0;z-index:-1;background:#222}
-body{--cor:#e8c547}
+body{--cor:#c9eb3f}
 a{color:inherit;text-decoration:none}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
@@ -140,7 +140,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pp{position:fixed;inset:0;z-index:40;overflow-y:auto;overflow-x:hidden;background:#222;-webkit-overflow-scrolling:touch}
 .pp[hidden]{display:none}
 .pp-fundo{display:none}
-.pp-gigante{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;white-space:nowrap;pointer-events:none;font-family:'Manufacturing Consent',serif;font-size:clamp(120px,19vw,320px);line-height:1;color:rgba(255,255,255,.05)}
+.pp-gigante{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;white-space:nowrap;pointer-events:none;font-family:'Manufacturing Consent',serif;font-size:160px;line-height:.86;color:rgba(255,255,255,.06)}
+.pp-gigante span{display:block}
 .pp-voo{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;pointer-events:none;z-index:2;transform:translateX(var(--vx,0))}
 .pp-voo .caco{top:50%}
 .pp-voltar{position:fixed;left:clamp(14px,2.4vw,34px);top:max(14px,env(safe-area-inset-top));z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
@@ -168,7 +169,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pp-fotos button[aria-pressed="true"]{border-color:var(--cor);opacity:1}
 .pp-fotos button:hover{opacity:1;transform:translateY(-2px)}
 .pp-fotos img,.pp-opcoes img{width:100%;height:100%;object-fit:cover;display:block}
-.pp-opnome{font-family:'Manufacturing Consent',serif;font-size:clamp(30px,2.8vw,44px);line-height:1;color:var(--cor)}
+.pp-opnome{font-family:'Manufacturing Consent',serif;font-weight:400;font-size:80px;line-height:.9;color:var(--cor);white-space:nowrap}
+.pp-opnome span{display:block;width:fit-content}
+@media (max-width:900px){.pp-opnome span{margin:0 auto}}
 .pp-oprot{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:-10px}
 .pp-opcoes{display:flex;gap:10px;flex-wrap:wrap}
 .pp-opcoes button{width:64px;aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);transition:border-color .25s,transform .25s}
@@ -191,7 +194,6 @@ body.com-pp{overflow:hidden}
   #ppEscolhas{order:10}.pp-comprar{order:11;justify-self:start}
   .pp-destaques{order:12;margin-top:28px}
   .pp-fotos button{width:64px}
-  .pp-gigante{top:30%}
   .pp-esq h1{font-size:46px}
 }
 @media (max-width:760px){
@@ -233,8 +235,7 @@ body.com-pp{overflow:hidden}
   <div class="cena" aria-live="polite">
     <div class="pilha" id="pilha"></div>
   </div>
-  <div class="voo" id="voo"></div>
-
+  
   <div class="lado">
     <button class="seta" id="ant" aria-label="Anterior"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
     <div class="pontos" id="pontos"></div>
@@ -348,7 +349,6 @@ function montar(i, dir){
     $('nome').querySelectorAll('span').forEach((s,k) => s.animate([{transform:'translateY(60%) rotate(4deg)',opacity:0,filter:'blur(6px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:700,delay:250+k*70,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'}));
     const lf = $('logoFundo'); lf.classList.remove('pulso'); void lf.offsetWidth; lf.classList.add('pulso');
   } else velhos.forEach(v => v.remove());
-  voar(p, dir);
 }
 
 function voar(p, dir, voo, lista){
@@ -393,7 +393,6 @@ document.addEventListener('visibilitychange', () => document.hidden ? clearInter
 // parallax leve no mouse
 if (!reduz && matchMedia('(pointer:fine)').matches) addEventListener('pointermove', e => {
   const px = e.clientX/innerWidth-.5, py = e.clientY/innerHeight-.5;
-  $('voo').style.transform = `translate(${px*-24}px,${py*-18}px)`;
   $('pilha').style.translate = `${px*10}px ${py*8}px`;
 });
 
@@ -437,7 +436,7 @@ fetch('/api/catalogo').then(r => r.json()).then(d => {
   desenhar(); rota();
 }).catch(() => { $('grade').innerHTML = '<p class="carregando">Não deu para carregar as peças agora.</p>'; });
 // o logo gigante fica só na primeira tela: some enquanto a lista sobe
-function aoRolar(){ $('topo').classList.toggle('rolou', scrollY > 40); const t = Math.min(1, scrollY / (innerHeight*.6)); $('logoFundo').style.opacity = 1 - t; $('voo').style.opacity = 1 - t; }
+function aoRolar(){ $('topo').classList.toggle('rolou', scrollY > 40); const t = Math.min(1, scrollY / (innerHeight*.6)); $('logoFundo').style.opacity = 1 - t; }
 addEventListener('scroll', aoRolar, {passive:true}); aoRolar();
 
 // ---------- página de produto (teste) ----------
@@ -486,15 +485,35 @@ function abrirProduto(id){
 function escolherOp(k, dir){
   const {p, ops} = pp; pp.op = k; pp.foto = 0;
   const o = ops[k];
-  $('ppOpNome').textContent = o.nome || (p.nome || '').replace(/^Oversized - /,'');
-  $('ppGigante').textContent = (o.nome || p.nome || '').replace(/^Oversized - /,'').toUpperCase();
+  nomeGrande(o.nome || (p.nome || '').replace(/^Oversized - /,''));
+  gigante((o.nome || p.nome || '').replace(/^Oversized - /,''));
   $('ppFotos').innerHTML = o.fotos.slice(0,4).map((u,i) => `<button aria-label="Foto ${i+1}" aria-pressed="${i===0}" data-i="${i}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
   $('ppFotos').querySelectorAll('button').forEach(b => b.onclick = () => mostrarFoto(+b.dataset.i, 1));
   $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
   mostrarFoto(0, dir);
   voar(p, dir || 1, $('ppVoo'), CACOS_PP);
-  if (!reduz && dir) [$('ppOpNome'), $('ppGigante')].forEach((el,i) => el.animate([{opacity:0, transform:(i ? 'translateY(-58%) ' : '') + 'translateY(30px)'},{opacity:1, transform:(i ? 'translateY(-58%)' : 'none')}],{duration:700, easing:'cubic-bezier(.16,1,.3,1)'}));
+  if (!reduz && dir) [$('ppOpNome'), $('ppGigante')].forEach(el => el.animate([{opacity:0, transform:'translateY(30px)'},{opacity:1, transform:'none'}],{duration:700, easing:'cubic-bezier(.16,1,.3,1)'}));
 }
+// nome da opção: uma palavra por linha, bem grande, sem passar da coluna
+function linhasDe(nome){ const ps = nome.split(/\s+/).filter(Boolean), l = [];
+  ps.forEach(w => { const u = l[l.length-1]; if (ps.length > 2 && u && (w.length <= 3 || u.length <= 3) && u.length + w.length <= 8) l[l.length-1] = u + ' ' + w; else l.push(w); }); return l; }
+function nomeGrande(nome){
+  const el = $('ppOpNome'); el.innerHTML = linhasDe(nome).map(l => `<span>${esc(l)}</span>`).join('');
+  el.style.fontSize = '100px';
+  const larg = Math.max(...[...el.children].map(x => x.scrollWidth)) || 1;
+  const caixa = innerWidth < 901 ? innerWidth - 36 : el.parentElement.clientWidth;
+  el.style.fontSize = Math.floor(Math.min(innerWidth < 901 ? 84 : 110, 100 * caixa / larg)) + 'px';
+}
+// nome gigante do fundo: uma palavra por linha, do maior tamanho que couber
+function gigante(nome){
+  const linhas = linhasDe(nome.toUpperCase());
+  const g = $('ppGigante'); g.innerHTML = linhas.map(l => `<span>${esc(l)}</span>`).join('');
+  g.style.fontSize = '100px';
+  const larg = Math.max(...[...g.children].map(x => x.scrollWidth)) || 1;
+  const porLarg = 100 * innerWidth * .94 / larg, porAlt = innerHeight * .9 / (linhas.length * .86);
+  g.style.fontSize = Math.floor(Math.min(porLarg, porAlt)) + 'px';
+}
+addEventListener('resize', () => { if (pp && !$('pp').hidden) { const o = pp.ops[pp.op]; gigante((o.nome || pp.p.nome || '').replace(/^Oversized - /,'')); nomeGrande(o.nome || (pp.p.nome || '').replace(/^Oversized - /,'')); } });
 function mostrarFoto(i, dir){
   const o = pp.ops[pp.op]; pp.foto = i;
   const box = $('ppFoto'); const velhas = [...box.children];
