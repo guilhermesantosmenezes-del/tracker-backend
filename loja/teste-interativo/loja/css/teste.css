@@ -37,38 +37,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .hero3:first-child {
   .hero3-acoes .botao { padding-left: 16px; padding-right: 16px; font-size: 13px; }
 }
 
-/* ---------- página de produto ---------- */
-.produto.pp3 { position: relative; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .85fr); gap: clamp(18px, 3vw, 48px); align-items: start; padding: 40px clamp(18px, 4vw, 64px) 64px; max-width: 1500px; overflow-x: clip; }
-.pp3-gigante { position: absolute; left: 50%; top: 0; width: 100vw; height: min(100svh, 900px); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: nowrap; pointer-events: none; font-family: var(--marca); line-height: .86; color: rgba(255,255,255,.06); z-index: 0; }
-.pp3-gigante span { display: block; }
-.pp3-esq, .pp3-centro, .pp3-dir { position: relative; z-index: 1; }
-.pp3 .produto-info { position: static; }
-.pp3-esq h1 { font-size: clamp(32px, 3vw, 50px); line-height: .95; }
-.pp3-desc { margin-top: 16px; font-size: clamp(15px, 1.15vw, 17px); line-height: 1.6; color: var(--branco); opacity: .85; max-width: 46ch; }
-.pp3-desc.curta { display: -webkit-box; -webkit-line-clamp: 7; -webkit-box-orient: vertical; overflow: hidden; }
-.pp3-mais { margin: 6px 0 4px; padding: 0; border: 0; background: none; color: var(--destaque); font: 700 13px/1 var(--mono); text-decoration: underline; cursor: pointer; }
-.pp3-centro { position: sticky; top: calc(var(--altura-topo, 90px) + 24px); display: grid; place-items: center; }
-.pp3-foto { position: relative; width: min(100%, 480px); aspect-ratio: 4/5; border-radius: 22px; background: #111; box-shadow: 0 50px 90px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.07); cursor: zoom-in; }
-.pp3-foto > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 22px; }
-.pp3-voo { position: absolute; left: 50%; top: 50%; width: 0; height: 0; z-index: 3; pointer-events: none; }
-.pp3-voo .caco { position: absolute; left: 0; top: 0; }
-.caco b { position: absolute; inset: 0; animation: boia var(--t, 6s) ease-in-out infinite alternate; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
-.caco i { position: absolute; inset: 0; background: #fff; -webkit-mask: url(/img/contagem.png) center/contain no-repeat; mask: url(/img/contagem.png) center/contain no-repeat; }
-@keyframes boia { from { transform: translate(0, 0); } to { transform: translate(var(--dx, 10px), var(--dy, -14px)); } }
-.pp3-dir { display: flex; flex-direction: column; gap: 18px; position: sticky; top: calc(var(--altura-topo, 90px) + 24px); }
-.pp3-fotos { display: flex; gap: 10px; flex-wrap: wrap; }
-.pp3-fotos button { width: 68px; aspect-ratio: 4/5; padding: 0; border-radius: 12px; overflow: hidden; border: 2px solid transparent; background: #111; opacity: .65; cursor: pointer; transition: opacity .25s, border-color .25s, transform .25s; }
-.pp3-fotos button[aria-pressed="true"] { border-color: var(--destaque); opacity: 1; }
-.pp3-fotos button:hover { opacity: 1; transform: translateY(-2px); }
-.pp3-fotos img, .pp3-opcoes img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.pp3-opnome { font-family: var(--marca); font-weight: 400; font-size: 80px; line-height: .9; color: var(--destaque); white-space: nowrap; }
-.pp3-opnome span { display: block; width: fit-content; }
-.pp3-oprot { font: 700 12px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; opacity: .6; margin-bottom: -8px; }
-.pp3-opcoes { display: flex; gap: 10px; flex-wrap: wrap; }
-.pp3-opcoes button { width: 62px; aspect-ratio: 1; padding: 0; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); cursor: pointer; transition: border-color .25s, transform .25s; }
-.pp3-opcoes button[aria-pressed="true"] { border-color: var(--destaque); transform: translateY(-4px); }
-.pp3 .qualidade { margin-top: 4px; }
-
 /* Destaques (gramatura, gola...): parados iguais à loja; no hover (ou toque) um box da cor do site se estica por trás. */
 .qualidade li { position: relative; isolation: isolate; overflow: hidden; transition: color .35s, border-color .35s; }
 .qualidade li::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--destaque); transform: scaleX(0); transform-origin: left center; transition: transform .45s cubic-bezier(.16,1,.3,1); }
@@ -78,24 +46,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .hero3:first-child {
 @media (hover: hover) {
   .qualidade li:hover, .qualidade li:hover strong { color: #141414; border-color: var(--destaque); }
   .qualidade li:hover::before { transform: scaleX(1); }
-}
-
-@media (max-width: 860px) {
-  .produto.pp3 { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 12px 16px 48px; }
-  .pp3-gigante { height: 70svh; }
-  .pp3-centro, .pp3-dir { position: relative; top: auto; }
-  .pp3-dir { display: contents; }
-  .pp3-centro { order: 0; }
-  .pp3-fotos { order: 1; justify-content: center; margin-top: 16px; }
-  .pp3-opnome { order: 2; margin-top: 16px; }
-  .pp3-opnome span { margin: 0 auto; }
-  .pp3-oprot { order: 3; text-align: center; margin: 16px 0 8px; }
-  .pp3-opcoes { order: 4; justify-content: center; }
-  .pp3-esq { order: 5; margin-top: 28px; padding: 0; }
-  .pp3-destaques { order: 6; margin-top: 24px; }
-  .pp3-foto { width: 100%; }
-  .pp3-fotos { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; padding: 2px; }
-  .pp3-fotos button { width: 52px; flex: none; }
 }
 
 /* Aviso de que é só a prévia (carrinho, checkout, conta) */
@@ -243,22 +193,106 @@ body::after { opacity: .5; }
 .insta:has(.insta-grade:empty) { display: none; }
 
 /* Letreiro no estilo novo: nomes das estampas grandes na fonte da marca, contornados, com o atual em destaque ao passar */
-.letreiro { margin: 0; padding: 26px 0; border: 0; background: none; overflow: hidden; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
-.letreiro span, .letreiro span:not(#x) { font-family: var(--marca); font-size: clamp(36px, 5vw, 72px); line-height: 1; color: transparent; -webkit-text-stroke: 1.2px rgba(242,240,234,.55); padding: 0 .35em; text-transform: none; letter-spacing: 0; transition: color .3s, -webkit-text-stroke-color .3s; }
-.letreiro span:nth-child(3n+2) { color: var(--destaque); -webkit-text-stroke-color: var(--destaque); }
+.letreiro { margin: 0; padding: 16px 0; border: 0; background: none; overflow: hidden; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.letreiro span, .letreiro span:not(#x) { font-family: var(--marca); font-size: clamp(22px, 2.4vw, 34px); line-height: 1; color: var(--branco); -webkit-text-stroke: 0; padding: 0 .35em; text-transform: none; letter-spacing: 0; transition: color .3s, -webkit-text-stroke-color .3s; }
+.letreiro span:nth-child(3n+2) { color: var(--destaque); }
 .letreiro span::after { content: ''; display: inline-block; width: .22em; height: .22em; margin-left: .7em; border-radius: 50%; background: var(--destaque); vertical-align: middle; -webkit-text-stroke: 0; }
-@media (hover: hover) { .letreiro:hover div { animation-play-state: paused; } .letreiro span:hover { color: var(--branco); -webkit-text-stroke-color: var(--branco); } }
+@media (hover: hover) { .letreiro:hover div { animation-play-state: paused; } .letreiro span:hover { color: var(--destaque); } }
 
 /* Ofertas no estilo novo: boxes de vidro com o número grande */
 .faixa-ofertas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: clamp(10px, 1.6vw, 20px); padding: 32px max(clamp(14px, 3vw, 40px), calc((100% - 1400px) / 2)) 8px; margin: 0; border: 0; background: none; }
 .faixa-ofertas span { display: flex; align-items: center; gap: 14px; padding: 20px 22px; border-radius: var(--raio); background: var(--vidro); border: 1px solid var(--borda); font: 700 16px/1.3 'Archivo', sans-serif; text-transform: none; letter-spacing: 0; color: var(--branco); transition: border-color .3s, transform .3s; }
 .faixa-ofertas span::before { content: ''; flex: none; width: 42px; height: 42px; border-radius: 50%; background: var(--destaque) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23141414' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5L20 7'/%3E%3C/svg%3E") center/20px no-repeat; margin: 0; }
 .faixa-ofertas span:hover { border-color: color-mix(in oklab, var(--destaque) 60%, transparent); transform: translateY(-2px); }
-@media (max-width: 860px) { .faixa-ofertas { grid-template-columns: 1fr; padding-top: 22px; gap: 8px; } .faixa-ofertas span { padding: 14px 16px; font-size: 15px; } .faixa-ofertas span::before { width: 34px; height: 34px; background-size: 16px; } .letreiro { padding: 18px 0; } }
+@media (max-width: 860px) { .faixa-ofertas { grid-template-columns: 1fr; padding-top: 22px; gap: 8px; } .faixa-ofertas span { padding: 14px 16px; font-size: 15px; } .faixa-ofertas span::before { width: 34px; height: 34px; background-size: 16px; } .letreiro { padding: 12px 0; } }
 .caixa-resumo h2, .conta-titulo { font-family: var(--marca); font-weight: 400; font-stretch: normal; text-transform: none; color: var(--destaque); font-size: 34px; letter-spacing: 0; }
 
-/* 1ª foto recortada: só o modelo com a camiseta, solto na página, com o nome gigante e a contagem em volta */
-.pp3-foto.recorte { background: none; box-shadow: none; }
-.pp3-foto.recorte > img { object-fit: contain; object-position: center bottom; border-radius: 0; filter: drop-shadow(0 40px 50px rgba(0,0,0,.55)); }
-.pp3-fotos button.recorte { background: #2c2c2c; }
+
+
+/* ===== Textura só no fundo (atrás de tudo) ===== */
+html { background: var(--preto); }
+body { background: transparent; }
+body::after { z-index: -1 !important; }
+
+
+
+/* =====================================================================
+   Página de produto: composição do 2º vídeo de referência
+   ===================================================================== */
+.pp3 { position: relative; height: calc(100svh - var(--altura-topo, 100px)); min-height: 620px; overflow: hidden; }
+.pp3-gigante { position: absolute; left: 0; right: 0; top: 12%; z-index: 0; overflow: hidden; pointer-events: none; font-family: var(--marca); font-size: min(30vh, 22vw); line-height: 1; color: rgba(255,255,255,.07); white-space: nowrap; }
+#pp3-gigante { display: inline-flex; animation: pp3-anda 70s linear infinite; }
+#pp3-gigante span { padding-right: .45em; }
+@keyframes pp3-anda { to { transform: translateX(-25%); } }
+.pp3-centro { position: absolute; left: 50%; bottom: 0; z-index: 2; width: min(40vw, 620px); height: 86%; transform: translateX(-50%); }
+.pp3-foto { position: absolute; inset: 0; cursor: zoom-in; }
+.pp3-foto > img { position: absolute; left: 50%; top: 46%; height: 76%; aspect-ratio: 4/5; width: auto; max-width: 100%; transform: translate(-50%, -50%); object-fit: cover; border-radius: 22px; box-shadow: 0 50px 90px -30px rgba(0,0,0,.8), 0 0 0 1px rgba(255,255,255,.07); }
+.pp3-foto.recorte > img { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; max-width: none; transform: none; object-fit: contain; object-position: center bottom; border-radius: 0; box-shadow: none; filter: drop-shadow(0 30px 40px rgba(0,0,0,.5)); }
+.pp3-voo { position: absolute; left: 50%; top: 46%; width: 0; height: 0; z-index: 3; pointer-events: none; }
+.pp3-voo .caco { position: absolute; left: 0; top: 0; }
+.caco b { position: absolute; inset: 0; animation: boia var(--t, 6s) ease-in-out infinite alternate; filter: drop-shadow(0 8px 14px rgba(0,0,0,.35)); }
+.caco i { position: absolute; inset: 0; background: #fff; -webkit-mask: url(/img/contagem.png) center/contain no-repeat; mask: url(/img/contagem.png) center/contain no-repeat; }
+@keyframes boia { from { transform: translate(0, 0); } to { transform: translate(var(--dx, 10px), var(--dy, -14px)); } }
+
+.pp3-esq { position: absolute; left: max(5vw, calc((100% - 1500px) / 2)); top: 50%; z-index: 3; width: min(25vw, 400px); }
+.pp3-colecao { display: inline-block; margin-bottom: 10px; font: 700 12px 'Archivo', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--destaque); }
+.pp3-titulo { margin: 0; font: 800 clamp(32px, 3.2vw, 56px)/1.02 'Archivo', sans-serif; letter-spacing: -.01em; color: var(--branco); text-transform: none; }
+.pp3-esq .selo-produto { display: inline-block; margin-top: 12px; }
+.pp3-desc { margin: 16px 0 0; font: 400 clamp(15px, 1.1vw, 17px)/1.55 'Archivo', sans-serif; color: rgba(242,240,234,.72); }
+.pp3-desc.curta { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pp3-acao { display: flex; align-items: center; gap: 18px; margin-top: 26px; }
+.pp3-acao .botao { width: auto; min-height: 50px; padding: 0 26px; }
+.pp3-preco { font: 800 20px 'Archivo', sans-serif; color: var(--destaque); }
+
+.pp3-dir { position: absolute; right: max(5vw, calc((100% - 1500px) / 2)); top: 30%; z-index: 3; width: min(23vw, 360px); display: flex; flex-direction: column; gap: 16px; }
+.pp3-fotos { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.pp3-fotos button { flex: none; width: 52px; aspect-ratio: 4/5; padding: 0; border-radius: 10px; overflow: hidden; border: 2px solid transparent; background: #2c2c2c; opacity: .6; cursor: pointer; transition: opacity .25s, border-color .25s; }
+.pp3-fotos button[aria-pressed="true"] { border-color: var(--destaque); opacity: 1; }
+.pp3-fotos button:hover { opacity: 1; }
+.pp3-fotos img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .pp3-fotos button.recorte img { object-fit: contain; object-position: center bottom; }
+.pp3-opnome { font-family: var(--marca); font-weight: 400; font-size: 80px; line-height: .9; color: var(--destaque); white-space: nowrap; }
+.pp3-opnome span { display: block; width: fit-content; }
+.pp3-opcoes { display: flex; gap: 10px; flex-wrap: wrap; }
+.pp3-opcoes button { width: 70px; aspect-ratio: 4/5; padding: 6px 4px 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--borda); background: rgba(255,255,255,.05); cursor: pointer; transition: border-color .25s, transform .25s, background .25s; }
+.pp3-opcoes button:hover { transform: translateY(-3px); }
+.pp3-opcoes button[aria-pressed="true"] { border-color: var(--destaque); background: color-mix(in oklab, var(--destaque) 14%, transparent); }
+.pp3-opcoes img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: 8px; }
+.pp3-opcoes img.sem-fundo { object-fit: contain; object-position: center bottom; border-radius: 0; }
+
+/* Compra e informações: logo abaixo da 1ª tela, com respiro */
+.pp3-compra { max-width: 1200px; margin: 0 auto; padding: clamp(56px, 8vw, 110px) clamp(16px, 4vw, 40px) 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; scroll-margin-top: calc(var(--altura-topo, 90px) + 10px); }
+.pp3-caixa { position: static; padding: clamp(20px, 2.4vw, 32px); border-radius: 22px; background: var(--vidro); border: 1px solid var(--borda); }
+.pp3-caixa-topo h2 { margin: 0 0 8px; font: 800 24px/1.15 'Archivo', sans-serif; text-transform: none; letter-spacing: 0; }
+.pp3-caixa #opcoes .linha-rotulo { margin-top: 18px; }
+.pp3-comprar { margin-top: 22px; width: 100%; }
+.pp3-caixa .pp3-aba { margin-top: 16px; background: none; padding: 0; border: 0; border-top: 1px solid var(--borda); border-radius: 0; }
+.pp3-lado { display: grid; gap: 14px; }
+.pp3-lado .qualidade { margin: 0; }
+.pp3-abas { display: grid; gap: 10px; }
+.pp3-aba { border-radius: var(--raio); background: var(--vidro); border: 1px solid var(--borda); padding: 0 22px; margin: 0; }
+.pp3-aba > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; padding: 18px 0; font: 700 16px 'Archivo', sans-serif; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.pp3-aba > summary::-webkit-details-marker { display: none; }
+.pp3-aba > summary::after { content: '+'; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.06); font-size: 20px; transition: transform .3s, background .3s, color .3s; }
+.pp3-aba[open] > summary::after { transform: rotate(45deg); background: var(--destaque); color: #141414; }
+.pp3-aba > :not(summary) { margin-bottom: 18px; }
+.pp3-aba p { line-height: 1.6; opacity: .85; }
+.pp3-aba #form-frete { display: flex; gap: 8px; }
+.pp3-aba #form-frete .campo { flex: 1; }
+.pp3-aba #medidas-conteudo img { width: 100%; max-width: 560px; border-radius: 14px; display: block; }
+.pp3-aba .dica-desconto { margin-top: 12px; }
+.relacionados { padding-top: clamp(40px, 6vw, 80px); }
+
+@media (max-width: 860px) {
+  .pp3 { height: auto; min-height: 0; display: flex; flex-direction: column; padding: 0 0 8px; }
+  .pp3-gigante { top: 4%; font-size: 28vw; }
+  .pp3-centro { position: relative; left: auto; transform: none; width: 100%; height: 52svh; order: 1; }
+  .pp3-dir { position: static; width: auto; order: 2; align-items: center; padding: 18px 16px 0; gap: 14px; }
+  .pp3-fotos { max-width: 100%; }
+  .pp3-opnome span { margin: 0 auto; }
+  .pp3-opcoes { justify-content: center; }
+  .pp3-esq { position: static; width: auto; order: 3; padding: 26px 16px 0; }
+  .pp3-titulo { font-size: 36px; }
+  .pp3-compra { grid-template-columns: minmax(0, 1fr); padding-top: 48px; }
+  .pp3-aba { padding: 0 16px; }
+}

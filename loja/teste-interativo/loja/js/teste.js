@@ -121,6 +121,13 @@ export function nomeGrande(el, nome, maximo) {
   el.style.fontSize = `${Math.floor(Math.min(maximo, (100 * caixa) / larg))}px`;
 }
 
+// Nome gigante numa linha só, atrás da peça, repetido e andando devagar (como no vídeo).
+export function giganteLinha(el, nome) {
+  if (!el) return;
+  const t = esc(String(nome).toUpperCase());
+  el.innerHTML = `<span>${t}</span><span>${t}</span><span>${t}</span><span>${t}</span>`;
+}
+
 export function gigante(el, nome) {
   if (!el) return;
   const linhas = linhasDe(String(nome).toUpperCase());
@@ -138,8 +145,8 @@ export function voarContagem(caixa, dir = 1) {
   const w = foto.clientWidth, hgt = foto.clientHeight;
   const celular = innerWidth < 861;
   const pos = celular
-    ? [[0.17, -0.42, -0.47], [0.14, 0.42, -0.46], [0.15, -0.42, 0.46], [0.18, 0.41, 0.45]]
-    : [[0.22, -0.5, -0.44], [0.17, 0.5, -0.47], [0.19, -0.5, 0.45], [0.23, 0.5, 0.43]];
+    ? [[0.17, -0.4, -0.36], [0.14, 0.4, -0.4], [0.13, -0.42, 0.18], [0.16, 0.41, 0.14]]
+    : [[0.18, -0.4, -0.42], [0.14, 0.4, -0.48], [0.13, -0.44, 0.02], [0.15, 0.37, -0.1]];
   [...caixa.children].forEach((v) => { if (reduz) { v.remove(); return; } v.animate([{ opacity: 1 }, { opacity: 0, transform: `${v.style.transform} scale(.3)` }], { duration: 400, easing: 'ease-in', fill: 'forwards' }).onfinish = () => v.remove(); });
   pos.forEach(([tam, fx, fy], k) => {
     const cw = w * tam, ch = cw * 0.733;

@@ -8,7 +8,7 @@ import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
-import { heroHtml, iniciarHero, pararHero, nomeGrande, gigante, voarContagem, RECORTES } from './teste.js?v=T2';
+import { heroHtml, iniciarHero, pararHero, nomeGrande, giganteLinha, voarContagem, RECORTES } from './teste.js?v=T4';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -855,14 +855,13 @@ function paginaProduto(id) {
   registrarVisto(p.id);
   // Fotos: com fotos escolhidas no app para a variação (até 3), aparecem só elas, na ordem dele;
   // sem escolha, todas. A tabela de medidas fica por último.
-  const iModFoto = p.opcoes.findIndex((o) => o.nome === 'Modelo');
   const listaFotos = () => {
     const daVariacao = fotosDaVariacao(p, escolha);
     const fotos = (daVariacao.length ? daVariacao : p.imagens)
       .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
     // Prévia: a 1ª foto aparece duas vezes; a primeira é o recorte (só o modelo com a camiseta).
     const recorte = fotos[0] && RECORTES[fotos[0].src];
-    return [...(recorte ? [{ src: recorte, alt: fotos[0].alt, recorte: true }] : []), ...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
+    return [...(recorte ? [{ src: recorte, alt: fotos[0].alt, recorte: true }] : []), ...fotos]; // medidas ficam na aba "Tabela de medidas"
   };
   // Prévia de teste (layout do vídeo): foto grande no meio, miniaturas à direita, nome da opção bem grande.
   const htmlFotos = (fotos) => fotos.map((f, i) => `<button type="button" data-i="${i}" aria-label="Foto ${i + 1}" aria-pressed="${i === 0}"${f.recorte ? ' class="recorte"' : ''}><img src="${esc(f.recorte ? f.src : pequena(f.src))}" alt="${esc(f.alt)}" width="480" height="600" loading="lazy" decoding="async"></button>`).join('');
@@ -909,55 +908,80 @@ function paginaProduto(id) {
     if (n === nomeAtual) return;
     const trocou = !!nomeAtual;
     nomeAtual = n;
-    nomeGrande(document.getElementById('pp3-opnome'), n, innerWidth < 861 ? 84 : 110);
-    gigante(document.getElementById('pp3-gigante'), n);
+    nomeGrande(document.getElementById('pp3-opnome'), n, innerWidth < 861 ? 64 : 100);
+    giganteLinha(document.getElementById('pp3-gigante'), n);
     if (trocou && !matchMedia('(prefers-reduced-motion: reduce)').matches) ['pp3-opnome', 'pp3-gigante'].forEach((id) => document.getElementById(id).animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.16,1,.3,1)' }));
   };
   const descricao = p.descricao ? esc(textoComGramaturas(p, p.descricao)).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>') : '';
+  const pctTres = estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11;
+  const pctQuatro = estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12;
+  // 1ª tela igual ao 2º vídeo de referência: nome gigante numa linha atrás, peça grande no meio saindo por baixo,
+  // nome e descrição à esquerda, fotos + nome da opção + outras opções à direita. A compra fica logo abaixo.
   $conteudo.innerHTML = `
-    <section class="produto pp3">
-      <div class="pp3-gigante" id="pp3-gigante" aria-hidden="true"></div>
-      <div class="pp3-esq produto-info">
-        <small class="rotulo" style="margin-top:0">${europa ? '<a href="#/eu-collection">Europe Collection</a>' : esc(tipo || 'Paranoia')}</small>
-        <h1>${esc(nome)}</h1>
-        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto">Novidade</span>' : ''}
-        ${descricao ? `<p class="descricao pp3-desc curta" id="pp3-desc">${descricao}</p>${descricao.length > 300 ? '<button type="button" class="pp3-mais" id="pp3-mais">Ler tudo</button>' : ''}` : ''}
-        <div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div>
-        <div id="opcoes"></div>
-        <div id="aviso-estoque"></div>
-        <p class="erro" id="erro-escolha" hidden></p>
-        <div style="margin-top:20px"><button class="botao" id="comprar">Adicionar ao carrinho</button></div>
-        ${europa
-          ? '<p class="aviso-europa">Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p>'
-          : `<ul class="confianca"><li>Produção em até ${diasProducao()} dias úteis</li><li>Pagamento seguro</li><li>Troca em 7 dias</li></ul>
-             ${bandeiras(BANDEIRAS_BR)}
-             ${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 3)?.percentual ?? 11}% menos. 4 ou mais: ${estado.regras.desconto_quantidade?.find((f) => f.minimo === 4)?.percentual ?? 12}%.</p>` : ''}`}
-        ${textoBrinde(p)}
-        ${europa ? '' : `<div class="frete">
-          <span class="rotulo" style="margin-top:0">Calcular frete e prazo</span>
-          <form id="form-frete">
-            <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
-            <button class="botao">Calcular</button>
-          </form>
-          <p class="nota">${avisoProducao()}</p>
-          <div id="resultado-frete"></div>
-          <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
-        </div>`}
-        <details class="ficha" id="ficha" hidden><summary>Ficha técnica</summary><ul id="ficha-lista"></ul></details>
-      </div>
+    <section class="pp3" aria-label="${esc(nome)}">
+      <div class="pp3-gigante" aria-hidden="true"><div id="pp3-gigante"></div></div>
       <div class="pp3-centro">
-        <div class="pp3-foto" id="pp3-foto" role="button" tabindex="0" aria-label="Ampliar foto"><div class="pp3-voo" id="pp3-voo" aria-hidden="true"></div></div>
+        <div class="pp3-foto" id="pp3-foto" role="button" tabindex="0" aria-label="Ampliar foto"></div>
+        <div class="pp3-voo" id="pp3-voo" aria-hidden="true"></div>
+      </div>
+      <div class="pp3-esq">
+        ${europa ? '<a class="pp3-colecao" href="#/eu-collection">Europe Collection</a>' : ''}
+        <h1 class="pp3-titulo">${esc(nomeLimpo)}</h1>
+        ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto">Novidade</span>' : ''}
+        ${descricao ? `<p class="pp3-desc curta" id="pp3-desc">${descricao}</p>` : ''}
+        <div class="pp3-acao"><a class="botao" href="#pp3-compra" id="pp3-ir">Escolher e comprar</a><span class="pp3-preco" id="pp3-preco"></span></div>
       </div>
       <div class="pp3-dir">
         <div class="pp3-fotos" id="produto-fotos"></div>
         <div class="pp3-opnome" id="pp3-opnome"></div>
-        ${opcoesComFoto.length > 1 ? `<span class="pp3-oprot">Outras opções</span><div class="pp3-opcoes" id="pp3-opcoes">${opcoesComFoto.map((o) => `<button type="button" data-valor="${esc(o.val)}" aria-label="${esc(bonito(o.val))}" aria-pressed="false"><img src="${esc(pequena(o.foto))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
+        ${opcoesComFoto.length > 1 ? `<div class="pp3-opcoes" id="pp3-opcoes">${opcoesComFoto.map((o) => `<button type="button" data-valor="${esc(o.val)}" aria-label="${esc(bonito(o.val))}" aria-pressed="false"><img src="${esc(RECORTES[o.foto] || pequena(o.foto))}" alt="" loading="lazy"${RECORTES[o.foto] ? ' class="sem-fundo"' : ''}></button>`).join('')}</div>` : ''}
+      </div>
+    </section>
+    <section class="pp3-compra" id="pp3-compra">
+      <div class="pp3-caixa produto-info">
+        <div class="pp3-caixa-topo"><h2>${esc(nome)}</h2><div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div></div>
+        <div id="opcoes"></div>
+        <div id="aviso-estoque"></div>
+        <p class="erro" id="erro-escolha" hidden></p>
+        <button class="botao pp3-comprar" id="comprar">Adicionar ao carrinho</button>
+        ${descricao ? `<details class="pp3-aba"><summary>Descrição</summary><p class="descricao">${descricao}</p></details>` : ''}
+      </div>
+      <div class="pp3-lado">
         <ul class="qualidade pp3-destaques" id="destaques" hidden></ul>
+        <div class="pp3-abas">
+          ${europa
+            ? '<details class="pp3-aba" open><summary>Envio pela Europa</summary><p>Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p></details>'
+            : `<details class="pp3-aba frete" id="aba-frete"><summary>Frete e prazo</summary>
+            <form id="form-frete">
+              <input class="campo" id="cep-produto" inputmode="numeric" autocomplete="postal-code" placeholder="Seu CEP" maxlength="9" value="${esc(estado.cepProduto)}" aria-label="CEP">
+              <button class="botao">Calcular</button>
+            </form>
+            <div id="resultado-frete"></div>
+            <p class="nota">${avisoProducao()}</p>
+            <a class="nota" href="https://buscacepinter.correios.com.br/" target="_blank" rel="noopener">Não sei meu CEP</a>
+          </details>`}
+          ${roupa && !europa ? '<details class="pp3-aba" id="aba-medidas"><summary>Tabela de medidas</summary><div id="medidas-conteudo"></div></details>' : ''}
+          <details class="ficha pp3-aba" id="ficha" hidden><summary>Ficha técnica</summary><ul id="ficha-lista"></ul></details>
+          <details class="pp3-aba"><summary>Pagamento e descontos</summary>
+            ${europa ? '<p>Cartão ou PayPal, em euro.</p>' : `<p>Pix, boleto ou cartão em até ${parcelas()}x sem juros.</p>${bandeiras(BANDEIRAS_BR)}${p.categoria === 'camiseta' ? `<p class="dica-desconto">Leve 3 camisetas e pague ${pctTres}% menos. 4 ou mais: ${pctQuatro}%.</p>` : ''}`}
+            ${textoBrinde(p)}
+          </details>
+          <details class="pp3-aba"><summary>Trocas e produção</summary>
+            <p>Produção em até ${diasProducao()} dias úteis. Troca em até 7 dias depois de receber. Pagamento seguro.</p>
+            <a class="nota" href="#/trocas">Ver trocas e envio</a>
+          </details>
+        </div>
       </div>
     </section>
     ${relacionados.length ? `<section class="secao relacionados"><div class="secao-titulo"><h2>Complete o look</h2></div><div class="grade">${relacionados.map(card).join('')}</div></section>` : ''}
     <div class="barra-compra" id="barra-compra"><div><strong id="preco-barra"></strong><small id="pix-barra"></small></div><button class="botao" id="comprar-barra">Comprar</button></div>`;
-  document.getElementById('pp3-mais')?.addEventListener('click', (e) => { const d = document.getElementById('pp3-desc'); const curta = d.classList.toggle('curta'); e.currentTarget.textContent = curta ? 'Ler tudo' : 'Ler menos'; });
+  document.getElementById('pp3-ir').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('pp3-compra').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  document.getElementById('aba-medidas')?.addEventListener('toggle', (e) => {
+    if (!e.currentTarget.open) return;
+    const iM = p.opcoes.findIndex((o) => o.nome === 'Modelo');
+    document.getElementById('medidas-conteudo').innerHTML = fotosDeMedidas(p, iM >= 0 ? escolha[iM] : '').map((f) => `<img src="${esc(f.src)}" alt="${esc(f.alt)}" loading="lazy">`).join('') || '<p class="nota">Escolha o modelo para ver as medidas.</p>';
+  });
+  
   document.getElementById('produto-fotos').addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (!b) return; e.stopPropagation(); mostrarPrincipal(Number(b.dataset.i), true); });
   const ampliar = () => abrirVisor(listaFotos(), fotoAtual);
   const palco = document.getElementById('pp3-foto');
@@ -1017,6 +1041,7 @@ function paginaProduto(id) {
     const preco = candidatas.length ? Math.min(...candidatas.map((v) => v.preco)) : p.preco;
     document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p, precoAntigo(candidatas, preco));
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
+    document.getElementById('pp3-preco').textContent = document.getElementById('preco-barra').textContent;
     const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
     desenharDestaques(p, iModelo >= 0 ? escolha[iModelo] : '');
     atualizarFotos();
