@@ -277,7 +277,7 @@ body.com-pp{overflow:hidden}
   /* celular no padrão das lojas: foto que arrasta, nome e preço logo abaixo, opções, tamanho, comprar */
   .pp-grade{padding:74px 16px 110px}
   .pp-voltar{top:86px;left:26px}
-  .pp-gigante{display:none}
+  .pp-gigante{display:flex;position:fixed}
   .pp-centro{order:0}
   .pp-fotowrap{width:100%}
   .pp-foto{border-radius:18px}
@@ -307,7 +307,7 @@ body.com-pp{overflow:hidden}
 }
 /* computador no padrão das lojas: miniaturas em coluna, foto grande, informações e compra ao lado */
 @media (min-width:901px){
-  .pp-gigante{display:none}
+  .pp-gigante{display:flex;position:fixed}
   .pp-grade{grid-template-columns:84px auto minmax(360px,440px);justify-content:center;grid-auto-rows:auto;align-items:start;column-gap:28px;row-gap:0;padding:110px clamp(24px,4vw,64px) 60px;max-width:1360px}
   .pp-esq,.pp-dir{display:contents}
   .pp-fotos{grid-column:1;grid-row:1 / span 30;flex-direction:column;position:sticky;top:110px}
