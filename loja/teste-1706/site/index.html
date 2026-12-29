@@ -268,7 +268,40 @@ body.com-pp{overflow:hidden}
   .pp-fotos button{width:64px}
   .pp-esq h1{font-size:46px}
   .pp-voltar{position:absolute}
+  /* celular no padrão das lojas: foto que arrasta, nome e preço logo abaixo, opções, tamanho, comprar */
+  .pp-grade{padding:74px 16px 110px}
+  .pp-voltar{top:86px;left:26px}
+  .pp-gigante{display:none}
+  .pp-centro{order:0}
+  .pp-foto{width:100%;border-radius:18px}
+  .pp-pontos{display:flex;justify-content:center;gap:6px;margin-top:10px}
+  .pp-pontos i{width:6px;height:6px;border-radius:99px;background:rgba(242,239,232,.3);transition:width .3s,background .3s}
+  .pp-pontos i.on{width:20px;background:var(--cor)}
+  .pp-fotos{display:none}
+  .pp-esq .tipo{order:1;margin:18px 0 6px}
+  .pp-esq h1{order:2;font-size:38px;text-shadow:none}
+  .pp-preco{order:3;margin-top:10px;font-size:24px}
+  .pp-opnome{display:none}
+  .pp-oprot{order:4;text-align:left;margin:22px 0 10px;opacity:1;letter-spacing:.08em}
+  .pp-oprot .rot-pc{display:none}
+  .pp-oprot .rot-cel b{color:var(--cor);letter-spacing:0;text-transform:none;font-size:14px}
+  .pp-opcoes{order:5;justify-content:flex-start;gap:8px}
+  .pp-opcoes button{width:58px}
+  #ppEscolhas{order:6}
+  .pp-comprar{order:7;justify-self:stretch;justify-content:center;margin-top:20px;padding:16px}
+  .pp-frete{order:8;max-width:none;margin-top:20px}
+  .pp-desc{order:9;margin-top:26px}.pp-mais{order:10}
+  .pp-destaques{order:11}
+  .pp-barra{position:fixed;left:0;right:0;bottom:0;z-index:8;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(28,28,28,.96);border-top:1px solid rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);transform:translateY(110%);transition:transform .35s cubic-bezier(.16,1,.3,1)}
+  .pp-barra.ver{transform:none}
+  .pp-barra b{display:block;font-size:18px;color:var(--cor)}
+  .pp-barra small{font-size:12px;opacity:.7}
+  .pp-barra .pp-comprar{margin:0;padding:13px 30px}
 }
+.pp-pontos,.pp-barra{display:none}
+@media (max-width:900px){.pp-pontos,.pp-barra{display:flex}}
+.pp-oprot .rot-cel{display:none}
+@media (max-width:900px){.pp-oprot .rot-cel{display:inline}}
 @media (max-width:760px){
   .topo nav{display:none}
   .topo-menu{display:flex}
@@ -379,7 +412,7 @@ body.com-pp{overflow:hidden}
       <div id="ppEscolhas"></div>
       <a class="pp-comprar" id="ppComprar" href="#">Comprar <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
-    <div class="pp-centro"><div class="pp-foto" id="ppFoto"></div></div>
+    <div class="pp-centro"><div class="pp-foto" id="ppFoto"></div><div class="pp-pontos" id="ppPontos"></div></div>
     <div class="pp-dir">
       <div class="pp-fotos" id="ppFotos"></div>
       <h2 class="pp-opnome" id="ppOpNome"></h2>
@@ -388,6 +421,7 @@ body.com-pp{overflow:hidden}
       <div class="pp-destaques" id="ppDestaques"></div>
     </div>
   </div>
+  <div class="pp-barra" id="ppBarra"><span id="ppBarraPreco"></span><a class="pp-comprar" id="ppBarraComprar" href="#">Comprar</a></div>
 </section>
 
 <script>
@@ -601,7 +635,8 @@ function abrirProduto(id){
   const min = Math.min(...p.variantes.map(val).filter(Boolean));
   const din = x => x.toLocaleString(eu ? 'pt-PT' : 'pt-BR', {style:'currency', currency:moeda});
   $('ppPreco').innerHTML = p.em_breve ? 'Em breve' : din(min) + (eu ? '' : `<small>ou 2x de ${din(min/2)} sem juros</small>`);
-  $('ppComprar').href = 'https://suaparanoia.com.br/p/' + p.id;
+  $('ppComprar').href = $('ppBarraComprar').href = 'https://suaparanoia.com.br/p/' + p.id;
+  $('ppBarraPreco').innerHTML = p.em_breve ? 'Em breve' : `<b>${din(min)}</b>${eu ? '' : `<small>2x de ${din(min/2)}</small>`}`;
   $('ppOpRot').textContent = ops.length > 1 ? 'Outras opções' : '';
   $('ppOpcoes').innerHTML = ops.length > 1 ? ops.map((o,k) => { const cor = corLisa(o.nome);
     return cor ? `<button class="cor" aria-label="${esc(o.nome)}" data-k="${k}"><i style="background:${cor}"></i><span>${esc(o.nome)}</span></button>`
@@ -619,6 +654,8 @@ function escolherOp(k, dir){
   gigante(((ehCor ? '' : o.nome) || p.nome || '').replace(/^Oversized - /,''));
   $('ppFotos').innerHTML = o.fotos.slice(0,4).map((u,i) => `<button aria-label="Foto ${i+1}" aria-pressed="${i===0}" data-i="${i}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
   $('ppFotos').querySelectorAll('button').forEach(b => b.onclick = () => mostrarFoto(+b.dataset.i, 1));
+  $('ppPontos').innerHTML = o.fotos.length > 1 ? o.fotos.slice(0,4).map((u,i) => `<i data-i="${i}"></i>`).join('') : '';
+  if (ops.length > 1) $('ppOpRot').innerHTML = `<span class="rot-pc">Outras opções</span><span class="rot-cel">${esc(o.campo || 'Opção')}: <b>${esc(o.nome)}</b></span>`;
   $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
   mostrarFoto(0, dir);
   voar(p, dir || 1, $('ppVoo'), CACOS_PP);
@@ -649,6 +686,7 @@ function mostrarFoto(i, dir){
   const box = $('ppFoto'); const velhas = [...box.children];
   const img = new Image(); img.src = o.fotos[i]; img.alt = pp.p.nome; box.appendChild(img);
   $('ppFotos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+  $('ppPontos').querySelectorAll('i').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
   if (reduz || !dir){ velhas.forEach(v => v.remove()); return; }
   img.animate([{opacity:0, transform:'translateX(6%)'},{opacity:1, transform:'none'}],{duration:650, easing:'cubic-bezier(.16,1,.3,1)'}).onfinish = () => velhas.forEach(v => v.remove());
 }
@@ -662,6 +700,13 @@ function atualizarModelo(){
   $('ppDestaques').innerHTML = dest.slice(0,4).map(([t,x]) => `<div tabindex="0"><b>${esc(t)}</b>${esc(x)}</div>`).join('');
   $('ppDestaques').querySelectorAll('div').forEach(d => d.onclick = () => { const a = d.classList.contains('ativo'); $('ppDestaques').querySelectorAll('div').forEach(x => x.classList.remove('ativo')); if (!a) d.classList.add('ativo'); });
 }
+// celular: arrastar a foto troca a foto; barra de compra aparece quando o botão sai da tela
+(() => { let x0 = null, y0 = 0; const f = $('ppFoto');
+  f.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, {passive:true});
+  f.addEventListener('touchend', e => { if (x0 === null || !pp) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+    if (Math.abs(dx) < 40 || Math.abs(dy) > Math.abs(dx)) return; const n = Math.min(4, pp.ops[pp.op].fotos.length); mostrarFoto((pp.foto + (dx < 0 ? 1 : n - 1)) % n, dx < 0 ? 1 : -1); });
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('ppBarra').classList.toggle('ver', !e.isIntersecting && e.boundingClientRect.top < 0)), {root:$('pp')}).observe($('ppComprar'));
+})();
 function fecharProduto(){ $('pp').hidden = true; document.body.classList.remove('com-pp'); $('ppVoo').innerHTML = ''; reiniciar(); }
 $('ppFreteForm').onsubmit = async (e) => {
   e.preventDefault();
