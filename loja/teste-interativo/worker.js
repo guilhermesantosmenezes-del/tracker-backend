@@ -1,0 +1,14 @@
+// Prévia de teste: entrega a página e repassa fotos/fontes da loja no ar (só leitura).
+import pagina from './site/index.html';
+export default {
+  async fetch(req) {
+    const url = new URL(req.url);
+    if (url.pathname === '/' || url.pathname === '/index.html')
+      return new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-cache' } });
+    if (/^\/(img|fonts)\//.test(url.pathname)) {
+      const r = await fetch('https://suaparanoia.com.br' + url.pathname, { cf: { cacheEverything: true, cacheTtl: 86400 } });
+      return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || '', 'cache-control': 'public, max-age=86400' } });
+    }
+    return new Response('Não encontrado', { status: 404 });
+  }
+};
