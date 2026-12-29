@@ -149,6 +149,26 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 .pp-opcoes button.cor i{width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.25);flex:none}
 .pp-opcoes button.cor span{font-size:13px;font-weight:700}
 .rodape{text-align:center;font-size:12px;opacity:.55;padding:50px 0 10px}
+.letreiro{overflow:hidden;margin:0 calc(-1 * clamp(14px,3vw,40px)) 28px;padding:10px 0;border-block:1px solid rgba(255,255,255,.08)}
+.letreiro .faixa{display:flex;gap:34px;width:max-content;animation:corre 60s linear infinite;font-family:'Manufacturing Consent',serif;font-size:26px;line-height:1;color:var(--cor);white-space:nowrap}
+.letreiro .faixa span::after{content:'✕';margin-left:34px;font-family:inherit;font-size:14px;color:rgba(242,239,232,.4);vertical-align:middle}
+@keyframes corre{to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){.letreiro .faixa{animation:none}}
+.ofertas{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,22px);margin-bottom:56px}
+.oferta{display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:18px;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08)}
+.oferta b{font-size:18px;font-weight:800;color:var(--cor)}
+.oferta span{font-size:14px;opacity:.75;line-height:1.4}
+@media (max-width:700px){.ofertas{grid-template-columns:1fr;gap:8px;margin-bottom:40px}.oferta{padding:14px 16px;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 8px}.oferta b{font-size:16px}.letreiro .faixa{font-size:22px}}
+.rodape-novo{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:28px;margin-top:80px;padding:40px clamp(18px,2.4vw,32px) 24px;border-radius:24px 24px 0 0;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08);border-bottom:0;font-size:14px}
+.rodape-novo h3{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cor);margin:0 0 10px}
+.rodape-novo h3:not(:first-child){margin-top:18px}
+.rodape-novo a{display:block;margin:0 0 8px;opacity:.8}
+.rodape-novo a:hover{opacity:1;color:var(--cor)}
+.rodape-novo p{opacity:.7;line-height:1.5;margin:0}
+.r-logo{width:150px;margin-bottom:12px}
+.r-fim{grid-column:1/-1;font-size:12px;opacity:.5!important;padding-top:18px;border-top:1px solid rgba(255,255,255,.08)}
+.r-fim a{display:inline!important;text-decoration:underline}
+@media (max-width:700px){.rodape-novo{grid-template-columns:1fr 1fr}.rodape-novo .r-col:first-child{grid-column:1/-1}}
 .rodape a{text-decoration:underline}
 @media (max-width:760px){
   .vitrine{padding-top:24px}
@@ -311,11 +331,23 @@ body.com-pp{overflow:hidden}
 </main>
 
 <section class="vitrine" id="pecas">
+  <div class="letreiro" aria-hidden="true"><div class="faixa" id="letreiro"></div></div>
+  <div class="ofertas">
+    <div class="oferta"><b>Frete grátis</b><span>nas compras acima de R$ 290</span></div>
+    <div class="oferta"><b>Leve 3 camisetas</b><span>e ganhe 11% off (12% com 4 ou mais)</span></div>
+    <div class="oferta"><b>2x sem juros</b><span>no cartão, ou Pix e boleto</span></div>
+  </div>
   <div id="destaque"></div>
   <div id="blocos"><p class="carregando">Carregando as peças…</p></div>
   <div class="europa-cab" id="europaCab" hidden><span id="europa"></span><h2>Europe Collection</h2><p>Feitas e enviadas de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido), com preço em euro e sem taxa de importação.</p></div>
   <div class="grade" id="gradeEuropa"></div>
-  <footer class="rodape">PARANOIA · bad vibes · prévia de teste, a loja oficial é <a href="https://suaparanoia.com.br">suaparanoia.com.br</a></footer>
+  <footer class="rodape-novo">
+    <div class="r-col"><img src="/img/logo-hd.webp" alt="PARANOIA" class="r-logo"><p>Bad days, todos os dias. Cada peça leva até 5 dias úteis de produção antes do envio.</p></div>
+    <div class="r-col"><h3>Loja</h3><a href="#pecas" onclick="event.preventDefault();irPara('pecas')">Todas as peças</a><a href="https://suaparanoia.com.br/#/sobre">Sobre</a><a href="https://suaparanoia.com.br/#/trocas">Trocas e envio</a><a href="https://suaparanoia.com.br/#/privacidade">Privacidade</a></div>
+    <div class="r-col"><h3>Contato</h3><a href="mailto:contato@suaparanoia.com.br">contato@suaparanoia.com.br</a><a href="https://instagram.com/sua.paranoia">@sua.paranoia</a></div>
+    <div class="r-col"><h3>Pagamento</h3><p>Pix, cartão (2x sem juros, até 12x), boleto e PayPal</p><h3>Envio</h3><p>Correios, Jadlog e J&amp;T para todo o Brasil</p></div>
+    <p class="r-fim">PARANOIA · CNPJ 52.045.305/0001-13 · Ponte Nova, MG · prévia de teste, a loja oficial é <a href="https://suaparanoia.com.br">suaparanoia.com.br</a></p>
+  </footer>
 </section>
 
 <section class="pp" id="pp" hidden aria-label="Produto">
@@ -482,6 +514,8 @@ function desenhar(){
     bl.innerHTML = `<div class="vitrine-cab"><h2>${nome}</h2><span class="conta">${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div><div class="grade"></div>`;
     $('blocos').appendChild(bl); por(lista, bl.querySelector('.grade')); });
   por(eu, ge); $('europaCab').hidden = !eu.length;
+  const nomes = [...new Set(br.filter(p => p.categoria === 'camiseta').map(p => (p.nome || '').replace(/^Oversized - /, '').trim()))].filter(Boolean);
+  const um = nomes.map(n => `<span>${esc(n)}</span>`).join(''); $('letreiro').innerHTML = um + um;
   // produto em destaque logo depois do banner: a primeira novidade, senão a primeira em promoção
   const d = br.find(p => p.novidade && !p.esgotado) || br.find(p => p.promocao && !p.esgotado) || br.find(p => p.categoria === 'camiseta');
   if (d) { const din = x => x.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
