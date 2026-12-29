@@ -297,3 +297,8 @@ body::after { display: none !important; } /* sem textura: fundo liso #222222 */
   .pp3-compra { grid-template-columns: minmax(0, 1fr); padding-top: 48px; }
   .pp3-aba { padding: 0 16px; }
 }
+
+/* Ajuste do Guilherme: nome à esquerda na cor do site; nome da opção à direita como no vídeo (branco, negrito, uma linha) */
+.pp3-titulo { color: var(--destaque); }
+.pp3-opnome { font: 800 30px/1.15 'Archivo', sans-serif; color: var(--branco); white-space: nowrap; overflow: hidden; letter-spacing: -.005em; }
+@media (max-width: 860px) { .pp3-opnome { font-size: 26px; text-align: center; max-width: 100%; } }

@@ -8,7 +8,7 @@ import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
-import { heroHtml, iniciarHero, pararHero, nomeGrande, giganteLinha, voarContagem, RECORTES } from './teste.js?v=T5';
+import { heroHtml, iniciarHero, pararHero, nomeGrande, giganteLinha, voarContagem, RECORTES } from './teste.js?v=T6';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -908,7 +908,11 @@ function paginaProduto(id) {
     if (n === nomeAtual) return;
     const trocou = !!nomeAtual;
     nomeAtual = n;
-    nomeGrande(document.getElementById('pp3-opnome'), n, innerWidth < 861 ? 64 : 100);
+    // Nome da opção como o "Blended Fresh, Poured Cold" do vídeo: branco, negrito, numa linha só; diminui se não couber.
+    const opEl = document.getElementById('pp3-opnome');
+    opEl.textContent = n;
+    opEl.style.fontSize = '';
+    for (let t = innerWidth < 861 ? 26 : 30; t > 14 && opEl.scrollWidth > opEl.clientWidth; t--) opEl.style.fontSize = `${t}px`;
     giganteLinha(document.getElementById('pp3-gigante'), n);
     if (trocou && !matchMedia('(prefers-reduced-motion: reduce)').matches) ['pp3-opnome', 'pp3-gigante'].forEach((id) => document.getElementById(id).animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 650, easing: 'cubic-bezier(.16,1,.3,1)' }));
   };
