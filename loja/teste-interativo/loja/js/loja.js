@@ -471,7 +471,40 @@ function paginaInicial() {
       <div class="insta-grade" id="insta-grade"></div>
     </section>`,
   };
-  $conteudo.innerHTML = secoesDaHome().filter((s) => s.ativo !== false).map((s) => blocos[s.id](s)).join('\n');
+  // Prévia de teste: vitrine animada + boxes de todas as peças (Brasil com filtro, depois Europe Collection).
+  // Seções antigas de roupas/acessórios saem (repetiam a vitrine); letreiro e ofertas ficam, no estilo novo.
+  const ativas = secoesDaHome().filter((s) => s.ativo !== false);
+  const sec = (id) => ativas.find((x) => x.id === id);
+  const europa = estado.produtos.filter((p) => ehEuropa(p));
+  const filtrosBr = [['tudo', 'Tudo'], ...ESTILOS.filter(([c]) => produtosDoEstilo(c).length)];
+  $conteudo.innerHTML = [
+    heroHtml(),
+    sec('embreve') ? blocos.embreve(sec('embreve')) : '',
+    sec('letreiro') ? blocos.letreiro() : '',
+    sec('ofertas') ? blocos.ofertas() : '',
+    `<section class="vitrine3" id="colecao">
+      <div class="vitrine3-cab"><h2>Peças do Brasil</h2><div class="vitrine3-filtros" role="tablist">${filtrosBr.map(([c, n], i) => `<button type="button" role="tab" data-filtro="${c}" aria-selected="${i === 0}">${esc(n)}</button>`).join('')}</div></div>
+      <div class="grade vitrine3-grade" id="grade-br">${doBrasil.map(card).join('')}</div>
+    </section>`,
+    europa.length ? `<section class="vitrine3 vitrine3-europa" id="europa">
+      <div class="vitrine3-cab"><div><h2>Europe Collection</h2><p>Feitas e enviadas de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido), com preço em euro e sem taxa de importação.</p></div></div>
+      <div class="grade vitrine3-grade">${europa.map(card).join('')}</div>
+    </section>` : '',
+    sec('modelos') ? blocos.modelos(sec('modelos')) : '',
+    sec('drop') ? blocos.drop(sec('drop')) : '',
+    sec('instagram') ? blocos.instagram(sec('instagram')) : '',
+  ].join('\n');
+  const gradeBr = document.getElementById('grade-br');
+  $conteudo.querySelector('.vitrine3-filtros').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filtro]');
+    if (!b) return;
+    const lista = b.dataset.filtro === 'tudo' ? doBrasil : produtosDoEstilo(b.dataset.filtro);
+    $conteudo.querySelectorAll('.vitrine3-filtros button').forEach((x) => x.setAttribute('aria-selected', x === b));
+    gradeBr.innerHTML = lista.map(card).join('');
+    ligarEscolhaRapida(gradeBr);
+    revelarBoxes(gradeBr);
+  });
+  revelarBoxes($conteudo);
 
   // Roupas: uma aba por estilo (começa em Camisetas) e páginas numeradas, trocando no lugar.
   const vitrine = document.getElementById('vitrine-roupas');
@@ -502,6 +535,14 @@ function paginaInicial() {
   ligarContagem();
   ligarLetreiro();
   carregarInstagram();
+}
+
+// Boxes sobem suavemente ao entrar na tela (prévia de teste).
+function revelarBoxes(raiz) {
+  const caixas = [...raiz.querySelectorAll('.card-caixa')].filter((c) => !c.classList.contains('revelar'));
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('visto'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
+  caixas.forEach((c) => { c.classList.add('revelar'); io.observe(c); });
 }
 
 // Letreiro: repete os itens até cobrir a tela (sem buraco na emenda) e anda na velocidade do app
@@ -1844,6 +1885,7 @@ function rotear() {
   else paginaNaoEncontrada();
   registrar('pagina', paginaParaContar(caminho));
   ligarEscolhaRapida($conteudo);
+  revelarBoxes($conteudo);
   const altura = /^#\/p\//.test(deOnde) && alturas.get(rotaAnterior || '#/');
   if (altura) requestAnimationFrame(() => window.scrollTo({ top: altura, behavior: 'instant' }));
   avisoDoTeste(caminho);
