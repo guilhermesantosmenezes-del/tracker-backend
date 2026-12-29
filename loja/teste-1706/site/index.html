@@ -277,7 +277,8 @@ body.com-pp{overflow:hidden}
   /* celular no padrão das lojas: foto que arrasta, nome e preço logo abaixo, opções, tamanho, comprar */
   .pp-grade{padding:74px 16px 110px}
   .pp-voltar{top:86px;left:26px}
-  .pp-gigante{display:flex;position:fixed}
+  .pp-gigante{display:flex;justify-content:center;overflow:hidden;position:absolute;height:auto;top:50%;transform:translateY(-50%);left:0;right:0;width:auto;line-height:1;color:rgba(255,255,255,.07)}
+  .pp-gigante span{flex:none}
   .pp-centro{order:0}
   .pp-fotowrap{width:100%}
   .pp-foto{border-radius:18px}
@@ -307,7 +308,8 @@ body.com-pp{overflow:hidden}
 }
 /* computador no padrão das lojas: miniaturas em coluna, foto grande, informações e compra ao lado */
 @media (min-width:901px){
-  .pp-gigante{display:flex;position:fixed}
+  .pp-gigante{display:flex;justify-content:center;overflow:hidden;position:fixed;height:auto;top:50%;transform:translateY(-50%);left:0;right:0;width:auto;line-height:1;color:rgba(255,255,255,.07)}
+  .pp-gigante span{flex:none}
   .pp-grade{grid-template-columns:84px auto minmax(360px,440px);justify-content:center;grid-auto-rows:auto;align-items:start;column-gap:28px;row-gap:0;padding:110px clamp(24px,4vw,64px) 60px;max-width:1360px}
   .pp-esq,.pp-dir{display:contents}
   .pp-fotos{grid-column:1;grid-row:1 / span 30;flex-direction:column;position:sticky;top:110px}
@@ -709,12 +711,10 @@ function nomeGrande(nome){
 }
 // nome gigante do fundo: uma palavra por linha, do maior tamanho que couber
 function gigante(nome){
-  const linhas = linhasDe(nome.toUpperCase());
-  const g = $('ppGigante'); g.innerHTML = linhas.map(l => `<span>${esc(l)}</span>`).join('');
-  g.style.fontSize = '100px';
-  const larg = Math.max(...[...g.children].map(x => x.scrollWidth)) || 1;
-  const porLarg = 100 * innerWidth * .94 / larg, porAlt = innerHeight * .9 / (linhas.length * .86);
-  g.style.fontSize = Math.floor(Math.min(porLarg, porAlt)) + 'px';
+  // uma linha só, passando atrás da foto de lado a lado (cortada nas bordas)
+  const g = $('ppGigante'); g.innerHTML = `<span>${esc(nome.toUpperCase())}</span>`;
+  const cel = innerWidth < 901; g.style.fontSize = (cel ? 30 : 19) + 'vw';
+  requestAnimationFrame(() => { const r = $('ppFoto').getBoundingClientRect(); g.style.top = (cel ? r.top + r.height/2 + $('pp').scrollTop : r.top + r.height/2) + 'px'; });
 }
 addEventListener('resize', () => { if (pp && !$('pp').hidden) { const o = pp.ops[pp.op]; gigante((o.nome || pp.p.nome || '').replace(/^Oversized - /,'')); nomeGrande(o.nome || (pp.p.nome || '').replace(/^Oversized - /,'')); } });
 function mostrarFoto(i, dir){
