@@ -31,7 +31,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @keyframes pulso{0%{transform:translate(-50%,-50%) scale(1)}35%{transform:translate(-50%,-50%) scale(1.025)}100%{transform:translate(-50%,-50%) scale(1)}}
 
 /* topo */
-.topo{position:fixed;inset:0 0 auto 0;z-index:30;transition:background .3s}
+.topo{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s}
+.topo-dir{display:flex;align-items:center;gap:6px}
+.topo-link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:9px 12px;border-radius:99px;transition:background .25s,color .25s}
+.topo-link:hover{background:var(--cor);color:#151515}
+.topo-menu{display:none;width:42px;height:42px;border-radius:50%;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.topo-menu span{width:18px;height:2px;border-radius:2px;background:currentColor}
+.gaveta{position:fixed;top:62px;right:12px;z-index:55;display:flex;flex-direction:column;min-width:230px;padding:8px;border-radius:18px;background:rgba(30,30,30,.97);border:1px solid rgba(255,255,255,.1);box-shadow:0 30px 60px -20px rgba(0,0,0,.8)}
+.gaveta[hidden]{display:none}
+.gaveta a{padding:12px 14px;border-radius:12px;font-weight:700;font-size:15px}
+.gaveta a:hover{background:var(--cor);color:#151515}
+body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .topo.rolou{background:rgba(34,34,34,.85);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .topo{display:flex;align-items:center;justify-content:space-between;
   padding:max(14px,env(safe-area-inset-top)) clamp(16px,3vw,40px) 14px}
@@ -39,7 +49,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .topo nav{display:flex;gap:6px;padding:6px;border-radius:99px;background:rgba(20,20,20,.45);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08)}
 .topo nav a{font-size:13px;font-weight:600;letter-spacing:.02em;padding:8px 14px;border-radius:99px;transition:background .25s,color .25s}
 .topo nav a:hover{background:var(--cor);color:#151515}
-.selo-teste{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px;border-radius:99px;border:1px dashed rgba(255,255,255,.35);color:rgba(255,255,255,.75)}
+.selo-teste-x{font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;padding:7px 11px;border-radius:99px;border:1px dashed rgba(255,255,255,.35);color:rgba(255,255,255,.75)}
 
 /* cena central */
 .cena{position:absolute;inset:0;z-index:5;display:grid;place-items:center;pointer-events:none}
@@ -144,9 +154,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pp-gigante span{display:block}
 .pp-voo{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;pointer-events:none;z-index:2;transform:translateX(var(--vx,0))}
 .pp-voo .caco{top:50%}
-.pp-voltar{position:fixed;left:clamp(14px,2.4vw,34px);top:max(14px,env(safe-area-inset-top));z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pp-voltar{position:fixed;left:clamp(14px,2.4vw,34px);top:calc(max(14px,env(safe-area-inset-top)) + 64px);z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .pp-voltar:hover{background:var(--cor);color:#141414}
-.pp-grade{position:relative;z-index:3;min-height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.85fr);gap:clamp(18px,3vw,48px);align-items:center;padding:90px clamp(18px,4vw,64px) 50px;max-width:1500px;margin:0 auto}
+.pp-grade{position:relative;z-index:3;min-height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.85fr);gap:clamp(18px,3vw,48px);align-items:center;padding:130px clamp(18px,4vw,64px) 50px;max-width:1500px;margin:0 auto}
 .pp-esq h1{font-family:'Manufacturing Consent',serif;font-weight:400;font-size:clamp(44px,5.4vw,84px);line-height:.95;color:#f2efe8;text-shadow:0 6px 30px rgba(0,0,0,.5)}
 .pp-esq .tipo{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cor);margin-bottom:12px}
 .pp-desc{margin-top:18px;font-size:clamp(15px,1.15vw,17px);line-height:1.6;color:rgba(242,239,232,.82);max-width:46ch}
@@ -181,7 +191,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .pp-destaques b{display:block;opacity:1;color:#f2efe8}
 body.com-pp{overflow:hidden}
 @media (max-width:900px){
-  .pp-grade{grid-template-columns:1fr;align-items:start;padding:76px 18px 40px;gap:0}
+  .pp-grade{grid-template-columns:1fr;align-items:start;padding:124px 18px 40px;gap:0}
   .pp-dir,.pp-esq{display:contents}
   .pp-centro{order:0}
   .pp-fotos{order:1;justify-content:center;margin-top:16px}
@@ -198,6 +208,9 @@ body.com-pp{overflow:hidden}
 }
 @media (max-width:760px){
   .topo nav{display:none}
+  .topo-menu{display:flex}
+  .so-pc{display:none}
+  .topo-link{padding:8px}
   .topo .marca img{height:28px}
   .logo-fundo{top:25%;width:112vw}
   .pilha{width:min(54vw,32vh,280px);margin-top:-11vh}
@@ -222,14 +235,27 @@ body.com-pp{overflow:hidden}
 <div class="grao"></div>
 <div class="logo-fundo" id="logoFundo"><img src="img/logo-hd.webp" alt="" width="1419" height="678"></div>
 <header class="topo" id="topo">
-    <a class="marca" href="https://suaparanoia.com.br" aria-label="PARANOIA"><img src="img/logo.webp" alt="PARANOIA" width="640" height="306"></a>
-    <nav aria-label="Menu">
-      <a href="https://suaparanoia.com.br/c/camiseta">Camisetas</a>
-      <a href="https://suaparanoia.com.br/c/oversized">Oversized</a>
-      <a href="https://suaparanoia.com.br/c/acessorio">Acessórios</a>
+    <a class="marca" href="#" id="irInicio" aria-label="PARANOIA, página inicial"><img src="img/logo-hd.webp" alt="PARANOIA" width="1419" height="678"></a>
+    <nav aria-label="Atalhos">
+      <a href="#pecas" id="irLoja">Loja</a>
+      <a href="https://suaparanoia.com.br/#/sobre">Sobre</a>
+      <a href="https://suaparanoia.com.br/#/trocas">Trocas e envio</a>
     </nav>
-    <span class="selo-teste">Prévia de teste</span>
+    <div class="topo-dir">
+      <a class="topo-link" href="https://suaparanoia.com.br/#/conta">Entrar</a>
+      <a class="topo-link" href="https://suaparanoia.com.br/#/carrinho" aria-label="Carrinho"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span class="so-pc">Carrinho</span></a>
+      <button class="topo-menu" id="menuBotao" aria-label="Abrir menu" aria-expanded="false"><span></span><span></span><span></span></button>
+    </div>
 </header>
+<nav class="gaveta" id="gaveta" hidden aria-label="Menu">
+  <a href="#" data-fecha>Início</a>
+  <a href="#pecas" data-fecha>Camisetas e acessórios</a>
+  <a href="#europa" data-fecha>Europe Collection</a>
+  <a href="https://suaparanoia.com.br/#/conta">Entrar</a>
+  <a href="https://suaparanoia.com.br/#/carrinho">Carrinho</a>
+  <a href="https://suaparanoia.com.br/#/sobre">Sobre</a>
+  <a href="https://suaparanoia.com.br/#/trocas">Trocas e envio</a>
+</nav>
 <main class="palco" id="palco" aria-roledescription="carrossel" aria-label="Camisetas PARANOIA">
 
   <div class="cena" aria-live="polite">
@@ -248,10 +274,10 @@ body.com-pp{overflow:hidden}
     <p class="preco" id="preco"></p>
     <div class="acoes">
       <a class="btn cheio" id="comprar" href="#">Ver a peça</a>
-      <a class="btn vazio" href="#pecas">Ver todas as peças</a>
+      <a class="btn vazio" href="#pecas" onclick="event.preventDefault();irPara('pecas')">Ver todas as peças</a>
     </div>
   </div>
-  <a class="rolar" href="#pecas"><span></span>Role para ver tudo</a>
+  <a class="rolar" href="#pecas" onclick="event.preventDefault();irPara('pecas')"><span></span>Role para ver tudo</a>
 </main>
 
 <section class="vitrine" id="pecas">
@@ -262,7 +288,7 @@ body.com-pp{overflow:hidden}
   </div>
   <div class="grade" id="grade"><p class="carregando">Carregando as peças…</p></div>
  </div>
-  <div class="europa-cab" id="europaCab" hidden><h2>Europe Collection</h2><p>Feitas e enviadas de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido), com preço em euro e sem taxa de importação.</p></div>
+  <div class="europa-cab" id="europaCab" hidden><span id="europa"></span><h2>Europe Collection</h2><p>Feitas e enviadas de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido), com preço em euro e sem taxa de importação.</p></div>
   <div class="grade" id="gradeEuropa"></div>
   <footer class="rodape">PARANOIA · bad vibes · prévia de teste, a loja oficial é <a href="https://suaparanoia.com.br">suaparanoia.com.br</a></footer>
 </section>
@@ -528,6 +554,15 @@ let navInterna = false;
 $('ppVoltar').onclick = () => { if (navInterna) history.back(); else { history.replaceState(null, '', location.pathname); fecharProduto(); } };
 function rota(){ const m = location.hash.match(/^#p\/(.+)$/); if (m) produtos.length ? abrirProduto(decodeURIComponent(m[1])) : null; else if (!$('pp').hidden) fecharProduto(); }
 addEventListener('hashchange', () => { navInterna = true; rota(); });
+
+// cabeçalho: links internos fecham a página de produto; menu do celular
+function irPara(alvo){ if (!$('pp').hidden){ history.replaceState(null,'',location.pathname); fecharProduto(); } $('gaveta').hidden = true; $('menuBotao').setAttribute('aria-expanded','false');
+  if (alvo) { if (alvo === 'europa' && $('europaCab').hidden === false) $('europaCab').scrollIntoView({behavior:'smooth'}); else document.getElementById(alvo)?.scrollIntoView({behavior:'smooth'}); } else scrollTo({top:0,behavior:'smooth'}); }
+$('irInicio').onclick = e => { e.preventDefault(); irPara(''); };
+$('irLoja').onclick = e => { e.preventDefault(); irPara('pecas'); };
+$('gaveta').querySelectorAll('[data-fecha]').forEach(a => a.onclick = e => { e.preventDefault(); irPara(a.getAttribute('href').slice(1)); });
+$('menuBotao').onclick = () => { const g = $('gaveta'); g.hidden = !g.hidden; $('menuBotao').setAttribute('aria-expanded', !g.hidden); };
+
 
 
 </script>
