@@ -135,6 +135,65 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .box .txt .p{font-size:14px}
 }
 @media (prefers-reduced-motion:reduce){.box{opacity:1;transform:none;transition:none}}
+
+/* ---------- página de produto (teste) ---------- */
+.pp{position:fixed;inset:0;z-index:40;overflow-y:auto;overflow-x:hidden;background:#1b1b1b;--cor:#ffd23a;transition:--cor .8s ease;-webkit-overflow-scrolling:touch}
+.pp[hidden]{display:none}
+.pp-fundo{position:fixed;inset:0;pointer-events:none;background:radial-gradient(55% 60% at 50% 50%, color-mix(in oklab, var(--cor) 30%, transparent), transparent 70%),radial-gradient(120% 90% at 50% 120%, color-mix(in oklab, var(--cor) 14%, #111), #1b1b1b 60%)}
+.pp-gigante{position:absolute;left:0;right:0;top:50%;transform:translateY(-58%);text-align:center;white-space:nowrap;pointer-events:none;font-family:'Manufacturing Consent',serif;font-size:clamp(120px,19vw,320px);line-height:1;color:color-mix(in oklab, var(--cor) 22%, transparent);opacity:.9}
+.pp-voo{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;pointer-events:none;z-index:2;transform:translateX(var(--vx,0))}
+.pp-voo .caco{top:50%}
+.pp-voltar{position:fixed;left:clamp(14px,2.4vw,34px);top:max(14px,env(safe-area-inset-top));z-index:6;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(20,20,20,.55);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.pp-voltar:hover{background:var(--cor);color:#141414}
+.pp-grade{position:relative;z-index:3;min-height:100%;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr) minmax(0,.85fr);gap:clamp(18px,3vw,48px);align-items:center;padding:90px clamp(18px,4vw,64px) 50px;max-width:1500px;margin:0 auto}
+.pp-esq h1{font-family:'Manufacturing Consent',serif;font-weight:400;font-size:clamp(44px,5.4vw,84px);line-height:.95;color:#f2efe8;text-shadow:0 6px 30px rgba(0,0,0,.5)}
+.pp-esq .tipo{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cor);margin-bottom:12px}
+.pp-desc{margin-top:18px;font-size:clamp(15px,1.15vw,17px);line-height:1.6;color:rgba(242,239,232,.82);max-width:46ch}
+.pp-desc.curta{display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical;overflow:hidden}
+.pp-mais{margin-top:6px;font-size:13px;font-weight:700;color:var(--cor);text-decoration:underline}
+.pp-preco{margin-top:22px;font-size:28px;font-weight:800;color:var(--cor)}
+.pp-preco small{display:block;font-size:13px;font-weight:600;color:rgba(242,239,232,.7);margin-top:2px}
+.pp-escolha{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pp-escolha span{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.6;width:100%}
+.pp-escolha button{min-width:46px;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:14px;transition:background .25s,color .25s,border-color .25s}
+.pp-escolha button[aria-pressed="true"]{background:var(--cor);color:#141414;border-color:var(--cor)}
+.pp-comprar{margin-top:22px;display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:99px;background:var(--cor);color:#141414;font-weight:800;font-size:15px;transition:transform .2s}
+.pp-comprar:active{transform:scale(.96)}
+.pp-centro{position:relative;display:grid;place-items:center}
+.pp-foto{position:relative;width:min(100%,460px);aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:#111;box-shadow:0 50px 90px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.07)}
+.pp-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pp-dir{display:flex;flex-direction:column;gap:18px}
+.pp-fotos{display:flex;gap:10px}
+.pp-fotos button{width:72px;aspect-ratio:4/5;border-radius:12px;overflow:hidden;border:2px solid transparent;opacity:.65;transition:opacity .25s,border-color .25s,transform .25s}
+.pp-fotos button[aria-pressed="true"]{border-color:var(--cor);opacity:1}
+.pp-fotos button:hover{opacity:1;transform:translateY(-2px)}
+.pp-fotos img,.pp-opcoes img{width:100%;height:100%;object-fit:cover;display:block}
+.pp-opnome{font-family:'Manufacturing Consent',serif;font-size:clamp(30px,2.8vw,44px);line-height:1;color:var(--cor)}
+.pp-oprot{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;opacity:.6;margin-bottom:-10px}
+.pp-opcoes{display:flex;gap:10px;flex-wrap:wrap}
+.pp-opcoes button{width:64px;aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);transition:border-color .25s,transform .25s}
+.pp-opcoes button[aria-pressed="true"]{border-color:var(--cor);transform:translateY(-4px)}
+.pp-destaques{display:grid;gap:10px;margin-top:4px}
+.pp-destaques div{font-size:13px;line-height:1.4;opacity:.8;padding-left:14px;border-left:2px solid var(--cor)}
+.pp-destaques b{display:block;opacity:1;color:#f2efe8}
+body.com-pp{overflow:hidden}
+@media (max-width:900px){
+  .pp-grade{grid-template-columns:1fr;align-items:start;padding:76px 18px 40px;gap:0}
+  .pp-dir,.pp-esq{display:contents}
+  .pp-centro{order:0}
+  .pp-fotos{order:1;justify-content:center;margin-top:16px}
+  .pp-opnome{order:2;text-align:center;margin-top:14px}
+  .pp-oprot{order:3;text-align:center;margin:14px 0 8px}
+  .pp-opcoes{order:4;justify-content:center}
+  .pp-esq .tipo{order:5;margin-top:30px}
+  .pp-esq h1{order:6}
+  .pp-desc{order:7}.pp-mais{order:8;justify-self:start}.pp-preco{order:9}
+  #ppEscolhas{order:10}.pp-comprar{order:11;justify-self:start}
+  .pp-destaques{order:12;margin-top:28px}
+  .pp-fotos button{width:64px}
+  .pp-gigante{top:30%}
+  .pp-esq h1{font-size:46px}
+}
 @media (max-width:760px){
   .topo nav{display:none}
   .topo .marca img{height:28px}
@@ -187,7 +246,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
     <h1 class="nome" id="nome"></h1>
     <p class="preco" id="preco"></p>
     <div class="acoes">
-      <a class="btn cheio" id="comprar" href="#">Ver na loja</a>
+      <a class="btn cheio" id="comprar" href="#">Ver a peça</a>
       <a class="btn vazio" href="#pecas">Ver todas as peças</a>
     </div>
   </div>
@@ -205,6 +264,32 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   <div class="europa-cab" id="europaCab" hidden><h2>Europe Collection</h2><p>Feitas e enviadas de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido), com preço em euro e sem taxa de importação.</p></div>
   <div class="grade" id="gradeEuropa"></div>
   <footer class="rodape">PARANOIA · bad vibes · prévia de teste, a loja oficial é <a href="https://suaparanoia.com.br">suaparanoia.com.br</a></footer>
+</section>
+
+<section class="pp" id="pp" hidden aria-label="Produto">
+  <div class="pp-fundo"></div>
+  <div class="pp-gigante" id="ppGigante"></div>
+  <div class="pp-voo" id="ppVoo"></div>
+  <button class="pp-voltar" id="ppVoltar" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <div class="pp-grade">
+    <div class="pp-esq">
+      <p class="tipo" id="ppTipo"></p>
+      <h1 id="ppNome"></h1>
+      <p class="pp-desc curta" id="ppDesc"></p>
+      <button class="pp-mais" id="ppMais">Ler tudo</button>
+      <p class="pp-preco" id="ppPreco"></p>
+      <div id="ppEscolhas"></div>
+      <a class="pp-comprar" id="ppComprar" href="#">Comprar <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    </div>
+    <div class="pp-centro"><div class="pp-foto" id="ppFoto"></div></div>
+    <div class="pp-dir">
+      <div class="pp-fotos" id="ppFotos"></div>
+      <h2 class="pp-opnome" id="ppOpNome"></h2>
+      <p class="pp-oprot" id="ppOpRot"></p>
+      <div class="pp-opcoes" id="ppOpcoes"></div>
+      <div class="pp-destaques" id="ppDestaques"></div>
+    </div>
+  </div>
 </section>
 
 <script>
@@ -246,7 +331,7 @@ function montar(i, dir){
   document.body.style.setProperty('--cor', p.cor);
   $('nome').innerHTML = p.nome.split(' ').map(w => `<span>${w}</span>`).join(' ');
   $('preco').innerHTML = `<b>${fmt(PRECO)}</b> · ou 2x de ${fmt(PRECO/2)} sem juros`;
-  $('comprar').href = 'https://suaparanoia.com.br/p/'+p.id;
+  $('comprar').href = '#p/'+p.id;
   $('contador').textContent = String(i+1).padStart(2,'0')+'/'+String(n).padStart(2,'0');
   [...$('pontos').children].forEach((b,k) => b.setAttribute('aria-current', k===i));
   
@@ -267,12 +352,12 @@ function montar(i, dir){
   voar(p, dir);
 }
 
-function voar(p, dir){
-  const voo = $('voo'); const velhos = [...voo.children];
+function voar(p, dir, voo, lista){
+  voo = voo || $('voo'); const velhos = [...voo.children];
   const celular = innerWidth < 761;
   velhos.forEach(v => { if (reduz) return v.remove();
     v.animate([{opacity:1},{opacity:0,transform:v.style.transform+` translate(${-dir*40}vw,0) scale(.3)`}],{duration:500,easing:'ease-in',fill:'forwards'}).onfinish = () => v.remove(); });
-  CACOS.slice(0, celular ? 6 : 8).forEach(([tam,tx,ty,cor],k) => {
+  (lista || CACOS.slice(0, celular ? 6 : 8)).forEach(([tam,tx,ty,cor],k) => {
     const w = celular ? tam*.62 : tam, h = w*.733;
     const c = document.createElement('div'); c.className = 'caco';
     c.style.cssText = `width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px`;
@@ -287,6 +372,7 @@ function voar(p, dir){
 }
 
 function ir(i, dir){
+  if (!$('pp').hidden) return;
   if (ocupado || i === atual) return;
   const n = PECAS.length; i = (i+n)%n;
   if (dir === undefined) dir = ((i-atual+n)%n) <= n/2 ? 1 : -1;
@@ -297,7 +383,7 @@ const prox = () => ir(atual+1, 1), ant = () => ir(atual-1, -1);
 function reiniciar(){ clearInterval(timer); if (!reduz) timer = setInterval(prox, 6000); }
 
 $('prox').onclick = prox; $('ant').onclick = ant;
-addEventListener('keydown', e => { if (e.key==='ArrowRight') prox(); if (e.key==='ArrowLeft') ant(); });
+addEventListener('keydown', e => { if (!$('pp').hidden) { if (e.key==='Escape') $('ppVoltar').click(); return; } if (e.key==='ArrowRight') prox(); if (e.key==='ArrowLeft') ant(); });
 // arrastar (celular e mouse)
 let x0 = null;
 $('palco').addEventListener('pointerdown', e => { if (e.target.closest('a,button')) return; x0 = e.clientX; });
@@ -328,7 +414,7 @@ function caixa(p, k){
   const esg = p.esgotado || !p.variantes.some(v => v.disponivel);
   const selo = p.em_breve ? ['Em breve',''] : esg ? ['Esgotado','neutro'] : p.promocao ? ['Promoção',''] : p.novidade ? ['Novidade',''] : null;
   const imgs = (p.imagens || []).map(foto);
-  const a = document.createElement('a'); a.className = 'box'; a.href = 'https://suaparanoia.com.br/p/' + p.id;
+  const a = document.createElement('a'); a.className = 'box'; a.href = '#p/' + p.id;
   a.style.transitionDelay = (k % 4) * 60 + 'ms';
   const nome = (p.nome || '').replace(/^Oversized - /, '');
   a.innerHTML = `<div class="foto">${selo ? `<span class="selo ${selo[1]}">${selo[0]}</span>` : ''}<img src="${imgs[0] || foto(p.miniatura)}" alt="${nome}" loading="lazy">${imgs[1] ? `<img class="b" src="${imgs[1]}" alt="" loading="lazy">` : ''}</div>
@@ -349,11 +435,83 @@ fetch('/api/catalogo').then(r => r.json()).then(d => {
   const cats = ['tudo', ...Object.keys(CAT_NOMES).filter(c => produtos.some(p => p.categoria === c))];
   cats.forEach(c => { const b = document.createElement('button'); b.dataset.f = c; b.setAttribute('role','tab');
     b.textContent = c === 'tudo' ? 'Tudo' : CAT_NOMES[c]; b.onclick = () => { filtro = c; desenhar(); }; $('filtros').appendChild(b); });
-  desenhar();
+  desenhar(); rota();
 }).catch(() => { $('grade').innerHTML = '<p class="carregando">Não deu para carregar as peças agora.</p>'; });
 // o logo gigante fica só na primeira tela: some enquanto a lista sobe
 function aoRolar(){ $('topo').classList.toggle('rolou', scrollY > 40); const t = Math.min(1, scrollY / (innerHeight*.6)); $('logoFundo').style.opacity = 1 - t; $('voo').style.opacity = 1 - t; }
 addEventListener('scroll', aoRolar, {passive:true}); aoRolar();
+
+// ---------- página de produto (teste) ----------
+// risquinhos na página de produto: só em volta da foto do meio, longe dos textos
+const CACOS_PP = [[96,-15,-32,0],[72,14,-34,0],[84,-16,30,0],[104,15,28,0]];
+const PALETA = ['#ffd23a','#ff4f7b','#7fb4ff','#b7ff3c','#b38cff','#5fd6c3','#ff7a3a'];
+let pp = null; // {p, ops:[{nome,chave,fotos}], op, foto, escolha:{}}
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function opcoesDe(p){
+  const fv = p.foto_variacao || {};
+  const ks = Object.keys(fv).filter(k => (fv[k]||[]).length);
+  if (ks.length > 1) return ks.map(k => ({chave:k, campo:k.split('=')[0], nome:k.split('=').slice(1).join('='), fotos:fv[k].map(foto)}));
+  return [{chave:'', campo:'', nome:'', fotos:(p.imagens||[]).map(foto)}];
+}
+function corDe(p, k){ const x = PECAS.find(q => q.id === p.id); return k === 0 && x ? x.cor : PALETA[(k + (x ? 1 : p.id.length)) % PALETA.length]; }
+function abrirProduto(id){
+  const p = produtos.find(q => q.id === id);
+  if (!p) return;
+  const ops = opcoesDe(p);
+  pp = {p, ops, op:0, foto:0, escolha:{}};
+  const eu = p.colecao === 'europa';
+  const partes = (p.nome_completo || p.nome).split(/\s+[•]\s+/);
+  $('ppTipo').textContent = eu ? 'Europe Collection' : (partes.length > 1 ? partes[0] : (CAT_NOMES[p.categoria] || ''));
+  $('ppNome').textContent = (p.nome || '').replace(/^Oversized - /,'');
+  $('ppDesc').textContent = p.descricao || '';
+  $('ppDesc').classList.add('curta'); $('ppMais').hidden = (p.descricao || '').length < 320;
+  // escolhas (tamanho, modelo...) menos a que vira opção com foto
+  const campoOp = ops[0].campo;
+  $('ppEscolhas').innerHTML = (p.opcoes || []).filter(o => o.nome !== campoOp && o.valores.length > 0).map((o,i) =>
+    `<div class="pp-escolha" data-o="${esc(o.nome)}"><span>${esc(o.nome)}</span>${o.valores.map(v => `<button aria-pressed="false" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`).join('');
+  $('ppEscolhas').querySelectorAll('.pp-escolha').forEach(g => { const bs = g.querySelectorAll('button'); if (bs.length === 1) bs[0].setAttribute('aria-pressed','true');
+    bs.forEach(b => b.onclick = () => { bs.forEach(x => x.setAttribute('aria-pressed', x === b)); }); });
+  const moeda = eu ? 'EUR' : 'BRL', val = v => eu ? v.precos_exterior?.EUR : v.preco;
+  const min = Math.min(...p.variantes.map(val).filter(Boolean));
+  const din = x => x.toLocaleString(eu ? 'pt-PT' : 'pt-BR', {style:'currency', currency:moeda});
+  $('ppPreco').innerHTML = p.em_breve ? 'Em breve' : din(min) + (eu ? '' : `<small>ou 2x de ${din(min/2)} sem juros</small>`);
+  $('ppComprar').href = 'https://suaparanoia.com.br/p/' + p.id;
+  const dest = (p.destaques_por_modelo && Object.values(p.destaques_por_modelo)[0]) || p.destaques || [];
+  $('ppDestaques').innerHTML = dest.slice(0,3).map(([t,x]) => `<div><b>${esc(t)}</b>${esc(x)}</div>`).join('');
+  $('ppOpRot').textContent = ops.length > 1 ? 'Outras opções' : '';
+  $('ppOpcoes').innerHTML = ops.length > 1 ? ops.map((o,k) => `<button aria-label="${esc(o.nome)}" data-k="${k}"><img src="${o.fotos[0]}" alt="" loading="lazy"></button>`).join('') : '';
+  $('ppOpcoes').querySelectorAll('button').forEach(b => b.onclick = () => escolherOp(+b.dataset.k, 1));
+  $('pp').hidden = false; document.body.classList.add('com-pp'); $('pp').scrollTop = 0; clearInterval(timer);
+  escolherOp(0, 0);
+}
+function escolherOp(k, dir){
+  const {p, ops} = pp; pp.op = k; pp.foto = 0;
+  const o = ops[k];
+  $('pp').style.setProperty('--cor', corDe(p, k));
+  $('ppOpNome').textContent = o.nome || (p.nome || '').replace(/^Oversized - /,'');
+  $('ppGigante').textContent = (o.nome || p.nome || '').replace(/^Oversized - /,'').toUpperCase();
+  $('ppFotos').innerHTML = o.fotos.slice(0,4).map((u,i) => `<button aria-label="Foto ${i+1}" aria-pressed="${i===0}" data-i="${i}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
+  $('ppFotos').querySelectorAll('button').forEach(b => b.onclick = () => mostrarFoto(+b.dataset.i, 1));
+  $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
+  mostrarFoto(0, dir);
+  voar(p, dir || 1, $('ppVoo'), CACOS_PP);
+  if (!reduz && dir) [$('ppOpNome'), $('ppGigante')].forEach((el,i) => el.animate([{opacity:0, transform:(i ? 'translateY(-58%) ' : '') + 'translateY(30px)'},{opacity:1, transform:(i ? 'translateY(-58%)' : 'none')}],{duration:700, easing:'cubic-bezier(.16,1,.3,1)'}));
+}
+function mostrarFoto(i, dir){
+  const o = pp.ops[pp.op]; pp.foto = i;
+  const box = $('ppFoto'); const velhas = [...box.children];
+  const img = new Image(); img.src = o.fotos[i]; img.alt = pp.p.nome; box.appendChild(img);
+  $('ppFotos').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === i));
+  if (reduz || !dir){ velhas.forEach(v => v.remove()); return; }
+  img.animate([{opacity:0, transform:'scale(1.08) translateX(6%)'},{opacity:1, transform:'none'}],{duration:650, easing:'cubic-bezier(.16,1,.3,1)'}).onfinish = () => velhas.forEach(v => v.remove());
+}
+function fecharProduto(){ $('pp').hidden = true; document.body.classList.remove('com-pp'); $('ppVoo').innerHTML = ''; reiniciar(); }
+$('ppMais').onclick = () => { $('ppDesc').classList.remove('curta'); $('ppMais').hidden = true; };
+let navInterna = false;
+$('ppVoltar').onclick = () => { if (navInterna) history.back(); else { history.replaceState(null, '', location.pathname); fecharProduto(); } };
+function rota(){ const m = location.hash.match(/^#p\/(.+)$/); if (m) produtos.length ? abrirProduto(decodeURIComponent(m[1])) : null; else if (!$('pp').hidden) fecharProduto(); }
+addEventListener('hashchange', () => { navInterna = true; rota(); });
+
 
 </script>
 </body>
