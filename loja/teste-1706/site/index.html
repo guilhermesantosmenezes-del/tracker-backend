@@ -229,6 +229,10 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 .pp-comprar{margin-top:22px;display:inline-flex;align-items:center;gap:10px;padding:15px 28px;border-radius:99px;background:var(--cor);color:#141414;font-weight:800;font-size:15px;transition:transform .2s}
 .pp-comprar:active{transform:scale(.96)}
 .pp-centro{position:relative;display:grid;place-items:center}
+.pp-fotowrap{position:relative;width:min(100%,460px)}
+.pp-fotowrap .pp-foto{width:100%}
+.pp-cacos{position:absolute;inset:0;pointer-events:none;z-index:2}
+.pp-voo{display:none}
 .pp-foto{position:relative;width:min(100%,460px);aspect-ratio:4/5;border-radius:22px;overflow:hidden;background:#111;box-shadow:0 50px 90px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.07)}
 .pp-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .pp-dir{display:flex;flex-direction:column;gap:18px}
@@ -273,7 +277,8 @@ body.com-pp{overflow:hidden}
   .pp-voltar{top:86px;left:26px}
   .pp-gigante{display:none}
   .pp-centro{order:0}
-  .pp-foto{width:100%;border-radius:18px}
+  .pp-fotowrap{width:100%}
+  .pp-foto{border-radius:18px}
   .pp-pontos{display:flex;justify-content:center;gap:6px;margin-top:10px}
   .pp-pontos i{width:6px;height:6px;border-radius:99px;background:rgba(242,239,232,.3);transition:width .3s,background .3s}
   .pp-pontos i.on{width:20px;background:var(--cor)}
@@ -297,6 +302,34 @@ body.com-pp{overflow:hidden}
   .pp-barra b{display:block;font-size:18px;color:var(--cor)}
   .pp-barra small{font-size:12px;opacity:.7}
   .pp-barra .pp-comprar{margin:0;padding:13px 30px}
+}
+/* computador no padrão das lojas: miniaturas em coluna, foto grande, informações e compra ao lado */
+@media (min-width:901px){
+  .pp-gigante{display:none}
+  .pp-grade{grid-template-columns:84px auto minmax(360px,440px);justify-content:center;grid-auto-rows:auto;align-items:start;column-gap:28px;row-gap:0;padding:110px clamp(24px,4vw,64px) 60px;max-width:1360px}
+  .pp-esq,.pp-dir{display:contents}
+  .pp-fotos{grid-column:1;grid-row:1 / span 30;flex-direction:column;position:sticky;top:110px}
+  .pp-fotos button{width:84px}
+  .pp-centro{grid-column:2;grid-row:1 / span 30;position:sticky;top:110px;place-items:start}
+  .pp-fotowrap{width:min(640px,calc((100vh - 150px) * .8),calc(100vw - 680px))}
+  .pp-esq>.tipo{margin-left:36px}
+  .pp-esq>*,.pp-dir>*:not(.pp-fotos){margin-left:36px}
+  .pp-esq>*,.pp-dir>*:not(.pp-fotos){grid-column:3}
+  .pp-esq .tipo{order:1;margin:6px 0 8px 36px}
+  .pp-esq h1{order:2;font-size:clamp(40px,3.6vw,58px);text-shadow:none}
+  .pp-preco{order:3;margin-top:12px}
+  .pp-opnome{display:none}
+  .pp-oprot{order:4;margin:24px 0 10px;opacity:1;letter-spacing:.08em}
+  .pp-oprot .rot-pc{display:none}
+  .pp-oprot .rot-cel{display:inline!important}
+  .pp-oprot .rot-cel b{color:var(--cor);letter-spacing:0;text-transform:none;font-size:14px}
+  .pp-opcoes{order:5}
+  #ppEscolhas{order:6}
+  .pp-comprar{order:7;justify-content:center;margin-top:22px;padding:16px}
+  .pp-frete{order:8;max-width:none;margin-top:18px}
+  .pp-desc{order:9;margin-top:26px;max-width:none}.pp-mais{order:10;justify-self:start}
+  .pp-destaques{order:11;margin-top:24px}
+  .pp-voltar{top:92px}
 }
 .pp-pontos,.pp-barra{display:none}
 @media (max-width:900px){.pp-pontos,.pp-barra{display:flex}}
@@ -412,7 +445,7 @@ body.com-pp{overflow:hidden}
       <div id="ppEscolhas"></div>
       <a class="pp-comprar" id="ppComprar" href="#">Comprar <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
-    <div class="pp-centro"><div class="pp-foto" id="ppFoto"></div><div class="pp-pontos" id="ppPontos"></div></div>
+    <div class="pp-centro"><div class="pp-fotowrap"><div class="pp-foto" id="ppFoto"></div><div class="pp-cacos" id="ppCacos"></div></div><div class="pp-pontos" id="ppPontos"></div></div>
     <div class="pp-dir">
       <div class="pp-fotos" id="ppFotos"></div>
       <h2 class="pp-opnome" id="ppOpNome"></h2>
@@ -658,7 +691,7 @@ function escolherOp(k, dir){
   if (ops.length > 1) $('ppOpRot').innerHTML = `<span class="rot-pc">Outras opções</span><span class="rot-cel">${esc(o.campo || 'Opção')}: <b>${esc(o.nome)}</b></span>`;
   $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
   mostrarFoto(0, dir);
-  voar(p, dir || 1, $('ppVoo'), CACOS_PP);
+  cacosNaFoto();
   if (!reduz && dir) [$('ppOpNome'), $('ppGigante')].forEach(el => el.animate([{opacity:0, transform:'translateY(30px)'},{opacity:1, transform:'none'}],{duration:700, easing:'cubic-bezier(.16,1,.3,1)'}));
 }
 // nome da opção: uma palavra por linha, bem grande, sem passar da coluna
@@ -707,6 +740,19 @@ function atualizarModelo(){
     if (Math.abs(dx) < 40 || Math.abs(dy) > Math.abs(dx)) return; const n = Math.min(4, pp.ops[pp.op].fotos.length); mostrarFoto((pp.foto + (dx < 0 ? 1 : n - 1)) % n, dx < 0 ? 1 : -1); });
   if ('IntersectionObserver' in window) new IntersectionObserver(es => es.forEach(e => $('ppBarra').classList.toggle('ver', !e.isIntersecting && e.boundingClientRect.top < 0)), {root:$('pp')}).observe($('ppComprar'));
 })();
+// riscos brancos presos às bordas da foto, sem passar por cima dos textos
+function cacosNaFoto(){
+  const caixa = $('ppCacos'); caixa.innerHTML = '';
+  const cel = innerWidth < 901, base = cel ? 54 : 84;
+  [[91,5,.9],[9,38,.8],[92,66,.8],[9,94,.9]].forEach(([x,y,e],k) => {
+    const w = base*e, h = w*.733, c = document.createElement('div'); c.className = 'caco';
+    c.style.cssText = `left:${x}%;top:${y}%;width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px`;
+    const b = document.createElement('b'), i = document.createElement('i'); b.appendChild(i);
+    b.style.cssText = `--t:${4+k%4}s;--dx:${(k%2?1:-1)*(6+k*2)}px;--dy:${(k%3?-1:1)*(8+k)}px;--dr:${(k%2?1:-1)*(6+k)}deg;animation-delay:${-k*.7}s`;
+    c.appendChild(b); caixa.appendChild(c);
+    if (!reduz) c.animate([{transform:'scale(.2)',opacity:0},{transform:'none',opacity:1}],{duration:700,delay:100+k*70,easing:'cubic-bezier(.16,1,.3,1)',fill:'backwards'});
+  });
+}
 function fecharProduto(){ $('pp').hidden = true; document.body.classList.remove('com-pp'); $('ppVoo').innerHTML = ''; reiniciar(); }
 $('ppFreteForm').onsubmit = async (e) => {
   e.preventDefault();
