@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base href="/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#222222">
+<title>PARANOIA · protótipo</title>
+<link rel="preload" href="/fonts/archivo-variable-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/manufacturing-consent-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/hero.css?v=P1">
+<link rel="stylesheet" href="/app.css?v=P1">
+</head>
+<body>
+<header class="barra" id="barra">
+  <button class="barra-voltar" id="voltar" aria-label="Voltar" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+  <a class="barra-logo" href="/" data-link aria-label="PARANOIA, início"><img src="/img/logo.webp" alt="PARANOIA"></a>
+  <button class="barra-sacola" id="sacola" aria-label="Sacola"><span>Sacola</span><b id="sacola-n">0</b></button>
+</header>
+<main id="app"></main>
+<div class="aviso" id="aviso" role="status" hidden></div>
+<script type="module" src="/app.js?v=P1"></script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+name = "paranoia-prototipo"
+main = "worker.js"
+compatibility_date = "2025-01-01"
+workers_dev = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.css", "**/*.txt"]
+fallthrough = true
+
+[[rules]]
+type = "Data"
+globs = ["**/*.webp", "**/*.png"]
+fallthrough = true
+
+# Só leitura do catálogo, das fotos e do frete.
+[[services]]
+binding = "API"
+service = "loja-paranoia-api"
