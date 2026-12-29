@@ -3,7 +3,10 @@
 name = "paranoia-teste"
 main = "worker.js"
 compatibility_date = "2026-11-01"
-rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = true }]
+rules = [
+  { type = "Text", globs = ["**/*.html"], fallthrough = true },
+  { type = "Data", globs = ["**/*.webp", "**/*.png"], fallthrough = true }
+]
 
 # Ligação direta com a API da loja (só leitura do catálogo e das fotos).
 [[services]]

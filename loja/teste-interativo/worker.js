@@ -1,10 +1,14 @@
 // Prévia de teste: entrega a página e repassa fotos/fontes da loja no ar (só leitura).
 import pagina from './site/index.html';
+import logoHd from './site/img/logo-hd.webp';
+import contagem from './site/img/contagem.png';
+const LOCAIS = { '/img/logo-hd.webp': [logoHd, 'image/webp'], '/img/contagem.png': [contagem, 'image/png'] };
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === '/' || url.pathname === '/index.html')
       return new Response(pagina, { headers: { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex', 'cache-control': 'no-cache' } });
+    if (LOCAIS[url.pathname]) { const [b, t] = LOCAIS[url.pathname]; return new Response(b, { headers: { 'content-type': t, 'cache-control': 'public, max-age=86400' } }); }
     if (url.pathname === '/api/catalogo' || url.pathname.startsWith('/api/img/')) {
       // workers.dev não chama outro workers.dev da mesma conta (erro 1042): usa a ligação direta com a API.
       const r = await env.API.fetch(new Request('https://loja-paranoia-api.suaparanoia.workers.dev' + url.pathname));
