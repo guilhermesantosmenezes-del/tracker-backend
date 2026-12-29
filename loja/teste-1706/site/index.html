@@ -137,12 +137,25 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 .destaque{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,64px);padding:clamp(14px,2vw,24px);border-radius:24px;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08)}
 .d-foto{aspect-ratio:4/5;border-radius:18px;overflow:hidden;background:#111}
 .d-foto img{width:100%;height:100%;object-fit:cover;transition:transform .8s cubic-bezier(.16,1,.3,1)}
-.destaque:hover .d-foto img{transform:scale(1.04)}
+.d-foto:hover img{transform:scale(1.04)}
 .d-txt small{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cor)}
 .d-txt h2{font-family:'Manufacturing Consent',serif;font-weight:400;font-size:clamp(44px,6vw,96px);line-height:.95;margin:10px 0 16px}
 .d-txt p{font-size:clamp(15px,1.2vw,17px);line-height:1.6;opacity:.8;max-width:46ch}
 .d-txt .p{display:block;margin:18px 0 22px;font-size:26px;font-weight:800;color:var(--cor)}
 .d-txt .p s{font-size:15px;font-weight:600;color:rgba(242,239,232,.5);margin-right:10px}
+.d-opnome{font-family:'Manufacturing Consent',serif;font-size:clamp(26px,2.6vw,38px);line-height:1;color:var(--cor);margin:-6px 0 14px;opacity:1!important}
+.d-ops{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.d-ops button{width:62px;aspect-ratio:1;border-radius:14px;overflow:hidden;border:2px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);transition:border-color .25s,transform .25s}
+.d-ops button img{width:100%;height:100%;object-fit:cover;display:block}
+.d-ops button[aria-pressed="true"]{border-color:var(--cor);transform:translateY(-3px)}
+.d-ops button.cor{width:auto;aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:99px}
+.d-ops button.cor i{width:24px;height:24px;border-radius:50%;border:1px solid rgba(255,255,255,.25)}
+.d-ops button.cor span{font-size:13px;font-weight:700}
+.d-dest{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}
+.d-dest li{font-size:13px;line-height:1.4;opacity:.75;padding-left:10px;border-left:2px solid var(--cor)}
+.d-dest b{display:block;font-size:14px;opacity:1;color:#f2efe8}
+.d-tam{margin-top:16px!important;font-size:14px!important;font-weight:700;opacity:.8!important}
+.d-txt .p small{display:block;text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:rgba(242,239,232,.7);margin-top:2px}
 .d-txt .btn{display:inline-flex;padding:14px 26px;border-radius:99px;background:var(--cor);color:#141414;font-weight:800}
 @media (max-width:700px){.destaque{grid-template-columns:1fr}.d-txt{padding:0 4px 8px}}
 .pp-opcoes button.cor{width:auto;aspect-ratio:auto;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 8px;border-radius:99px;overflow:visible}
@@ -520,11 +533,25 @@ function desenhar(){
   const d = br.find(p => p.novidade && !p.esgotado) || br.find(p => p.promocao && !p.esgotado) || br.find(p => p.categoria === 'camiseta');
   if (d) { const din = x => x.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
     const min = Math.min(...d.variantes.map(v => v.preco).filter(Boolean)), de = Math.max(...d.variantes.map(v => v.preco_de || 0));
-    const imgs = (d.imagens || []).map(foto), nome = (d.nome || '').replace(/^Oversized - /, '');
-    const txt = (d.descricao || '').split(/(?<=\.)\s/)[0];
-    $('destaque').innerHTML = `<a class="destaque" href="#p/${d.id}"><div class="d-foto"><img src="${imgs[0] || foto(d.miniatura)}" alt="${esc(nome)}"></div>
-      <div class="d-txt"><small>${d.novidade ? 'Novidade' : d.promocao ? 'Em promoção' : 'Em destaque'}</small><h2>${esc(nome)}</h2><p>${esc(txt)}</p>
-      <span class="p">${de > min ? `<s>${din(de)}</s>` : ''}${din(min)}</span><span class="btn">Ver a peça</span></div></a>`; }
+    const nome = (d.nome || '').replace(/^Oversized - /, '');
+    const frases = (d.descricao || '').split(/(?<=\.)\s/); let txt = frases[0] || ''; if (frases[1] && (txt + frases[1]).length < 190) txt += ' ' + frases[1]; else if (txt.length > 190) txt = txt.slice(0, 185).replace(/\s\S*$/, '') + '…';
+    const ops = opcoesDe(d), multi = ops.length > 1;
+    const tam = (d.opcoes || []).find(o => o.nome === 'Tamanho')?.valores || [];
+    const dpm = d.destaques_por_modelo || {}, dest = (dpm.Oversized || Object.values(dpm)[0] || d.destaques || []).slice(0, 4);
+    $('destaque').innerHTML = `<div class="destaque"><a class="d-foto" href="#p/${d.id}" id="dFoto"><img src="${ops[0].fotos[0] || foto(d.miniatura)}" alt="${esc(nome)}"></a>
+      <div class="d-txt"><small>${d.novidade ? 'Novidade' : d.promocao ? 'Em promoção' : 'Em destaque'}</small><h2>${esc(nome)}</h2>
+      ${multi ? `<p class="d-opnome" id="dOpNome">${corLisa(ops[0].nome) ? '' : esc(ops[0].nome)}</p>` : ''}
+      <p>${esc(txt)}</p>
+      ${multi ? `<div class="d-ops">${ops.map((o,k) => { const cor = corLisa(o.nome);
+        return cor ? `<button class="cor" data-k="${k}" aria-pressed="${k===0}" aria-label="${esc(o.nome)}"><i style="background:${cor}"></i><span>${esc(o.nome)}</span></button>`
+          : `<button data-k="${k}" aria-pressed="${k===0}" aria-label="${esc(o.nome)}"><img src="${o.fotos[2] || o.fotos[0]}" alt="" loading="lazy"></button>`; }).join('')}</div>` : ''}
+      ${dest.length ? `<ul class="d-dest">${dest.map(([t,x]) => `<li><b>${esc(t)}</b>${esc(x)}</li>`).join('')}</ul>` : ''}
+      ${tam.length ? `<p class="d-tam">Tamanhos: ${tam.map(esc).join(' · ')}</p>` : ''}
+      <span class="p">${de > min ? `<s>${din(de)}</s>` : ''}${din(min)}<small>ou 2x de ${din(min/2)} sem juros</small></span>
+      <a class="btn" href="#p/${d.id}">Ver a peça</a></div></div>`;
+    $('destaque').querySelectorAll('.d-ops button').forEach(bt => bt.onclick = () => { const o = ops[+bt.dataset.k];
+      $('destaque').querySelectorAll('.d-ops button').forEach(x => x.setAttribute('aria-pressed', x === bt));
+      $('dFoto').querySelector('img').src = o.fotos[0]; const n = $('dOpNome'); if (n) n.textContent = corLisa(o.nome) ? '' : o.nome; }); }
 }
 fetch('/api/catalogo').then(r => r.json()).then(d => {
   produtos = d.produtos.filter(p => !p.oculto);
