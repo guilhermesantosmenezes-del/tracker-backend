@@ -8,7 +8,7 @@ import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
-import { heroHtml, iniciarHero, pararHero, nomeGrande, gigante, voarContagem } from './teste.js?v=T1';
+import { heroHtml, iniciarHero, pararHero, nomeGrande, gigante, voarContagem, RECORTES } from './teste.js?v=T2';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -45,7 +45,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // Valores como "Preta/ Estampa Rosa" (vindos da Nuvemshop) aparecem como "Preta / Estampa Rosa".
 const bonito = (t) => String(t ?? '').replace(/\s*\/\s*/g, ' / ');
 // Versão pequena da foto: "-p.webp" nas fotos da loja, "-p" nas enviadas pelo app (o servidor cai na grande se não houver).
-const pequena = (src = '') => (/\/api\/img\/[a-z0-9]+$/.test(src) ? `${src}-p` : src.endsWith('-p.webp') ? src : src.replace(/\.webp$/, '-p.webp'));
+const pequena = (src = '') => (src.startsWith('/img/recorte/') ? src : /\/api\/img\/[a-z0-9]+$/.test(src) ? `${src}-p` : src.endsWith('-p.webp') ? src : src.replace(/\.webp$/, '-p.webp'));
 const produtoPorId = (id) => estado.produtos.find((p) => p.id === id);
 
 // Contador de acessos do app de gestão: só a página, a origem e um número sorteado para esta
@@ -860,10 +860,12 @@ function paginaProduto(id) {
     const daVariacao = fotosDaVariacao(p, escolha);
     const fotos = (daVariacao.length ? daVariacao : p.imagens)
       .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
-    return [...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
+    // Prévia: a 1ª foto aparece duas vezes; a primeira é o recorte (só o modelo com a camiseta).
+    const recorte = fotos[0] && RECORTES[fotos[0].src];
+    return [...(recorte ? [{ src: recorte, alt: fotos[0].alt, recorte: true }] : []), ...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
   };
   // Prévia de teste (layout do vídeo): foto grande no meio, miniaturas à direita, nome da opção bem grande.
-  const htmlFotos = (fotos) => fotos.map((f, i) => `<button type="button" data-i="${i}" aria-label="Foto ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(pequena(f.src))}" alt="${esc(f.alt)}" width="480" height="600" loading="lazy" decoding="async"></button>`).join('');
+  const htmlFotos = (fotos) => fotos.map((f, i) => `<button type="button" data-i="${i}" aria-label="Foto ${i + 1}" aria-pressed="${i === 0}"${f.recorte ? ' class="recorte"' : ''}><img src="${esc(f.recorte ? f.src : pequena(f.src))}" alt="${esc(f.alt)}" width="480" height="600" loading="lazy" decoding="async"></button>`).join('');
   let fotosAtuais = '';
   let fotoAtual = 0;
   const mostrarPrincipal = (i, animar) => {
@@ -874,8 +876,8 @@ function paginaProduto(id) {
     if (!caixa || !f) return;
     const velhas = [...caixa.querySelectorAll('img')];
     const img = Object.assign(new Image(), { src: f.src, alt: f.alt });
-    img.setAttribute('srcset', `${pequena(f.src)} 480w, ${f.src} 960w`);
-    img.sizes = '(max-width: 860px) 100vw, 40vw';
+    if (!f.recorte) { img.setAttribute('srcset', `${pequena(f.src)} 480w, ${f.src} 960w`); img.sizes = '(max-width: 860px) 100vw, 40vw'; }
+    caixa.classList.toggle('recorte', !!f.recorte);
     if (!velhas.length) img.fetchPriority = 'high';
     caixa.appendChild(img);
     document.querySelectorAll('#produto-fotos button').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.i) === fotoAtual));

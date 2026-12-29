@@ -256,3 +256,9 @@ body::after { opacity: .5; }
 .faixa-ofertas span:hover { border-color: color-mix(in oklab, var(--destaque) 60%, transparent); transform: translateY(-2px); }
 @media (max-width: 860px) { .faixa-ofertas { grid-template-columns: 1fr; padding-top: 22px; gap: 8px; } .faixa-ofertas span { padding: 14px 16px; font-size: 15px; } .faixa-ofertas span::before { width: 34px; height: 34px; background-size: 16px; } .letreiro { padding: 18px 0; } }
 .caixa-resumo h2, .conta-titulo { font-family: var(--marca); font-weight: 400; font-stretch: normal; text-transform: none; color: var(--destaque); font-size: 34px; letter-spacing: 0; }
+
+/* 1ª foto recortada: só o modelo com a camiseta, solto na página, com o nome gigante e a contagem em volta */
+.pp3-foto.recorte { background: none; box-shadow: none; }
+.pp3-foto.recorte > img { object-fit: contain; object-position: center bottom; border-radius: 0; filter: drop-shadow(0 40px 50px rgba(0,0,0,.55)); }
+.pp3-fotos button.recorte { background: #2c2c2c; }
+.pp3-fotos button.recorte img { object-fit: contain; object-position: center bottom; }

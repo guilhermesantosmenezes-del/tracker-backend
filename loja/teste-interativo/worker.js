@@ -8,6 +8,7 @@ import testeJs from './loja/js/teste.js.txt';
 import testeCss from './loja/css/teste.css';
 import logoHd from './site/img/logo-hd.webp';
 import contagem from './site/img/contagem.png';
+import recortes from './recortes.js';
 
 const JS = 'text/javascript; charset=utf-8';
 const LOCAIS = {
@@ -36,6 +37,7 @@ export default {
       }));
       return new Response(r.body, { status: r.status, headers: { 'content-type': r.headers.get('content-type') || '', 'cache-control': caminho.startsWith('/api/img/') ? 'public, max-age=86400' : 'no-cache' } });
     }
+    if (recortes[caminho]) return new Response(recortes[caminho], { headers: { 'content-type': 'image/webp', 'cache-control': 'public, max-age=86400' } });
     if (LOCAIS[caminho]) { const [b, t] = LOCAIS[caminho]; return new Response(b, { headers: { 'content-type': t, 'cache-control': 'no-cache' } }); }
     // Páginas (/, /p/<peça>, /c/<estilo>, /eu-collection...): sempre o index.html do teste.
     if (!/\.[a-z0-9]+$/i.test(caminho) || caminho === '/index.html')

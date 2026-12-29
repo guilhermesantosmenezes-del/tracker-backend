@@ -154,3 +154,44 @@ export function voarContagem(caixa, dir = 1) {
     void dir;
   });
 }
+
+// Recortes (só o modelo com a camiseta, sem o fundo) da 1ª foto de cada camiseta/moletom e de cada estampa.
+// Feitos no teste com rembg (grátis); as fotos do catálogo não mudam.
+export const RECORTES = {
+"https://loja-paranoia-api.suaparanoia.workers.dev/api/img/mxo4jmb3bde3c9d1": "/img/recorte/e25505bb02.webp",
+"https://loja-paranoia-api.suaparanoia.workers.dev/api/img/mxuyvnig68acd56e": "/img/recorte/2ebdb5c1ae.webp",
+"https://loja-paranoia-api.suaparanoia.workers.dev/api/img/mxuyvq05dbdd3954": "/img/recorte/6ae55de188.webp",
+"https://loja-paranoia-api.suaparanoia.workers.dev/api/img/mxuyvt770f31babd": "/img/recorte/e386142f4b.webp",
+"https://loja-paranoia-api.suaparanoia.workers.dev/api/img/mxuyvvzr8b64bedf": "/img/recorte/ab8ea5c9b7.webp",
+"img/produtos/camisa-manga-longa-death-blossom-1.webp": "/img/recorte/fdb60856b9.webp",
+"img/produtos/camiseta-bad-to-my-world-1.webp": "/img/recorte/8f2cf4ed80.webp",
+"img/produtos/camiseta-buried-1.webp": "/img/recorte/fa149ddaf6.webp",
+"img/produtos/camiseta-cold-alone-alive-1.webp": "/img/recorte/9e2410cbea.webp",
+"img/produtos/camiseta-cold-alone-alive-4.webp": "/img/recorte/e2b526de39.webp",
+"img/produtos/camiseta-cursed-1.webp": "/img/recorte/faddb50e7a.webp",
+"img/produtos/camiseta-dead-inside-1.webp": "/img/recorte/83588b6992.webp",
+"img/produtos/camiseta-doomed-club-1.webp": "/img/recorte/cbf51be970.webp",
+"img/produtos/camiseta-doomsday-1.webp": "/img/recorte/14064b79a5.webp",
+"img/produtos/camiseta-evil-walks-beside-me-1.webp": "/img/recorte/249c55645f.webp",
+"img/produtos/camiseta-fears-grow-old-1.webp": "/img/recorte/32d43c5419.webp",
+"img/produtos/camiseta-guilty-conscience-1.webp": "/img/recorte/e563851c40.webp",
+"img/produtos/camiseta-hellbound-1.webp": "/img/recorte/fd2b3a6496.webp",
+"img/produtos/camiseta-negative-mental-attitude-1.webp": "/img/recorte/03d812328b.webp",
+"img/produtos/camiseta-no-gods-no-masters-1.webp": "/img/recorte/dd64af087e.webp",
+"img/produtos/camiseta-noroi-1.webp": "/img/recorte/bf82ad8608.webp",
+"img/produtos/camiseta-oversized-blinding-faith-1.webp": "/img/recorte/635d0ee40b.webp",
+"img/produtos/camiseta-oversized-blinding-faith-3.webp": "/img/recorte/ba377b477f.webp",
+"img/produtos/camiseta-oversized-deadweight-1.webp": "/img/recorte/5cb79b5476.webp",
+"img/produtos/camiseta-oversized-death-blossom-1.webp": "/img/recorte/e9fa97f460.webp",
+"img/produtos/camiseta-oversized-deepest-hell-1.webp": "/img/recorte/7f63068d26.webp",
+"img/produtos/camiseta-oversized-dont-forget-1.webp": "/img/recorte/3abaf9db81.webp",
+"img/produtos/camiseta-oversized-doomed-1.webp": "/img/recorte/2821da471e.webp",
+"img/produtos/camiseta-oversized-old-trauma-1.webp": "/img/recorte/5a837b75a5.webp",
+"img/produtos/camiseta-oversized-v-o-i-d-1.webp": "/img/recorte/6b83d44193.webp",
+"img/produtos/camiseta-reign-in-hell-1.webp": "/img/recorte/3efdcbd01d.webp",
+"img/produtos/camiseta-reign-in-hell-3.webp": "/img/recorte/b9d226f964.webp",
+"img/produtos/camiseta-the-weight-of-lies-1.webp": "/img/recorte/e28c6cf812.webp",
+"img/produtos/camiseta-through-bad-eyes-1.webp": "/img/recorte/26c4a34566.webp",
+"img/produtos/moletom-oversized-blooming-where-nothing-survives-1.webp": "/img/recorte/866f58d808.webp",
+"img/produtos/moletom-oversized-my-birth-was-an-error-1.webp": "/img/recorte/d68c249605.webp"
+};
