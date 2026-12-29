@@ -1,3 +1,5 @@
+// Propostas da página de produto (só para prints): ?pp=a|b|c
+document.documentElement.dataset.pp = (location.search.match(/pp=([abc])/) || [])[1] || 'b';
 // Prévia de teste (paranoia-teste): vitrine animada da home e efeitos da página de produto.
 // Só existe no teste; a loja oficial não carrega este arquivo.
 

@@ -933,7 +933,13 @@ function paginaProduto(id) {
         <h1 class="pp3-titulo">${esc(nomeLimpo)}</h1>
         ${p.em_breve ? '<span class="selo-produto">Em breve</span>' : p.promocao ? `<span class="selo-produto">${seloPromocao(p)}</span>` : p.novidade ? '<span class="selo-produto">Novidade</span>' : ''}
         ${descricao ? `<p class="pp3-desc curta" id="pp3-desc">${descricao}</p>` : ''}
-        <div class="pp3-acao"><a class="botao" href="#pp3-compra" id="pp3-ir">Escolher e comprar</a><span class="pp3-preco" id="pp3-preco"></span></div>
+        <div class="produto-info pp3-compra-esq">
+          <div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div>
+          <div id="opcoes"></div>
+          <div id="aviso-estoque"></div>
+          <p class="erro" id="erro-escolha" hidden></p>
+          <button class="botao pp3-comprar" id="comprar">Adicionar ao carrinho</button>
+        </div>
       </div>
       <div class="pp3-dir">
         <div class="pp3-fotos" id="produto-fotos"></div>
@@ -942,17 +948,10 @@ function paginaProduto(id) {
       </div>
     </section>
     <section class="pp3-compra" id="pp3-compra">
-      <div class="pp3-caixa produto-info">
-        <div class="pp3-caixa-topo"><h2>${esc(nome)}</h2><div id="bloco-preco">${blocoPreco(p.preco, true, p, p.preco_original)}</div></div>
-        <div id="opcoes"></div>
-        <div id="aviso-estoque"></div>
-        <p class="erro" id="erro-escolha" hidden></p>
-        <button class="botao pp3-comprar" id="comprar">Adicionar ao carrinho</button>
-        ${descricao ? `<details class="pp3-aba"><summary>Descrição</summary><p class="descricao">${descricao}</p></details>` : ''}
-      </div>
+      <ul class="qualidade pp3-destaques" id="destaques" hidden></ul>
       <div class="pp3-lado">
-        <ul class="qualidade pp3-destaques" id="destaques" hidden></ul>
         <div class="pp3-abas">
+          ${descricao ? `<details class="pp3-aba"><summary>Descrição</summary><p class="descricao">${descricao}</p></details>` : ''}
           ${europa
             ? '<details class="pp3-aba" open><summary>Envio pela Europa</summary><p>Feita sob encomenda e enviada de dentro da Europa (Portugal, Espanha, França, Alemanha, Dinamarca e Reino Unido). Não enviamos esta peça para o Brasil.</p></details>'
             : `<details class="pp3-aba frete" id="aba-frete"><summary>Frete e prazo</summary>
@@ -979,7 +978,6 @@ function paginaProduto(id) {
     </section>
     ${relacionados.length ? `<section class="secao relacionados"><div class="secao-titulo"><h2>Complete o look</h2></div><div class="grade">${relacionados.map(card).join('')}</div></section>` : ''}
     <div class="barra-compra" id="barra-compra"><div><strong id="preco-barra"></strong><small id="pix-barra"></small></div><button class="botao" id="comprar-barra">Comprar</button></div>`;
-  document.getElementById('pp3-ir').addEventListener('click', (e) => { e.preventDefault(); document.getElementById('pp3-compra').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   document.getElementById('aba-medidas')?.addEventListener('toggle', (e) => {
     if (!e.currentTarget.open) return;
     const iM = p.opcoes.findIndex((o) => o.nome === 'Modelo');
@@ -1019,6 +1017,7 @@ function paginaProduto(id) {
       const tamanho = /tamanho/i.test(o.nome);
       const doModelo = iMod >= 0 && i !== iMod && !tamanho && escolha[iMod] ? ` da ${esc(bonito(escolha[iMod]))}` : '';
       const valores = o.valores.filter((val) => tamanho || existe(i, val));
+      if (i === iCor && opcoesComFoto.length > 1 && valores.every((val) => opcoesComFoto.some((x) => x.val === val))) return '';
       return `${i === iTam ? blocoGramatura() : ''}
       <div class="linha-rotulo"><span class="rotulo" id="rotulo-op-${i}">${esc(o.nome)}${doModelo}${escolha[i] && valores.length > 1 && !tamanho ? `: <b>${esc(bonito(escolha[i]))}</b>` : ''}</span>
 </div>
@@ -1045,7 +1044,6 @@ function paginaProduto(id) {
     const preco = candidatas.length ? Math.min(...candidatas.map((v) => v.preco)) : p.preco;
     document.getElementById('bloco-preco').innerHTML = blocoPreco(preco, true, p, precoAntigo(candidatas, preco));
     document.getElementById('preco-barra').textContent = europa ? dinheiro(precoEuro(p), 'EUR') : brl(preco);
-    document.getElementById('pp3-preco').textContent = document.getElementById('preco-barra').textContent;
     const iModelo = p.opcoes.findIndex((o) => o.nome === 'Modelo');
     desenharDestaques(p, iModelo >= 0 ? escolha[iModelo] : '');
     atualizarFotos();

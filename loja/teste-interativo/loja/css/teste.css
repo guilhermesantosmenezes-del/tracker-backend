@@ -302,3 +302,80 @@ body::after { display: none !important; } /* sem textura: fundo liso #222222 */
 .pp3-titulo { color: var(--destaque); }
 .pp3-opnome { font: 800 30px/1.15 'Archivo', sans-serif; color: var(--branco); white-space: nowrap; overflow: hidden; letter-spacing: -.005em; }
 @media (max-width: 860px) { .pp3-opnome { font-size: 26px; text-align: center; max-width: 100%; } }
+
+/* Página de produto junta (Guilherme 20h47): compra na coluna da esquerda, sem rolar para comprar */
+.pp3 { height: auto; min-height: calc(100svh - var(--altura-topo, 100px)); overflow: visible; display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr) minmax(250px, 320px); gap: clamp(20px, 3vw, 56px); align-items: start; max-width: 1560px; margin: 0 auto; padding: clamp(24px, 4vh, 48px) clamp(20px, 4vw, 64px) 24px; }
+.pp3-gigante { top: 9vh; overflow: hidden; }
+.pp3-esq, .pp3-dir, .pp3-centro { position: relative; left: auto; right: auto; top: auto; transform: none; width: auto; z-index: 3; }
+.pp3-esq { grid-column: 1; grid-row: 1; padding-top: 4vh; }
+.pp3-centro { grid-column: 2; grid-row: 1; position: sticky; top: calc(var(--altura-topo, 90px) + 16px); height: min(78svh, 820px); z-index: 2; }
+.pp3-foto > img { top: 50%; height: 100%; }
+.pp3-voo { top: 50%; }
+.pp3-dir { grid-column: 3; grid-row: 1; padding-top: 14vh; }
+.pp3-desc.curta { -webkit-line-clamp: 4; }
+.pp3-compra-esq { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--borda); }
+.pp3-compra-esq #bloco-preco { margin: 0; }
+.pp3-compra-esq #opcoes .linha-rotulo { margin-top: 14px; }
+.pp3-compra-esq .tamanhos { gap: 8px; }
+.pp3-compra-esq .pp3-comprar { margin-top: 18px; width: 100%; min-height: 52px; }
+.pp3-compra { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.pp3-compra > .qualidade { margin: 0; }
+.pp3-compra > .qualidade[hidden] + .pp3-lado { grid-column: 1 / -1; }
+@media (max-width: 1100px) and (min-width: 861px) {
+  .pp3 { grid-template-columns: minmax(280px, 330px) minmax(0, 1fr); }
+  .pp3-dir { grid-column: 1 / -1; grid-row: 2; padding-top: 0; flex-direction: row; flex-wrap: wrap; align-items: center; }
+}
+@media (max-width: 860px) {
+  .pp3 { display: flex; flex-direction: column; padding: 0 0 8px; gap: 0; min-height: 0; }
+  .pp3-centro { position: relative; top: auto; width: 100%; height: 58svh; order: 1; }
+  .pp3-foto > img { height: 92%; }
+  .pp3-dir { order: 2; padding: 18px 16px 0; align-items: center; }
+  .pp3-esq { order: 3; padding: 22px 16px 0; }
+  .pp3-compra { grid-template-columns: minmax(0, 1fr); padding-top: 40px; }
+}
+
+/* ===== Propostas A e C (B = composição do vídeo, acima) ===== */
+html[data-pp="a"] .pp3-esq, html[data-pp="a"] .pp3-dir,
+html[data-pp="c"] .pp3-esq, html[data-pp="c"] .pp3-dir { display: contents; }
+html[data-pp="a"] .pp3-gigante, html[data-pp="a"] .pp3-voo, html[data-pp="c"] .pp3-gigante { display: none; }
+html[data-pp="a"] .pp3-titulo, html[data-pp="c"] .pp3-titulo { order: 1; }
+html[data-pp="a"] .pp3 .selo-produto, html[data-pp="c"] .pp3 .selo-produto { order: 2; justify-self: start; margin: 10px 0 0; }
+html[data-pp="a"] .pp3-desc, html[data-pp="c"] .pp3-desc { order: 3; }
+html[data-pp="a"] .pp3-opnome, html[data-pp="c"] .pp3-opnome { order: 4; margin-top: 22px; font-size: 18px; text-align: left; }
+html[data-pp="a"] .pp3-opcoes, html[data-pp="c"] .pp3-opcoes { order: 5; margin-top: 10px; justify-content: flex-start; }
+html[data-pp="a"] .pp3-compra-esq, html[data-pp="c"] .pp3-compra-esq { order: 6; }
+html[data-pp="a"] .pp3-opcoes button, html[data-pp="c"] .pp3-opcoes button { width: 60px; }
+html[data-pp="a"] .pp3-foto > img, html[data-pp="c"] .pp3-foto > img { left: 0; top: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; transform: none; }
+
+@media (min-width: 861px) {
+  /* A: estrutura da loja oficial (miniaturas em coluna, foto, informações), acabamento novo */
+  html[data-pp="a"] .pp3 { max-width: 1320px; min-height: 0; grid-template-columns: 76px minmax(0, 1.1fr) minmax(0, 1fr); grid-template-rows: repeat(6, auto) 1fr; column-gap: clamp(20px, 3vw, 56px); row-gap: 0; padding-top: 40px; }
+  html[data-pp="a"] #produto-fotos { grid-column: 1; grid-row: 1 / -1; flex-direction: column; overflow: visible; }
+  html[data-pp="a"] #produto-fotos button { width: 76px; }
+  html[data-pp="a"] .pp3-centro { grid-column: 2; grid-row: 1 / -1; position: relative; top: auto; height: auto; aspect-ratio: 4 / 5; }
+  html[data-pp="a"] .pp3-foto > img { border-radius: 20px; }
+  html[data-pp="a"] .pp3 > *:not(.pp3-centro):not(.pp3-gigante), html[data-pp="a"] .pp3-esq > *, html[data-pp="a"] .pp3-dir > *:not(#produto-fotos) { grid-column: 3; }
+  html[data-pp="a"] .pp3-titulo { font-size: clamp(36px, 3.4vw, 54px); }
+
+  /* C: foto dominando a tela + coluna de compra fixa e enxuta */
+  html[data-pp="c"] .pp3 { max-width: none; min-height: 0; grid-template-columns: minmax(0, 1fr) minmax(360px, 440px); grid-template-rows: repeat(7, auto) 1fr; column-gap: clamp(28px, 4vw, 72px); row-gap: 0; padding: 0 clamp(24px, 4vw, 64px) 0 0; }
+  html[data-pp="c"] .pp3-centro { grid-column: 1; grid-row: 1 / -1; position: sticky; top: var(--altura-topo, 90px); height: calc(100svh - var(--altura-topo, 90px)); }
+  html[data-pp="c"] .pp3-foto > img { border-radius: 0 28px 28px 0; }
+  html[data-pp="c"] .pp3-esq > *, html[data-pp="c"] .pp3-dir > * { grid-column: 2; }
+  html[data-pp="c"] #produto-fotos { order: 0; margin-top: 40px; margin-bottom: 26px; }
+  html[data-pp="c"] .pp3-titulo { font-size: clamp(34px, 3vw, 48px); }
+  html[data-pp="c"] .pp3-compra-esq { padding-bottom: 40px; }
+}
+@media (max-width: 860px) {
+  html[data-pp="a"] .pp3, html[data-pp="c"] .pp3 { display: flex; flex-direction: column; padding: 0 16px 8px; }
+  html[data-pp="a"] .pp3-titulo { order: -2; padding-top: 18px; font-size: 34px; }
+  html[data-pp="a"] .pp3 .selo-produto { order: -1; align-self: flex-start; margin-bottom: 14px; }
+  html[data-pp="a"] .pp3-centro { order: 0; height: auto; aspect-ratio: 4 / 5; }
+  html[data-pp="a"] .pp3-foto > img { border-radius: 18px; }
+  html[data-pp="a"] #produto-fotos, html[data-pp="c"] #produto-fotos { order: 1; margin-top: 12px; }
+  html[data-pp="a"] .pp3-desc { order: 3; }
+  html[data-pp="c"] .pp3-centro { order: -1; margin: 0 -16px; width: auto; height: 74svh; }
+  html[data-pp="c"] .pp3-titulo { order: 2; margin-top: 20px; font-size: 34px; }
+  html[data-pp="c"] .pp3 .selo-produto { order: 2; align-self: flex-start; }
+  html[data-pp="a"] .pp3-opnome, html[data-pp="c"] .pp3-opnome { text-align: left; }
+}
