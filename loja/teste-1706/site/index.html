@@ -552,8 +552,10 @@ function abrirProduto(id){
 function escolherOp(k, dir){
   const {p, ops} = pp; pp.op = k; pp.foto = 0;
   const o = ops[k];
-  nomeGrande(o.nome || (p.nome || '').replace(/^Oversized - /,''));
-  gigante((o.nome || p.nome || '').replace(/^Oversized - /,''));
+  // opção de cor: a cor já aparece na lista, então não repete o nome grande
+  const ehCor = !!corLisa(o.nome); $('ppOpNome').hidden = ehCor;
+  if (!ehCor) nomeGrande(o.nome || (p.nome || '').replace(/^Oversized - /,''));
+  gigante(((ehCor ? '' : o.nome) || p.nome || '').replace(/^Oversized - /,''));
   $('ppFotos').innerHTML = o.fotos.slice(0,4).map((u,i) => `<button aria-label="Foto ${i+1}" aria-pressed="${i===0}" data-i="${i}"><img src="${u}" alt="" loading="lazy"></button>`).join('');
   $('ppFotos').querySelectorAll('button').forEach(b => b.onclick = () => mostrarFoto(+b.dataset.i, 1));
   $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
