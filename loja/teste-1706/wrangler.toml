@@ -1,0 +1,14 @@
+# Prévia de teste do template interativo (paranoia-teste.suaparanoia.workers.dev).
+# Não usa o KV nem a API da loja: só lê fotos e fontes do site no ar.
+name = "paranoia-teste"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+rules = [
+  { type = "Text", globs = ["**/*.html"], fallthrough = true },
+  { type = "Data", globs = ["**/*.webp", "**/*.png"], fallthrough = true }
+]
+
+# Ligação direta com a API da loja (só leitura do catálogo e das fotos).
+[[services]]
+binding = "API"
+service = "loja-paranoia-api"
