@@ -8,7 +8,7 @@ import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
-import { heroHtml, iniciarHero, pararHero, nomeGrande, giganteLinha, voarContagem, RECORTES } from './teste.js?v=T4';
+import { heroHtml, iniciarHero, pararHero, nomeGrande, giganteLinha, voarContagem, RECORTES } from './teste.js?v=T5';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
 const MODO_DEMO = !API;
@@ -860,7 +860,7 @@ function paginaProduto(id) {
     const fotos = (daVariacao.length ? daVariacao : p.imagens)
       .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
     // Prévia: a 1ª foto aparece duas vezes; a primeira é o recorte (só o modelo com a camiseta).
-    const recorte = fotos[0] && RECORTES[fotos[0].src];
+    const recorte = ''; // recortes desligados (Guilherme não gostou)
     return [...(recorte ? [{ src: recorte, alt: fotos[0].alt, recorte: true }] : []), ...fotos]; // medidas ficam na aba "Tabela de medidas"
   };
   // Prévia de teste (layout do vídeo): foto grande no meio, miniaturas à direita, nome da opção bem grande.
@@ -934,7 +934,7 @@ function paginaProduto(id) {
       <div class="pp3-dir">
         <div class="pp3-fotos" id="produto-fotos"></div>
         <div class="pp3-opnome" id="pp3-opnome"></div>
-        ${opcoesComFoto.length > 1 ? `<div class="pp3-opcoes" id="pp3-opcoes">${opcoesComFoto.map((o) => `<button type="button" data-valor="${esc(o.val)}" aria-label="${esc(bonito(o.val))}" aria-pressed="false"><img src="${esc(RECORTES[o.foto] || pequena(o.foto))}" alt="" loading="lazy"${RECORTES[o.foto] ? ' class="sem-fundo"' : ''}></button>`).join('')}</div>` : ''}
+        ${opcoesComFoto.length > 1 ? `<div class="pp3-opcoes" id="pp3-opcoes">${opcoesComFoto.map((o) => `<button type="button" data-valor="${esc(o.val)}" aria-label="${esc(bonito(o.val))}" aria-pressed="false"><img src="${esc(pequena(o.foto))}" alt="" loading="lazy"></button>`).join('')}</div>` : ''}
       </div>
     </section>
     <section class="pp3-compra" id="pp3-compra">

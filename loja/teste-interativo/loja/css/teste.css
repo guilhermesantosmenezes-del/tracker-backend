@@ -61,7 +61,6 @@ body[data-pagina="inicio"]:has(.topo.cab-vidro) #conteudo > .hero3:first-child {
    ===================================================================== */
 :root { --mono: 'Archivo', system-ui, sans-serif !important; --texto: 'Archivo', system-ui, sans-serif !important; --titulo: 'Archivo', system-ui, sans-serif; --raio: 18px; --vidro: rgba(22,22,22,.62); --borda: rgba(255,255,255,.09); }
 body { font-family: 'Archivo', system-ui, sans-serif; }
-body::after { opacity: .5; }
 .aviso-topo { font-family: 'Archivo', sans-serif; font-weight: 700; letter-spacing: .04em; }
 .topo-menu a, .topo-carrinho, .topo-conta { font: 700 13px/1 'Archivo', sans-serif; text-transform: none; letter-spacing: .02em; padding: 9px 14px; border-radius: 99px; transition: background .25s, color .25s; }
 .topo-menu a:hover, .topo-carrinho:hover, .topo-conta:hover, .topo-menu a[aria-current="page"] { background: var(--destaque); color: #141414; }
@@ -212,7 +211,7 @@ body::after { opacity: .5; }
 /* ===== Textura só no fundo (atrás de tudo) ===== */
 html { background: var(--preto); }
 body { background: transparent; }
-body::after { z-index: -1 !important; }
+body::after { display: none !important; } /* sem textura: fundo liso #222222 */
 
 
 
@@ -234,7 +233,7 @@ body::after { z-index: -1 !important; }
 .caco i { position: absolute; inset: 0; background: #fff; -webkit-mask: url(/img/contagem.png) center/contain no-repeat; mask: url(/img/contagem.png) center/contain no-repeat; }
 @keyframes boia { from { transform: translate(0, 0); } to { transform: translate(var(--dx, 10px), var(--dy, -14px)); } }
 
-.pp3-esq { position: absolute; left: max(5vw, calc((100% - 1500px) / 2)); top: 50%; z-index: 3; width: min(25vw, 400px); }
+.pp3-esq { position: absolute; left: max(5vw, calc((100% - 1500px) / 2)); top: 50%; z-index: 3; width: min(23vw, 380px); }
 .pp3-colecao { display: inline-block; margin-bottom: 10px; font: 700 12px 'Archivo', sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--destaque); }
 .pp3-titulo { margin: 0; font: 800 clamp(32px, 3.2vw, 56px)/1.02 'Archivo', sans-serif; letter-spacing: -.01em; color: var(--branco); text-transform: none; }
 .pp3-esq .selo-produto { display: inline-block; margin-top: 12px; }
@@ -286,7 +285,9 @@ body::after { z-index: -1 !important; }
 @media (max-width: 860px) {
   .pp3 { height: auto; min-height: 0; display: flex; flex-direction: column; padding: 0 0 8px; }
   .pp3-gigante { top: 4%; font-size: 28vw; }
-  .pp3-centro { position: relative; left: auto; transform: none; width: 100%; height: 52svh; order: 1; }
+  .pp3-centro { position: relative; left: auto; transform: none; width: 100%; height: 58svh; order: 1; }
+  .pp3-foto > img { top: 50%; height: 92%; }
+  .pp3-voo { top: 50%; }
   .pp3-dir { position: static; width: auto; order: 2; align-items: center; padding: 18px 16px 0; gap: 14px; }
   .pp3-fotos { max-width: 100%; }
   .pp3-opnome span { margin: 0 auto; }

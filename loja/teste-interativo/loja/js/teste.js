@@ -145,8 +145,8 @@ export function voarContagem(caixa, dir = 1) {
   const w = foto.clientWidth, hgt = foto.clientHeight;
   const celular = innerWidth < 861;
   const pos = celular
-    ? [[0.17, -0.4, -0.36], [0.14, 0.4, -0.4], [0.13, -0.42, 0.18], [0.16, 0.41, 0.14]]
-    : [[0.18, -0.4, -0.42], [0.14, 0.4, -0.48], [0.13, -0.44, 0.02], [0.15, 0.37, -0.1]];
+    ? [[0.17, -0.4, -0.4], [0.14, 0.4, -0.44], [0.13, -0.42, 0.2], [0.16, 0.41, 0.16]]
+    : [[0.16, -0.46, -0.36], [0.13, 0.46, -0.42], [0.12, -0.46, 0.06], [0.14, 0.42, 0.3]];
   [...caixa.children].forEach((v) => { if (reduz) { v.remove(); return; } v.animate([{ opacity: 1 }, { opacity: 0, transform: `${v.style.transform} scale(.3)` }], { duration: 400, easing: 'ease-in', fill: 'forwards' }).onfinish = () => v.remove(); });
   pos.forEach(([tam, fx, fy], k) => {
     const cw = w * tam, ch = cw * 0.733;
