@@ -132,6 +132,16 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 .box .txt .p s{color:#f2efe8;opacity:.45;font-weight:500;margin-right:6px;font-size:13px}
 .carregando{opacity:.6;padding:40px 0}
 .bloco-br+.bloco-br{margin-top:56px}
+.paginas{display:flex;justify-content:center;gap:8px;margin-top:28px;flex-wrap:wrap}
+.paginas button{min-width:44px;height:44px;padding:0 14px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:14px;transition:background .25s,color .25s,border-color .25s}
+.paginas button[aria-current="page"]{background:var(--cor);color:#141414;border-color:var(--cor)}
+.paginas button:disabled{opacity:.3}
+@media (hover:hover){.paginas button:not([aria-current="page"]):not(:disabled):hover{border-color:var(--cor);color:var(--cor)}}
+.abas{display:flex;gap:8px;flex-wrap:wrap;margin:-6px 0 22px}
+.abas button{padding:10px 18px;border-radius:99px;border:1px solid rgba(255,255,255,.18);font-weight:700;font-size:14px;transition:background .25s,color .25s,border-color .25s}
+.abas button small{font-weight:600;opacity:.6;margin-left:6px}
+.abas button[aria-selected="true"]{background:var(--cor);color:#141414;border-color:var(--cor)}
+@media (hover:hover){.abas button:not([aria-selected="true"]):hover{border-color:var(--cor);color:var(--cor)}}
 .vitrine-cab .conta{font-size:13px;font-weight:700;opacity:.55}
 #destaque{margin-bottom:64px}
 .destaque{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;gap:clamp(18px,4vw,64px);padding:clamp(14px,2vw,24px);border-radius:24px;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08)}
@@ -167,12 +177,13 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 .letreiro .faixa span::after{content:'✕';margin-left:34px;font-family:inherit;font-size:14px;color:rgba(242,239,232,.4);vertical-align:middle}
 @keyframes corre{to{transform:translateX(-50%)}}
 @media (prefers-reduced-motion:reduce){.letreiro .faixa{animation:none}}
-.ofertas{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(10px,1.6vw,22px);margin-bottom:56px}
-.oferta{display:flex;flex-direction:column;gap:4px;padding:20px 22px;border-radius:18px;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08)}
-.oferta b{font-size:18px;font-weight:800;color:var(--cor)}
-.oferta span{font-size:14px;opacity:.75;line-height:1.4}
-@media (max-width:700px){.ofertas{grid-template-columns:1fr;gap:8px;margin-bottom:40px}.oferta{padding:14px 16px;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:2px 8px}.oferta b{font-size:16px}.letreiro .faixa{font-size:22px}}
-.rodape-novo{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:28px;margin-top:80px;padding:40px clamp(18px,2.4vw,32px) 24px;border-radius:24px 24px 0 0;background:rgba(22,22,22,.62);border:1px solid rgba(255,255,255,.08);border-bottom:0;font-size:14px}
+.ofertas{display:flex;justify-content:center;flex-wrap:wrap;gap:10px 0;margin:0 0 56px;padding:16px 0;border-top:1px solid rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.1)}
+.oferta{display:flex;align-items:baseline;gap:6px;padding:0 clamp(16px,2.6vw,36px);font-size:14px}
+.oferta+.oferta{border-left:1px solid rgba(255,255,255,.14)}
+.oferta b{font-weight:800;color:var(--cor);letter-spacing:.02em}
+.oferta span{opacity:.7}
+@media (max-width:700px){.ofertas{flex-direction:column;align-items:center;gap:8px;margin-bottom:40px;padding:14px 0}.oferta{padding:0;font-size:13px}.oferta+.oferta{border-left:0}.letreiro .faixa{font-size:22px}}
+.rodape-novo{display:grid;grid-template-columns:1.3fr 1fr 1fr 1.2fr;gap:28px;margin-top:80px;padding:40px clamp(18px,2.4vw,32px) 24px;border-top:1px solid rgba(255,255,255,.1);font-size:14px}
 .rodape-novo h3{font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--cor);margin:0 0 10px}
 .rodape-novo h3:not(:first-child){margin-top:18px}
 .rodape-novo a{display:block;margin:0 0 8px;opacity:.8}
@@ -199,7 +210,24 @@ body.com-pp .topo{background:rgba(34,34,34,.92);backdrop-filter:blur(14px);-webk
 /* ---------- página de produto (teste) ---------- */
 .pp{position:fixed;inset:0;z-index:40;overflow-y:auto;overflow-x:hidden;background:#222;-webkit-overflow-scrolling:touch}
 .pp[hidden]{display:none}
-.pp-fundo{display:none}
+.pp-extra{position:fixed;inset:0;pointer-events:none;z-index:1}
+.pp-extra>*{display:none}
+html[data-fundo="logo"]{--fundo-pp:#222}
+html[data-fundo="logo"] .ex-logo{display:block;position:absolute;left:50%;top:50%;width:min(110vw,1500px);transform:translate(-50%,-50%);opacity:.05;filter:grayscale(1)}
+html[data-fundo="palco"]{--fundo-pp:#161616}
+html[data-fundo="palco"] .ex-palco{display:block;position:absolute;left:clamp(16px,3vw,48px);top:96px;bottom:28px;width:calc(50% + 30px);border-radius:32px;background:#2c2c2c;border:1px solid rgba(255,255,255,.06)}
+@media (max-width:900px){html[data-fundo="palco"] .ex-palco{position:absolute;left:0;right:0;top:60px;bottom:auto;height:62svh;width:auto;border-radius:0 0 32px 32px}}
+html[data-fundo="lateral"]{--fundo-pp:#222}
+html[data-fundo="lateral"] .pp-lados{display:none}
+html[data-fundo="lateral"] .ex-lateral{display:block;position:absolute;right:clamp(10px,1.6vw,28px);top:50%;transform:translateY(-50%) rotate(180deg);writing-mode:vertical-rl;font-family:'Manufacturing Consent',serif;font-size:clamp(40px,5vw,80px);line-height:1;color:rgba(201,235,63,.9);white-space:nowrap}
+html[data-fundo="lateral"] .ex-lateral::after{content:'';display:inline-block;width:2px;height:80px;margin-top:20px;background:rgba(201,235,63,.5)}
+@media (max-width:900px){html[data-fundo="lateral"] .ex-lateral{display:none}}
+.pp-fundo{position:fixed;inset:0;pointer-events:none;z-index:0;background:var(--fundo-pp)}
+:root{--fundo-pp:radial-gradient(ellipse 60% 70% at 36% 46%,rgba(201,235,63,.26) 0%,rgba(201,235,63,.09) 38%,rgba(0,0,0,0) 70%),linear-gradient(180deg,#232323,#181818)}
+html[data-fundo="cinza"]{--fundo-pp:radial-gradient(ellipse 60% 70% at 36% 46%,#474747 0%,#2a2a2a 40%,#141414 100%)}
+html[data-fundo="vertical"]{--fundo-pp:linear-gradient(180deg,#2e2e2e 0%,#1d1d1d 55%,#121212 100%)}
+@media (max-width:900px){:root{--fundo-pp:radial-gradient(ellipse 90% 45% at 50% 30%,rgba(201,235,63,.26) 0%,rgba(201,235,63,.09) 42%,rgba(0,0,0,0) 75%),linear-gradient(180deg,#232323,#181818)}
+ html[data-fundo="cinza"]{--fundo-pp:radial-gradient(ellipse 90% 45% at 50% 30%,#3b3b3b 0%,#262626 45%,#161616 100%)}}
 .pp-gigante{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;white-space:nowrap;pointer-events:none;font-family:'Manufacturing Consent',serif;font-size:160px;line-height:.86;color:rgba(255,255,255,.06)}
 .pp-gigante span{display:block}
 .pp-voo{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;pointer-events:none;z-index:2;transform:translateX(var(--vx,0))}
@@ -277,7 +305,7 @@ body.com-pp{overflow:hidden}
   /* celular no padrão das lojas: foto que arrasta, nome e preço logo abaixo, opções, tamanho, comprar */
   .pp-grade{padding:74px 16px 110px}
   .pp-voltar{top:86px;left:26px}
-  .pp-gigante{display:flex;justify-content:center;overflow:hidden;position:absolute;height:auto;top:50%;transform:translateY(-50%);left:0;right:0;width:auto;line-height:1;color:rgba(255,255,255,.07)}
+  .pp-gigante{display:none}
   .pp-gigante span{flex:none}
   .pp-centro{order:0}
   .pp-fotowrap{width:100%}
@@ -308,7 +336,7 @@ body.com-pp{overflow:hidden}
 }
 /* computador no padrão das lojas: miniaturas em coluna, foto grande, informações e compra ao lado */
 @media (min-width:901px){
-  .pp-gigante{display:flex;justify-content:center;overflow:hidden;position:fixed;height:auto;top:50%;transform:translateY(-50%);left:0;right:0;width:auto;line-height:1;color:rgba(255,255,255,.07)}
+  .pp-gigante{display:none}
   .pp-gigante span{flex:none}
   .pp-grade{grid-template-columns:84px auto minmax(360px,440px);justify-content:center;grid-auto-rows:auto;align-items:start;column-gap:28px;row-gap:0;padding:110px clamp(24px,4vw,64px) 60px;max-width:1360px}
   .pp-esq,.pp-dir{display:contents}
@@ -416,9 +444,9 @@ body.com-pp{overflow:hidden}
 <section class="vitrine" id="pecas">
   <div class="letreiro" aria-hidden="true"><div class="faixa" id="letreiro"></div></div>
   <div class="ofertas">
-    <div class="oferta"><b>Frete grátis</b><span>nas compras acima de R$ 290</span></div>
-    <div class="oferta"><b>Leve 3 camisetas</b><span>e ganhe 11% off (12% com 4 ou mais)</span></div>
-    <div class="oferta"><b>2x sem juros</b><span>no cartão, ou Pix e boleto</span></div>
+    <div class="oferta"><b>Frete grátis</b><span>acima de R$ 290</span></div>
+    <div class="oferta"><b>Leve 3 camisetas</b><span>com 11% off</span></div>
+    <div class="oferta"><b>2x sem juros</b><span>no cartão</span></div>
   </div>
   <div id="destaque"></div>
   <div id="blocos"><p class="carregando">Carregando as peças…</p></div>
@@ -435,6 +463,7 @@ body.com-pp{overflow:hidden}
 
 <section class="pp" id="pp" hidden aria-label="Produto">
   <div class="pp-fundo"></div>
+  <div class="pp-extra" aria-hidden="true"><img class="ex-logo" src="/img/logo-hd.webp" alt=""><div class="ex-palco"></div><div class="ex-lateral" id="ppLateral"></div></div>
   <div class="pp-gigante" id="ppGigante"></div>
   <div class="pp-voo" id="ppVoo"></div>
   <button class="pp-voltar" id="ppVoltar" aria-label="Voltar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M15 18l-6-6 6-6"/></svg></button>
@@ -594,10 +623,26 @@ function desenhar(){
   const por = (lista, alvo) => lista.forEach((p,k) => { const b = caixa(p,k); alvo.appendChild(b); io ? io.observe(b) : b.classList.add('visto'); });
   const br = produtos.filter(p => p.colecao !== 'europa'), eu = produtos.filter(p => p.colecao === 'europa');
   $('blocos').innerHTML = '';
-  TIPOS.forEach(([c, nome]) => { const lista = br.filter(p => p.categoria === c); if (!lista.length) return;
-    const bl = document.createElement('div'); bl.className = 'bloco-br'; bl.id = 'tipo-' + c;
-    bl.innerHTML = `<div class="vitrine-cab"><h2>${nome}</h2><span class="conta">${lista.length} ${lista.length === 1 ? 'peça' : 'peças'}</span></div><div class="grade"></div>`;
-    $('blocos').appendChild(bl); por(lista, bl.querySelector('.grade')); });
+  const POR_PAG = 12;
+  const paginado = (bl, lista) => { const g = bl.querySelector('.grade'); let pg = bl.querySelector('.paginas'); if (!pg) { pg = document.createElement('nav'); pg.className = 'paginas'; pg.setAttribute('aria-label','Páginas'); bl.appendChild(pg); }
+    const total = Math.ceil(lista.length / POR_PAG);
+    const ir = (n, rolar) => { g.innerHTML = ''; por(lista.slice((n-1)*POR_PAG, n*POR_PAG), g);
+      pg.hidden = total < 2;
+      pg.innerHTML = `<button data-n="${n-1}" ${n===1?'disabled':''} aria-label="Página anterior">‹</button>` + Array.from({length: total}, (_, i) => `<button data-n="${i+1}" ${i+1===n?'aria-current="page"':''}>${i+1}</button>`).join('') + `<button data-n="${n+1}" ${n===total?'disabled':''} aria-label="Próxima página">›</button>`;
+      if (rolar) { const t = bl.getBoundingClientRect().top; scrollBy({top: t - 80, behavior: 'smooth'}); } };
+    pg.onclick = e => { const b = e.target.closest('button'); if (b && !b.disabled) ir(+b.dataset.n, true); };
+    ir(1, false); };
+  const roupas = [['camiseta','Camisetas'],['moletom','Moletons'],['manga-longa','Manga longa']].map(([c,n]) => [c, n, br.filter(p => p.categoria === c)]).filter(x => x[2].length);
+  if (roupas.length) { const bl = document.createElement('div'); bl.className = 'bloco-br'; bl.id = 'tipo-roupas';
+    bl.innerHTML = `<div class="vitrine-cab"><h2>Roupas</h2></div><div class="abas" role="tablist">${roupas.map(([c,n,l],i) => `<button role="tab" data-c="${c}" aria-selected="${i===0}">${n}<small>${l.length}</small></button>`).join('')}</div><div class="grade"></div>`;
+    $('blocos').appendChild(bl); const g = bl.querySelector('.grade');
+    const mostrar = c => { paginado(bl, roupas.find(x => x[0] === c)[2]); bl.querySelectorAll('.abas button').forEach(b => b.setAttribute('aria-selected', b.dataset.c === c)); };
+    bl.querySelector('.abas').onclick = e => { const b = e.target.closest('button'); if (!b) return; mostrar(b.dataset.c); const t = bl.getBoundingClientRect().top; if (t < 0) scrollBy({top: t - 90, behavior: 'smooth'}); };
+    mostrar(roupas[0][0]); }
+  const ac = br.filter(p => p.categoria === 'acessorio');
+  if (ac.length) { const bl = document.createElement('div'); bl.className = 'bloco-br'; bl.id = 'tipo-acessorio';
+    bl.innerHTML = `<div class="vitrine-cab"><h2>Acessórios</h2><span class="conta">${ac.length} peças</span></div><div class="grade"></div>`;
+    $('blocos').appendChild(bl); paginado(bl, ac); }
   por(eu, ge); $('europaCab').hidden = !eu.length;
   const nomes = [...new Set(br.filter(p => p.categoria === 'camiseta').map(p => (p.nome || '').replace(/^Oversized - /, '').trim()))].filter(Boolean);
   const um = nomes.map(n => `<span>${esc(n)}</span>`).join(''); $('letreiro').innerHTML = um + um;
@@ -697,6 +742,7 @@ function escolherOp(k, dir){
   $('ppOpcoes').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.k === k));
   mostrarFoto(0, dir);
   cacosNosLados();
+  $('ppLateral').textContent = (p.nome || '').replace(/^Oversized - /,'');
   if (!reduz && dir) [$('ppOpNome'), $('ppGigante')].forEach(el => el.animate([{opacity:0, transform:'translateY(30px)'},{opacity:1, transform:'none'}],{duration:700, easing:'cubic-bezier(.16,1,.3,1)'}));
 }
 // nome da opção: uma palavra por linha, bem grande, sem passar da coluna
@@ -789,6 +835,7 @@ $('ppFreteForm').onsubmit = async (e) => {
 };
 $('ppMais').onclick = () => { $('ppDesc').classList.remove('curta'); $('ppMais').hidden = true; };
 let navInterna = false;
+{ const fu = new URLSearchParams(location.search).get('fundo'); if (fu) document.documentElement.dataset.fundo = fu; }
 $('ppVoltar').onclick = () => { if (navInterna) history.back(); else { history.replaceState(null, '', location.pathname); fecharProduto(); } };
 function rota(){ const m = location.hash.match(/^#p\/(.+)$/); if (m) produtos.length ? abrirProduto(decodeURIComponent(m[1])) : null; else if (!$('pp').hidden) fecharProduto(); }
 addEventListener('hashchange', () => { navInterna = true; rota(); });
