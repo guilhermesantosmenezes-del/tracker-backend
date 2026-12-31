@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798263000';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798264000';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798263000';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798264000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');

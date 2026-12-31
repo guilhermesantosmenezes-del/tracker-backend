@@ -70,14 +70,46 @@ export function pecaDaNuvemshop(catalogo, slug) {
   return lista.find((p) => p.id === s) || lista.find((p) => p.id === semSufixo) || null;
 }
 
-// Categoria antiga da Nuvemshop (/camisetas/, /acessorios/...) -> estilo novo.
+// Categoria antiga da Nuvemshop (/camisetas/, /hoodie/, /acessorios/...) -> estilo novo.
 export function categoriaAntiga(caminho) {
   const c = caminho.toLowerCase();
-  if (/manga/.test(c)) return 'manga-longa';
-  if (/camis/.test(c)) return 'camiseta';
-  if (/moletom|moleton|hoodie/.test(c)) return 'moletom';
-  if (/acess|bolsa|bag|copo|garrafa|cinzeiro/.test(c)) return 'acessorio';
+  if (/manga|long-?sleeve/.test(c)) return 'manga-longa';
+  if (/oversized|box-?tee/.test(c)) return 'oversized';
+  if (/camis|t-?shirt|tee/.test(c)) return 'camiseta';
+  if (/moletom|moleton|hoodie|sweat|blusa/.test(c)) return 'moletom';
+  if (/acess|accessor|bolsa|bag|copo|caneca|garrafa|cinzeiro|isqueiro|palheta|chaveiro|bone|hat/.test(c)) return 'acessorio';
   return '';
+}
+
+// Endereço antigo da Nuvemshop -> endereço novo (301), ou null = não existe mais (410).
+// Cobre a versão em inglês (/en/...), peças (/produtos/<slug>/, /products/...), categorias e páginas fixas.
+const PAGINAS_ANTIGAS = [
+  [/^(contato|contact|contacto|fale-conosco|quem-somos|sobre|sobre-nos|about(-us)?|nossa-historia)$/, '/#/sobre'],
+  [/^(politica-de-privacidade|privacidade|privacy(-policy)?)$/, '/#/privacidade'],
+  [/^(termos(-de-uso)?|terms(-of-service|-and-conditions)?)$/, '/#/termos'],
+  [/^(trocas?(-e-devolu[cç][oõ]es)?|politica-de-trocas?.*|devolu.*|returns?.*|exchanges?.*|refund.*)$/, '/#/trocas'],
+  [/^(account|conta|minha-conta|login|register|cadastro)(\/.*)?$/, '/#/conta'],
+  [/^(cart|carrinho|comprar)$/, '/#/carrinho'],
+  [/^(eu-?collection|europe-?collection|europecollection|europa)(\/.*)?$/, '/eu-collection'],
+  [/^(produtos|products|productos|loja|shop|store|todos|all|catalogo|novidades|lancamentos|new)$/, '/'],
+];
+export function enderecoAntigo(pathname, catalogo) {
+  let c = decodeURIComponent(pathname).toLowerCase().replace(/^\/+|\/+$/g, '').replace(/\.html?$/, '');
+  c = c.replace(/^(en|es|pt|pt-br|en-us)(\/|$)/, '').replace(/^pages?\//, '');
+  if (!c) return '/';
+  const peca = c.match(/^(produtos|products|productos|produto|product)\/([^/]+)$/);
+  if (peca) {
+    const p = pecaDaNuvemshop(catalogo, peca[2]);
+    if (p) return `/p/${p.id}`;
+    const estilo = categoriaAntiga(peca[2]);
+    return estilo ? `/c/${estilo}` : null;
+  }
+  for (const [re, destino] of PAGINAS_ANTIGAS) if (re.test(c)) return destino;
+  const ultimo = c.split('/').pop();
+  const p = ultimo && pecaDaNuvemshop(catalogo, ultimo);
+  if (p) return `/p/${p.id}`;
+  const estilo = c.split('/').reverse().map(categoriaAntiga).find(Boolean);
+  return estilo ? `/c/${estilo}` : null;
 }
 
 function dadosDaPeca(p) {
