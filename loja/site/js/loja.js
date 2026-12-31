@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798260000';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798263000';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798260000';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798263000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -795,6 +795,9 @@ function paginaProduto(id) {
     if (o.nome !== 'Modelo') return '';
     return o.valores.find((val) => p.variantes.some((v) => aVenda(p, v) && v.valores[i] === val)) || '';
   });
+  // Link do Google Shopping (?variante=<id>): já abre com tamanho, cor e modelo daquela variação marcados.
+  const daUrl = p.variantes.find((v) => String(v.id) === parametrosDaUrl().get('variante'));
+  if (daUrl) daUrl.valores.forEach((val, i) => { escolha[i] = val; });
   const varianteBase = () => (p.opcoes.length ? p.variantes.find((v) => v.valores.every((val, i) => val === escolha[i])) : p.variantes[0]);
   // Oversized com 170 g / 240 g ligado no app: o cliente escolhe (sem opção pré-marcada).
   let gramatura = '';

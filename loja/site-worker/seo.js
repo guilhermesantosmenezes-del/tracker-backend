@@ -7,7 +7,7 @@
 //   /sitemap.xml e /robots.txt
 // O HTML é o mesmo index.html da loja, com o <head> e o <main> preenchidos. Quando o JavaScript carrega,
 // a loja desenha a página por cima, como sempre. Produto novo cadastrado no app entra sozinho.
-import { comPromocao, textoComGramaturas, nomeParaBusca, textoDaFoto, descricaoAutomatica, temOversized, tituloParaBusca } from '../site/js/frete-calc.js';
+import { comPromocao, textoComGramaturas, nomeParaBusca, textoDaFoto, descricaoAutomatica, temOversized, tituloParaBusca, fotosDaVariacao } from '../site/js/frete-calc.js';
 
 export const SITE = 'https://suaparanoia.com.br';
 const MARCA = 'PARANOIA';
@@ -253,6 +253,47 @@ export function sitemap(catalogo) {
     ...lista.map((p) => `<url><loc>${SITE}/p/${esc(p.id)}</loc>${lastmod}${(p.imagens || []).slice(0, 12).map((src) => `<image:image><image:loc>${esc(absoluta(src))}</image:loc></image:image>`).join('')}</url>`),
   ];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join('\n')}\n</urlset>\n`;
+}
+
+// Feed de produtos para o Google Merchant Center (aba Compras grátis): /feed-google.xml, RSS 2.0 com g:.
+// Um item por variação à venda (tamanho, cor, modelo), agrupados por peça (item_group_id). Atualiza sozinho com o app.
+// Categoria do Google só para roupas (camisetas = Shirts & Tops); nos acessórios o Google escolhe sozinho.
+const CATEGORIA_GOOGLE = { camiseta: 'Apparel & Accessories > Clothing > Shirts & Tops', 'manga-longa': 'Apparel & Accessories > Clothing > Shirts & Tops', moletom: 'Apparel & Accessories > Clothing' };
+export function feedGoogle(catalogo) {
+  const lista = (catalogo?.produtos || []).filter(indexavel).filter((p) => !p.em_breve);
+  const tag = (n, v) => (v === '' || v == null ? '' : `<g:${n}>${esc(v)}</g:${n}>`);
+  const itens = [];
+  for (const p of lista) {
+    const opcoes = p.opcoes || [];
+    const idx = (re) => opcoes.findIndex((o) => re.test(o.nome));
+    const [iTam, iCor, iMod] = [idx(/tamanho/i), idx(/^(cor|estampa)/i), idx(/modelo/i)];
+    const descricao = (textoLimpo(textoComGramaturas(p, p.descricao)) || textoLimpo(descricaoAutomatica(p))).slice(0, 4900);
+    const roupa = p.categoria !== 'acessorio';
+    const categoriaGoogle = CATEGORIA_GOOGLE[p.categoria] || '';
+    for (const v of p.variantes || []) {
+      const valores = v.valores || [];
+      const fotos = (fotosDaVariacao(p, valores) || []).filter(Boolean);
+      const imagens = [...new Set([...fotos, ...(p.imagens || [])])].map(absoluta);
+      if (!imagens.length || !(Number(v.preco) > 0)) continue;
+      const modelo = iMod >= 0 ? valores[iMod] : '';
+      const cor = iCor >= 0 ? valores[iCor] : '';
+      const titulo = [nomeDaPeca(p), modelo && !nomeDaPeca(p).toLowerCase().includes(modelo.toLowerCase()) ? modelo : '', cor, iTam >= 0 ? `Tamanho ${valores[iTam]}` : ''].filter(Boolean).join(' - ');
+      const de = Number(v.preco_de) > Number(v.preco) ? Number(v.preco_de) : 0;
+      itens.push(`<item>${[
+        tag('id', `${p.id.slice(0, Math.max(10, 49 - String(v.id).length))}-${v.id}`), tag('item_group_id', p.id), tag('title', titulo.slice(0, 150)), tag('description', descricao),
+        tag('link', `${SITE}/p/${p.id}?variante=${encodeURIComponent(v.id)}`), tag('canonical_link', `${SITE}/p/${p.id}`), tag('image_link', imagens[0]), ...imagens.slice(1, 11).map((u) => tag('additional_image_link', u)),
+        tag('availability', aVenda(p, v) ? 'in_stock' : 'out_of_stock'),
+        tag('price', `${(de || Number(v.preco)).toFixed(2)} BRL`), de ? tag('sale_price', `${Number(v.preco).toFixed(2)} BRL`) : '',
+        tag('brand', MARCA), tag('identifier_exists', 'no'), tag('condition', 'new'), tag('google_product_category', categoriaGoogle),
+        tag('product_type', CATEGORIAS[p.categoria]?.nome || 'Acessórios'),
+        roupa ? tag('gender', 'unisex') : '', roupa ? tag('age_group', 'adult') : '',
+        roupa && iTam >= 0 ? tag('size', valores[iTam]) : '', roupa ? tag('size_system', 'BR') : '', cor ? tag('color', cor.slice(0, 100)) : '',
+        tag('material', roupa ? (p.categoria === 'moletom' ? 'algodão flanelado' : 'algodão') : ''),
+        tag('shipping_weight', p.peso_kg ? `${p.peso_kg} kg` : ''),
+      ].join('')}</item>`);
+    }
+  }
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel><title>${MARCA}</title><link>${SITE}/</link><description>Produtos da loja ${MARCA}</description>\n${itens.join('\n')}\n</channel></rss>\n`;
 }
 
 export const ROBOTS = `User-agent: *

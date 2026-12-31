@@ -1,8 +1,8 @@
 // App de gestão da loja PARANOIA: pedidos, produtos, matérias e acessos, no celular.
 // Funciona como app instalado (PWA) no iPhone e no Android, sem App Store nem Play Store.
 
-import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798262000';
-import { ordenarPorCadastro, CATEGORIAS_CUPOM, textoCupom } from '../js/frete-calc.js?v=1798262000';
+import { api, modoDemo, estaLogado, sair, zerarDemo, enderecoApi, ErroDeEntrada } from './api.js?v=1798263000';
+import { ordenarPorCadastro, CATEGORIAS_CUPOM, textoCupom } from '../js/frete-calc.js?v=1798263000';
 
 const $app = document.getElementById('app');
 const $abas = document.getElementById('abas');

@@ -7,7 +7,7 @@ const TIPOS = {
   webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', svg: 'image/svg+xml', ico: 'image/x-icon',
   woff2: 'font/woff2', mp4: 'video/mp4', wav: 'audio/wav',
 };
-import { lerCatalogo, paginaSeo, montarHtml, sitemap, ROBOTS, pecaDaNuvemshop, categoriaAntiga } from './seo.js';
+import { lerCatalogo, paginaSeo, montarHtml, sitemap, feedGoogle, ROBOTS, pecaDaNuvemshop, categoriaAntiga } from './seo.js';
 
 const REDIRECIONAR = { '/eu-collection': '/#/eu-collection', '/eu-collection/': '/#/eu-collection' };
 
@@ -43,6 +43,11 @@ export default {
     }
     if (REDIRECIONAR[url.pathname]) return Response.redirect(`${url.origin}${REDIRECIONAR[url.pathname]}`, 302);
     if (url.pathname === '/robots.txt') return new Response(ROBOTS, { headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    if (url.pathname === '/feed-google.xml') {
+      const catalogo = await lerCatalogo(env.LOJA_API || API_PADRAO);
+      if (!catalogo) return new Response('Catálogo indisponível', { status: 503 });
+      return new Response(feedGoogle(catalogo), { headers: { 'Content-Type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' } });
+    }
     if (url.pathname === '/sitemap.xml') {
       const catalogo = await lerCatalogo(env.LOJA_API || API_PADRAO);
       if (!catalogo) return new Response('Catálogo indisponível', { status: 503 });
