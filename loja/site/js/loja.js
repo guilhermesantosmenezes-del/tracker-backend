@@ -3,10 +3,10 @@
 // Sem servidor, a loja funciona em modo demonstração (frete por tabela, sem cobrança).
 
 import {
-  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798264000';
+  limparCep, freteBrasilTabela, freteInternacionalTabela, freteEuropaTabela, somarEnvioDoBrasil, calcularCarrinho, aplicarFreteGratis, comRetirada, moedaDoPais, janelaDeEntrega, janelaDoPrazo, acharVariante, destaquesFrete, precosDoBrinde, temGramatura, textoComGramaturas, GRAMATURAS, comPromocao, percentualPromocao, ordenarPorCadastro, fotoDaVariacao, fotosDaVariacao, textoDaFoto, nomeParaBusca, descricaoAutomatica, temOversized, tituloParaBusca, normalizarCupom, textoCupom, CATEGORIAS_CUPOM } from './frete-calc.js?v=1798265000';
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
-import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798264000';
+import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798265000';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -822,7 +822,7 @@ function paginaProduto(id) {
       .map((src, i) => ({ src, alt: textoDaFoto(p, src, p.imagens.indexOf(src)) }));
     return [...fotos, ...fotosDeMedidas(p, iModFoto >= 0 ? escolha[iModFoto] : '')];
   };
-  const htmlFotos = (fotos) => fotos.map((f, i) => `<img src="${esc(f.src)}" srcset="${esc(pequena(f.src))} 480w, ${esc(f.src)} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(f.alt)}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('');
+  const htmlFotos = (fotos) => fotos.map((f, i) => `<img src="${esc(f.src)}" srcset="${esc(pequena(f.src))} 600w, ${esc(f.src)} 960w" sizes="(max-width: 860px) 100vw, 50vw" alt="${esc(f.alt)}" width="960" height="1200" ${i ? 'loading="lazy" decoding="async"' : 'fetchpriority="high"'}>`).join('');
   let fotosAtuais = listaFotos().map((f) => f.src).join(' ');
   const atualizarFotos = () => {
     const fotos = listaFotos();
