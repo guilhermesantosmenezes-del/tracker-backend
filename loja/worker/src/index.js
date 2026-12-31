@@ -31,6 +31,7 @@ import { rotaInscricao, conferirCupom, marcarCupomUsado } from './inscricoes.js'
 import { rotaAvisoEstoque } from './estoque.js';
 import { rotaInstagram } from './instagram.js';
 import { avisarVendaNova, resumoDeVisitas } from './notificacoes.js';
+import { enviarCompraMeta, rastreioDoCheckout } from './meta.js';
 import { enviarParaPrintful, lerAvisoPrintful, listarProdutosPrintful } from './printful.js';
 
 // O catálogo pode ser editado pelo app de gestão (fica no KV). Sem edição, vale o site/produtos.json.
@@ -57,7 +58,7 @@ export default {
       let resposta;
       if (rota === 'POST /api/frete') resposta = await rotaFrete(await lerJson(request), env);
       else if (rota === 'POST /api/cupom') resposta = await rotaCupom(await lerJson(request), env);
-      else if (rota === 'POST /api/checkout') resposta = await rotaCheckout(await lerJson(request), env);
+      else if (rota === 'POST /api/checkout') resposta = await rotaCheckout(await lerJson(request), env, request);
       else if (rota === 'POST /api/paypal/capturar') resposta = await rotaCapturarPaypal(await lerJson(request), env);
       else if (rota === 'POST /api/webhook/mercadopago') resposta = await rotaWebhookMercadoPago(request, url, env);
       else if (rota === 'POST /api/webhook/printful') resposta = await rotaWebhookPrintful(request, url, env);
@@ -218,7 +219,7 @@ async function rotaCupom(corpo, env) {
   return { codigo: String(corpo.codigo || '').trim().toUpperCase(), ...regra };
 }
 
-async function rotaCheckout(corpo, env) {
+async function rotaCheckout(corpo, env, request) {
   const itens = validarItens(corpo.itens);
   const cliente = validarCliente(corpo.cliente);
   const internacional = cliente.pais !== 'BR';
@@ -268,6 +269,8 @@ async function rotaCheckout(corpo, env) {
     totalProdutos: carrinho.totalProdutos,
     cliente,
     pagamento: forma,
+    // Para o Purchase da Meta (API de Conversões) achar a pessoa: cookies do Pixel, IP e navegador.
+    ...(request ? { rastreioMeta: rastreioDoCheckout(request, corpo) } : {}),
   };
 
   if (internacional && !(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return pedidoDemonstracao(pedido, env);
@@ -488,6 +491,8 @@ async function atualizarPedido(env, numero, mudancas) {
     if (!atual.estoqueBaixado) { await baixarEstoque(env, novo.itens); novo.estoqueBaixado = true; }
     const printful = await enviarParaPrintful(env, novo);
     if (printful) novo.printful = printful;
+    const compraMeta = await enviarCompraMeta(env, novo); // Purchase da Meta: só aqui, com pagamento aprovado
+    if (compraMeta) novo.meta = { ...(atual.meta || {}), compra: compraMeta };
     await avisarVendaNova(env, novo); // notificação no celular do lojista (e e-mail, se o Resend estiver ligado)
   } else if (novo.status !== atual.status && novo.status === 'enviado') {
     // A Printful despachou: o cliente recebe o código de rastreio por e-mail.
@@ -749,6 +754,8 @@ function statusConfiguracao(env) {
     mercadoPago: Boolean(env.MERCADOPAGO_ACCESS_TOKEN),
     paypal: Boolean(env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET),
     pedidosSalvos: Boolean(env.PEDIDOS),
+    metaPixel: env.META_PIXEL_ID || null,
+    metaConversoes: Boolean(env.META_PIXEL_ID && env.META_CAPI_TOKEN),
   };
 }
 

@@ -7,6 +7,7 @@ import {
 import { iniciarCaptura } from './captura.js?v=2';
 import { abrirPagamento } from './pagamento.js?v=3';
 import { aplicarIdioma, quandoTrocarIdioma, textosSemTraducao } from './ingles.js?v=1798264000';
+import { iniciarMeta, desligarMeta, metaEvento, metaCompra, cookiesMeta } from './meta.js?v=1';
 import { bandeiras, BANDEIRAS_BR, BANDEIRAS_EXTERIOR, TODAS } from './bandeiras.js';
 
 const API = (window.LOJA_API || '').replace(/\/$/, '');
@@ -220,6 +221,25 @@ function itensDoCarrinho() {
   return estado.carrinho.map(({ id, variante, qtd }) => ({ id, variante, qtd }));
 }
 
+// Dados para o Pixel da Meta: valor, moeda e ids das peças.
+const moedaMeta = (p) => (ehEuropa(p) ? 'EUR' : 'BRL');
+const valorMeta = (p, v) => Number(ehEuropa(p) ? precoEuro(p, v) : (v || p.variantes.find((x) => aVenda(p, x)) || p.variantes[0])?.preco) || 0;
+function carrinhoMeta() {
+  const linhas = estado.carrinho.map((i) => {
+    const p = produtoPorId(i.id);
+    const v = p?.variantes.find((x) => x.id === i.variante);
+    return p ? { id: String(p.id), quantity: i.qtd, item_price: valorMeta(p, v), moeda: moedaMeta(p) } : null;
+  }).filter(Boolean);
+  return {
+    content_type: 'product',
+    content_ids: [...new Set(linhas.map((l) => l.id))],
+    contents: linhas.map(({ id, quantity, item_price }) => ({ id, quantity, item_price })),
+    num_items: linhas.reduce((s, l) => s + l.quantity, 0),
+    value: Math.round(linhas.reduce((s, l) => s + l.item_price * l.quantity, 0) * 100) / 100,
+    currency: linhas[0]?.moeda || 'BRL',
+  };
+}
+
 // ---------- páginas ----------
 
 // Na primeira abertura, as fotos dos cards esperam a capa terminar de carregar (não disputam a internet com ela).
@@ -329,6 +349,7 @@ function adicionarItem(p, v) {
   salvarCarrinho();
   window.Sons?.toca('aviso');
   registrar('carrinho', `/p/${p.id}`);
+  metaEvento('AddToCart', { content_type: 'product', content_ids: [String(p.id)], contents: [{ id: String(p.id), quantity: 1 }], content_name: partesDoNome(p).nome, value: valorMeta(p, v), currency: moedaMeta(p) });
   avisar(`${partesDoNome(p).nome}${v.valores.length ? ` (${bonito(v.valores.join(', '))})` : ''} está no carrinho.`);
   const contador = document.getElementById('contador');
   contador.classList.remove('pulo'); void contador.offsetWidth; contador.classList.add('pulo');
@@ -787,6 +808,7 @@ function paginaProduto(id) {
   const p = produtoPorId(id);
   if (!p) return paginaNaoEncontrada();
   marcarSeo(`${tituloParaBusca(p)} | PARANOIA`, resumoSeo(textoComGramaturas(p, p.descricao) || descricaoAutomatica(p)), `/p/${p.id}`);
+  metaEvento('ViewContent', { content_type: 'product', content_ids: [String(p.id)], content_name: partesDoNome(p).nome, content_category: p.categoria || '', value: valorMeta(p), currency: moedaMeta(p) });
   // Escolha atual de cada opção (tamanho, cor, modelo). Opção com um valor só já vem marcada;
   // o Modelo começa no primeiro com estoque (ele define o preço). Cor/estampa e tamanho começam
   // sem marcação: sem cor marcada aparecem todas as fotos; marcada, só as dela (Guilherme, 26/12).
@@ -1145,6 +1167,7 @@ function paginaCheckout() {
   document.title = 'Finalizar compra | PARANOIA';
   if (!estado.carrinho.length || new Set(estado.carrinho.map((i) => ehEuropa(produtoPorId(i.id) || {}))).size > 1) { location.hash = '#/carrinho'; return; }
   const falhou = parametrosDaUrl().get('falhou');
+  metaEvento('InitiateCheckout', carrinhoMeta());
   estado.freteCheckout = null;
   $conteudo.innerHTML = `
     <section class="pagina">
@@ -1413,14 +1436,18 @@ function paginaCheckout() {
     botao.disabled = true;
     botao.textContent = 'Preparando pagamento…';
     try {
-      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null, brinde: estado.brinde, interno: true };
+      const corpo = { itens: itensDoCarrinho(), freteId: estado.freteCheckout.id, cliente: dados, pagamento: dados.pagamento, cupom: estado.cupom?.codigo || null, brinde: estado.brinde, interno: true, meta: cookiesMeta() };
       registrar('checkout', '/checkout');
       const pedido = MODO_DEMO ? pedidoDemonstracao(dados) : await chamarApi('/api/checkout', corpo);
       travar(true);
+      const dadosMeta = { ...carrinhoMeta(), value: Number(pedido.total) || 0, currency: pedido.moeda || 'BRL' };
+      if (!MODO_DEMO && !pedido.demonstracao) metaEvento('AddPaymentInfo', dadosMeta);
       await abrirPagamento(document.getElementById('area-pagamento'), {
         api: API, demo: MODO_DEMO || !!pedido.demonstracao, forma: dados.pagamento, pedido, cliente: dados, chamarApi, parcelasSemJuros: parcelas(),
         aoPagar: (numero, pendente) => {
           window.Sons?.toca('pedido');
+          // Purchase só com pagamento aprovado: Pix confirmado, cartão aprovado ou PayPal pago (nunca boleto em aberto ou cartão em análise).
+          if (!pendente && !MODO_DEMO && !pedido.demonstracao) metaCompra(numero, { ...dadosMeta, order_id: String(numero) });
           sessionStorage.setItem('paranoia-ultimo-pedido', JSON.stringify(pedido));
           location.hash = `#/obrigado?pedido=${encodeURIComponent(numero)}${pendente ? '&pendente=1' : ''}${MODO_DEMO || pedido.demonstracao ? '&demo=1' : ''}`;
         },
@@ -1757,6 +1784,7 @@ function rotear() {
   else if (!caminho.startsWith('/p/')) marcarSeo(document.title, '', '/');
   marcarOculta(caminho.startsWith('/p/') && ehEuropa(produtoPorId(caminho.slice(3))));
   document.body.dataset.pagina = !caminho || caminho === '/' ? 'inicio' : caminho.split('/')[1];
+  metaEvento('PageView');
   if (caminho.startsWith('/c/')) paginaEstilo(caminho.slice(3));
   else if (!caminho || caminho === '/') paginaInicial();
   else if (caminho.startsWith('/p/')) paginaProduto(caminho.slice(3));
@@ -1773,6 +1801,7 @@ function rotear() {
     document.getElementById('nao-contar').addEventListener('click', (e) => {
       try { localStorage.setItem(CHAVE_PRIVACIDADE, PEDIR_OK_DO_CONTADOR ? 'nao' : 'nao-pagina'); localStorage.removeItem('paranoia-visitante'); } catch { /* sem armazenamento */ }
       liberarContador(false);
+      desligarMeta();
       registrar.pagina = null;
       document.querySelector('.aviso-privacidade')?.remove?.();
       e.currentTarget.textContent = 'Pronto: suas visitas não são mais contadas';
@@ -2064,11 +2093,12 @@ const PRIVACIDADE = `
   <p><strong>E-mails.</strong> Mandamos e-mails sobre o seu pedido (confirmação, produção, envio, entrega). Novidades e cupons só para quem se inscreveu na lista, e dá para sair pelo link de cada e-mail.</p>
   <p><strong>Conta.</strong> Se você criar uma conta, guardamos seu nome, e-mail e um resumo protegido da sua senha (nunca a senha em si). Ao entrar, suas visitas na loja passam a aparecer com o seu nome para a equipe da PARANOIA, para entendermos o que você procura.</p>
   <p><strong>Entrar com Google.</strong> Se você escolher entrar com o Google, recebemos do Google só o seu nome e o seu e-mail, para criar ou abrir a sua conta. Não recebemos sua senha do Google nem acesso a outros dados ou serviços da sua conta Google, e não usamos esses dados para outra coisa.</p>
-  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Também guardamos a cidade e o país aproximados de onde a visita veio, que o nosso provedor (Cloudflare) informa. Não guardamos IP e não sabemos quem você é, a não ser que você entre na sua conta. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Visitas.</strong> Contamos as páginas vistas e quanto tempo você fica em cada uma, para saber o que interessa mais. Seu navegador ganha um número sorteado (por exemplo, visitante 0012), guardado só nele, para sabermos quando alguém volta. Também guardamos a cidade e o país aproximados de onde a visita veio, que o nosso provedor (Cloudflare) informa. Na contagem de visitas não guardamos IP e não sabemos quem você é, a não ser que você entre na sua conta. As visitas ficam guardadas por 90 dias.</p>
+  <p><strong>Meta (Facebook e Instagram).</strong> Usamos o Pixel da Meta para medir nossos anúncios no Facebook e no Instagram e mostrá-los a quem tem mais interesse. Ele registra as páginas e peças vistas, o que vai para o carrinho, o início do checkout e as compras aprovadas, e a Meta usa cookies próprios (_fbp e _fbc) no seu navegador. Quando uma compra é aprovada, nosso servidor também avisa a Meta (API de Conversões) com o valor, as peças, o IP e o navegador usados no checkout (guardados junto com o pedido) e seus dados de contato (e-mail, telefone, nome, cidade, estado, CEP e país) embaralhados por criptografia (SHA-256), para a Meta ligar a compra ao anúncio sem receber esses dados em texto aberto. A Meta trata esses dados conforme a política de privacidade dela (facebook.com/privacy/policy). Quem toca em "Não contar minhas visitas" (abaixo) também fica fora do Pixel neste navegador.</p>
   <p><strong>Lembrete de carrinho.</strong> Só se você marcar a caixinha no checkout: guardamos seu e-mail e as peças do carrinho por até 14 dias e mandamos um único lembrete se a compra não for concluída. Dá para cancelar pelo link do próprio e-mail ou desmarcando a caixinha.</p>
   <p><strong>Seus direitos (LGPD).</strong> Você pode pedir para ver, corrigir ou apagar seus dados, ou retirar um consentimento, pelo e-mail ou WhatsApp acima. Dados de pedidos ficam guardados pelo tempo que a lei fiscal exige.</p>
   <p><strong>Não quer ser contado?</strong> <button type="button" class="botao curto claro" id="nao-contar">Não contar minhas visitas</button></p>
-  <p class="nota">Atualizada em 13/12/2026.</p>`;
+  <p class="nota">Atualizada em 31/12/2026.</p>`;
 
 const TERMOS = `
   <p>Estes termos valem para as compras no site suaparanoia.com.br, da ${QUEM_SOMOS}.</p>
@@ -2179,6 +2209,7 @@ async function iniciar() {
   window.addEventListener('hashchange', aoMudarRota);
   window.addEventListener('popstate', aoMudarRota);
   ligarLinksDeVerdade();
+  iniciarMeta(!MODO_DEMO && !PREVIA && escolhaDoContador() !== 'nao');
   rotear();
   if (PREVIA) return ligarPrevia();
   iniciarCaptura();

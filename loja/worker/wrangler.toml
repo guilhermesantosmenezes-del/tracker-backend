@@ -42,6 +42,9 @@ FRETE_SERVICOS = "1,2,3,4,33"
 PAYPAL_SANDBOX = "sim"
 # Guarda pedidos, clientes, carrinhos e fotos no D1 (100 mil gravações por dia) em vez do KV (só 1.000 por dia).
 GUARDAR_EM_D1 = "sim"
+# Pixel da Meta (Gerenciador de Eventos, pixel "Paranoia"). O Purchase vai pela API de Conversões
+# com o segredo META_CAPI_TOKEN: npx wrangler secret put META_CAPI_TOKEN (ver src/meta.js)
+META_PIXEL_ID = "1162506099928405"
 
 # Onde os pedidos ficam guardados (Cloudflare KV, gratuito).
 # Crie com: npx wrangler kv namespace create PEDIDOS  e cole o id abaixo.
